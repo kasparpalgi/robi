@@ -1,0 +1,127 @@
+import {
+	CapsuleGeometry,
+	ConeGeometry,
+	CylinderGeometry,
+	DoubleSide,
+	Group,
+	Mesh,
+	MeshBasicMaterial,
+	MeshStandardMaterial,
+	RingGeometry,
+	SphereGeometry,
+	type BufferGeometry,
+	type Material,
+	type Object3D
+} from 'three';
+import type { World } from '#lib/sim/world.ts';
+import { palette } from './palette.ts';
+
+// The child's avatar: a round, friendly low-poly character built from primitives. 6 looks (what is
+// on its head) × 8 colours. The choice screen comes in task 013; until then the world's default.
+
+const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
+	const mesh = new Mesh(g, m);
+	mesh.position.set(x, y, z);
+	mesh.castShadow = true;
+	return mesh;
+};
+
+/** What each look wears on its head: cat ears, bunny ears, bear ears, an antenna, a crown, a unicorn horn. */
+function topOf(look: number, skin: MeshStandardMaterial): Object3D[] {
+	const ears = (g: BufferGeometry, x: number, y: number, tilt: number) =>
+		[-1, 1].map((s) => {
+			const ear = part(g, skin, s * x, y, 0);
+			ear.rotation.z = -s * tilt;
+			return ear;
+		});
+	const gold = new MeshStandardMaterial({ color: 0xffd966, roughness: 0.5 });
+	switch (look % 6) {
+		case 0:
+			return ears(new ConeGeometry(0.1, 0.22, 4), 0.16, 1.5, 0.35);
+		case 1:
+			return ears(new CapsuleGeometry(0.06, 0.3, 3, 6), 0.1, 1.62, 0.15);
+		case 2:
+			return ears(new SphereGeometry(0.1, 8, 6), 0.2, 1.42, 0);
+		case 3:
+			return [
+				part(new CylinderGeometry(0.015, 0.015, 0.2, 5), gold, 0, 1.52),
+				part(new SphereGeometry(0.05, 8, 6), gold, 0, 1.65)
+			];
+		case 4:
+			return [part(new CylinderGeometry(0.18, 0.14, 0.14, 5), gold, 0, 1.5)];
+		default:
+			return [part(new ConeGeometry(0.06, 0.26, 6), gold, 0, 1.58)];
+	}
+}
+
+export interface Avatar {
+	group: Group;
+	/** The smoothed feet position, and the way it faces (radians: forward is (sin, cos) in x, z). */
+	pos: [number, number, number];
+	yaw: number;
+	update(dt: number): void;
+}
+
+/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
+export function createAvatar(world: World): Avatar & { ring: Mesh } {
+	const { look, color } = world.player.avatar;
+	const skin = new MeshStandardMaterial({ color: palette.avatar[color % 8], roughness: 0.7 });
+	const dark = new MeshStandardMaterial({ color: 0x3b3b4f, roughness: 0.6 });
+	const light = new MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.8 });
+
+	const body = new Group();
+	body.add(
+		part(new CapsuleGeometry(0.27, 0.34, 4, 10), skin, 0, 0.62),
+		part(new SphereGeometry(0.3, 14, 10), skin, 0, 1.2),
+		part(new SphereGeometry(0.17, 10, 8), light, 0, 0.55, 0.19),
+		part(new SphereGeometry(0.04, 6, 5), dark, -0.11, 1.24, 0.27),
+		part(new SphereGeometry(0.04, 6, 5), dark, 0.11, 1.24, 0.27),
+		...topOf(look, skin)
+	);
+	const feet = [-0.13, 0.13].map((x) => part(new SphereGeometry(0.12, 8, 6), skin, x, 0.12, 0.02));
+	const group = new Group();
+	group.add(body, ...feet);
+
+	const ring = new Mesh(
+		new RingGeometry(0.28, 0.4, 24),
+		new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: DoubleSide })
+	);
+	ring.rotation.x = -Math.PI / 2;
+	ring.visible = false;
+
+	const avatar: Avatar & { ring: Mesh } = {
+		group,
+		ring,
+		pos: [...world.player.pos],
+		yaw: Math.PI,
+		update(dt) {
+			const p = world.player.pos;
+			const k = 1 - Math.exp(-dt * 25); // the world ticks 20 times a second: this smooths the steps
+			const moved = [0, 1, 2].map((i) => (p[i] - avatar.pos[i]) * k);
+			for (let i = 0; i < 3; i++) avatar.pos[i] += moved[i];
+			const speed = dt ? Math.hypot(moved[0], moved[2]) / dt : 0;
+			if (speed > 0.4) {
+				const turn = Math.atan2(moved[0], moved[2]) - avatar.yaw;
+				avatar.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14));
+			}
+			// Walk bob and leg swing while moving; a slow breath while standing.
+			const t = performance.now() / 1000;
+			const walking = Math.min(speed / 4, 1);
+			body.position.y = Math.abs(Math.sin(t * 11)) * 0.07 * walking + Math.sin(t * 2) * 0.012;
+			body.rotation.z = Math.sin(t * 11) * 0.08 * walking;
+			feet[0].position.z = 0.02 + Math.sin(t * 11) * 0.16 * walking;
+			feet[1].position.z = 0.02 - Math.sin(t * 11) * 0.16 * walking;
+			group.position.set(...avatar.pos);
+			group.rotation.y = avatar.yaw;
+
+			const target = world.player.target;
+			ring.visible = target !== null;
+			if (target) {
+				const pulse = 1 + Math.sin(t * 6) * 0.12;
+				ring.position.set(target[0] + 0.5, target[1] + 0.06, target[2] + 0.5);
+				ring.scale.set(pulse, pulse, 1);
+			}
+		}
+	};
+	return avatar;
+}

@@ -37,7 +37,9 @@ export interface Player {
 	pos: [number, number, number]; // feet, centred on the avatar's box
 	vy: number;
 	onGround: boolean;
-	target: Vec3 | null; // set by walkTo
+	target: Vec3 | null; // where walkTo is going: the cell it was asked for, or the closest it can reach
+	path: Vec3[]; // the cells left to walk through, the next first (path.ts)
+	steer: { x: number; z: number; jump: boolean }; // held keys or stick: a direction, 0..1 long (a steer command)
 	avatar: { look: number; color: number };
 }
 
@@ -110,6 +112,8 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			vy: 0,
 			onGround: false,
 			target: null,
+			path: [],
+			steer: { x: 0, z: 0, jump: false },
 			avatar: { look: 0, color: 0 }
 		},
 		events: [],

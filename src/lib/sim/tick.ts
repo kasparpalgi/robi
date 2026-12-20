@@ -40,20 +40,38 @@ function tick(world: World) {
 	walk(world);
 }
 
-/** The player walks straight towards a walkTo target and stops there, or at whatever is in the way. */
+/** The player walks along the path from walkTo, or where the keys and the stick point. */
 function walk(world: World) {
 	const p = world.player;
+	const { x: sx, z: sz, jump } = p.steer;
 	let vx = 0;
 	let vz = 0;
-	if (p.target) {
-		const dx = p.target[0] + 0.5 - p.pos[0];
-		const dz = p.target[2] + 0.5 - p.pos[2];
-		const d = Math.hypot(dx, dz);
-		const speed = Math.min(WALK_SPEED, d / TICK_SECONDS) / (d || 1);
-		vx = dx * speed;
-		vz = dz * speed;
-	}
+	if (sx || sz) {
+		p.path = []; // steering takes over from a tap
+		vx = sx * WALK_SPEED;
+		vz = sz * WALK_SPEED;
+	} else if (p.path.length) [vx, vz] = alongPath(p);
 	const [x, , z] = p.pos;
-	moveBody(world, p, vx, vz, false, TICK_SECONDS);
-	if (p.target && p.pos[0] === x && p.pos[2] === z) p.target = null;
+	moveBody(world, p, vx, vz, jump, TICK_SECONDS);
+	p.steer.jump = false; // held keys send it again next frame
+	// Done when the path is walked, or when something in the way has stopped the avatar.
+	if (p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
+	if (!p.path.length) p.target = null;
+}
+
+/** The velocity for one tick along the path: a step of walking, round any corners it reaches. */
+function alongPath(p: World['player']): [number, number] {
+	let left = WALK_SPEED * TICK_SECONDS;
+	let [cx, cz] = [p.pos[0], p.pos[2]];
+	let [dx, dz] = [0, 0];
+	while (left > 1e-9 && p.path.length) {
+		const ex = p.path[0][0] + 0.5 - cx;
+		const ez = p.path[0][2] + 0.5 - cz;
+		const d = Math.hypot(ex, ez);
+		const k = d <= left + 1e-9 ? 1 : left / d;
+		[dx, dz, cx, cz] = [dx + ex * k, dz + ez * k, cx + ex * k, cz + ez * k];
+		left -= d * k;
+		if (k === 1) p.path.shift();
+	}
+	return [dx / TICK_SECONDS, dz / TICK_SECONDS];
 }

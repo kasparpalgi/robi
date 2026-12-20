@@ -9,16 +9,25 @@ import {
 	PerspectiveCamera,
 	Scene,
 	ShaderMaterial,
+	Raycaster,
 	SphereGeometry,
+	Vector2,
 	WebGLRenderer
 } from 'three';
+import type { Vec3 } from '#lib/shared/save.ts';
 import { SIZE, type World } from '#lib/sim/world.ts';
+import { createAvatar } from './avatar.ts';
+import { createCameraRig, type CameraRig } from './camera.ts';
 import { createObjects } from './objects.ts';
+import { pickCell } from './picking.ts';
 import { palette } from './palette.ts';
 import { createTerrain } from './terrain.ts';
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
+	camera: CameraRig;
+	/** The cell to walk to for a tap at these screen coordinates, if there is one. */
+	pick(clientX: number, clientY: number): Vec3 | null;
 	start(): void;
 	stop(): void;
 	dispose(): void;
@@ -71,11 +80,14 @@ function createSun(): DirectionalLight {
 	return sun;
 }
 
-/** `onFrame` runs before each frame is drawn, with the real seconds since the last one. */
+/**
+ * `onFrame` runs before each frame is drawn, with the real seconds since the last one. It returns
+ * whether the player is steering, which keeps the camera from swinging back behind the avatar.
+ */
 export function createRenderer(
 	canvas: HTMLCanvasElement,
 	world: World,
-	onFrame: (dt: number) => void
+	onFrame: (dt: number) => boolean
 ): Renderer {
 	const renderer = new WebGLRenderer({ canvas, antialias: true });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -92,18 +104,22 @@ export function createRenderer(
 		new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.0)
 	);
 	scene.add(...createTerrain(world), ...createObjects(world));
+	const avatar = createAvatar(world);
+	scene.add(avatar.group, avatar.ring);
 
-	// A low, three-quarter view, so the sky shows above the sea. Movement comes in task 004.
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
-	camera.position.set(CENTER - 26, 26, CENTER + 58);
-	camera.lookAt(CENTER, 4, CENTER - 4);
+	const rig = createCameraRig(camera, world);
+	const raycaster = new Raycaster();
 
 	let width = 0;
 	let height = 0;
 	let last = 0;
 	function frame(time: number) {
-		onFrame(last ? (time - last) / 1000 : 0);
+		const dt = last ? (time - last) / 1000 : 0;
 		last = time;
+		const steering = onFrame(dt);
+		avatar.update(dt);
+		rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
 		if (w !== width || h !== height) {
@@ -118,6 +134,19 @@ export function createRenderer(
 
 	const stop = () => renderer.setAnimationLoop(null);
 	return {
+		camera: rig,
+		pick(clientX, clientY) {
+			const box = canvas.getBoundingClientRect();
+			raycaster.setFromCamera(
+				new Vector2(
+					((clientX - box.left) / box.width) * 2 - 1,
+					1 - ((clientY - box.top) / box.height) * 2
+				),
+				camera
+			);
+			const { origin: o, direction: d } = raycaster.ray;
+			return pickCell(world, [o.x, o.y, o.z], [d.x, d.y, d.z]);
+		},
 		start: () => renderer.setAnimationLoop(frame),
 		stop,
 		dispose() {

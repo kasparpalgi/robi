@@ -85,7 +85,7 @@ export function createTerrain(world: World): Object3D[] {
 			}
 
 	const blocks = instanced(
-		new RoundedBoxGeometry(1, 1, 1, 2, 0.08),
+		new RoundedBoxGeometry(1, 1, 1, 1, 0.08),
 		new MeshStandardMaterial({ roughness: 0.9 }),
 		solid
 	);

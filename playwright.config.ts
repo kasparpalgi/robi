@@ -5,6 +5,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: '**/*.e2e.ts',
+	workers: 1, // software WebGL is slow: tests side by side would starve each other
 	webServer: {
 		command: 'npm run build && npm start',
 		env: { PORT: '4173' },

@@ -1,6 +1,7 @@
 import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import { defOf } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
+import { cellOf, findPath } from './path.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
 
 // The game rules: is a command allowed, and what does it change? A rule checks everything first
@@ -19,6 +20,7 @@ export type Command =
 	| { t: 'removeObject'; id: string }
 	| { t: 'tapObject'; id: string }
 	| { t: 'walkTo'; at: Vec3 }
+	| { t: 'steer'; x: number; z: number; jump: boolean }
 	| { t: 'undo' }
 	| { t: 'redo' };
 
@@ -31,6 +33,7 @@ export type Reason =
 	| 'badObject'
 	| 'doesNotFit'
 	| 'unknownObject'
+	| 'badSteer'
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
@@ -90,9 +93,21 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return null;
 		}
 		case 'walkTo': {
-			// Straight towards the spot for now. Path-finding comes in task 004.
+			// Around what is in the way, to the spot or to the closest one that can be reached.
 			if (!inBounds(cmd.at)) return 'outOfBounds';
-			world.player.target = cmd.at;
+			const p = world.player;
+			p.path = findPath(world, cellOf(p.pos), cmd.at);
+			p.target = p.path.at(-1) ?? null;
+			return null;
+		}
+		case 'steer': {
+			// Held keys or the stick. Not undoable, and no event: it is input, not a change.
+			const { x, z, jump } = cmd;
+			if (!Number.isFinite(x) || !Number.isFinite(z) || typeof jump !== 'boolean')
+				return 'badSteer';
+			const length = Math.hypot(x, z) || 1;
+			const scale = Math.min(1, length) / length;
+			world.player.steer = { x: x * scale, z: z * scale, jump };
 			return null;
 		}
 	}

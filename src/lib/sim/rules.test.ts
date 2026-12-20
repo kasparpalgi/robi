@@ -47,6 +47,9 @@ describe('apply: commands that break the rules', () => {
 		[{ t: 'removeObject', id: 'o9' }, 'unknownObject'],
 		[{ t: 'tapObject', id: 'o9' }, 'unknownObject'],
 		[{ t: 'walkTo', at: [0, 0, 99] }, 'outOfBounds'],
+		[{ t: 'steer', x: Infinity, z: 0, jump: false }, 'badSteer'],
+		[{ t: 'steer', x: 0, z: NaN, jump: false }, 'badSteer'],
+		[{ t: 'steer', x: 0, z: 0, jump: 'yes' as unknown as boolean }, 'badSteer'],
 		[{ t: 'redo' }, 'nothingToRedo']
 	];
 

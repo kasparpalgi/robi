@@ -1,0 +1,138 @@
+import type { Vec3 } from '#lib/shared/save.ts';
+import { blocked } from './collide.ts';
+import { SIZE, blockAt, isSolid, type World } from './world.ts';
+
+// Path-finding on the block grid: A* over the cells the avatar can stand in. A cell is named by
+// the block its feet are in. The path steps one block up or down at most.
+
+const MAX_EXPANDED = 20000; // a safety stop; the whole island is about 6,000 cells
+const SIDE: [number, number][] = [
+	[1, 0],
+	[-1, 0],
+	[0, 1],
+	[0, -1]
+];
+const DIAGONAL: [number, number][] = [
+	[1, 1],
+	[1, -1],
+	[-1, 1],
+	[-1, -1]
+];
+
+const key = (x: number, y: number, z: number) => x + SIZE[0] * (z + SIZE[2] * y);
+
+/** The cell the avatar's feet are in. */
+export const cellOf = (pos: readonly number[]): Vec3 => [
+	Math.floor(pos[0]),
+	Math.floor(pos[1] + 1e-6),
+	Math.floor(pos[2])
+];
+
+/**
+ * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
+ * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
+ */
+export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
+	const free = new Map<number, boolean>();
+	const isFree = (x: number, y: number, z: number) => {
+		const k = key(x, y, z);
+		let f = free.get(k);
+		if (f === undefined) {
+			f =
+				x >= 0 &&
+				z >= 0 &&
+				x < SIZE[0] &&
+				z < SIZE[2] &&
+				y >= 1 &&
+				y < SIZE[1] - 2 &&
+				!blocked(world, { min: [x + 0.2, y, z + 0.2], max: [x + 0.8, y + 1.8, z + 0.8] });
+			free.set(k, f);
+		}
+		return f;
+	};
+	const stands = (x: number, y: number, z: number) =>
+		isFree(x, y, z) && isSolid(blockAt(world, x, y - 1, z));
+
+	// Distance to the goal that never overestimates: flat steps cost 1, diagonals 1.4, a step up or down 1 more.
+	const dist = (x: number, y: number, z: number) => {
+		const dx = Math.abs(x - to[0]);
+		const dz = Math.abs(z - to[2]);
+		return Math.max(dx, dz) + 0.4 * Math.min(dx, dz) + Math.abs(y - to[1]);
+	};
+
+	type Node = { x: number; y: number; z: number; g: number; f: number; from: Node | null };
+	const open = new Heap();
+	const best = new Map<number, Node>();
+	const done = new Set<number>();
+	const start: Node = { x: from[0], y: from[1], z: from[2], g: 0, f: 0, from: null };
+	open.push(start);
+	best.set(key(...from), start);
+	let closest = start;
+	let goal: Node | null = null;
+
+	for (let n = 0; n < MAX_EXPANDED && !goal; n++) {
+		const cur = open.pop() as Node | undefined;
+		if (!cur) break;
+		const k = key(cur.x, cur.y, cur.z);
+		if (done.has(k)) continue;
+		done.add(k);
+		if (cur.x === to[0] && cur.y === to[1] && cur.z === to[2]) goal = cur;
+		const left = dist(cur.x, cur.y, cur.z);
+		const near = dist(closest.x, closest.y, closest.z);
+		if (left < near || (left === near && cur.g < closest.g)) closest = cur;
+
+		const go = (x: number, y: number, z: number, cost: number) => {
+			const nk = key(x, y, z);
+			const g = cur.g + cost;
+			if (done.has(nk) || (best.get(nk)?.g ?? Infinity) <= g) return;
+			const node: Node = { x, y, z, g, f: g + dist(x, y, z), from: cur };
+			best.set(nk, node);
+			open.push(node);
+		};
+		for (const [dx, dz] of SIDE) {
+			const [x, z] = [cur.x + dx, cur.z + dz];
+			if (stands(x, cur.y, z)) go(x, cur.y, z, 1);
+			else if (stands(x, cur.y + 1, z)) go(x, cur.y + 1, z, 2);
+			else if (isFree(x, cur.y, z) && stands(x, cur.y - 1, z)) go(x, cur.y - 1, z, 2);
+		}
+		for (const [dx, dz] of DIAGONAL) {
+			// Only across flat ground with both sides open, so the body never clips a corner.
+			const [x, z] = [cur.x + dx, cur.z + dz];
+			if (stands(x, cur.y, z) && stands(cur.x + dx, cur.y, cur.z) && stands(cur.x, cur.y, z))
+				go(x, cur.y, z, 1.4);
+		}
+	}
+
+	const path: Vec3[] = [];
+	for (let node = goal ?? closest; node.from; node = node.from) path.push([node.x, node.y, node.z]);
+	return path.reverse();
+}
+
+/** A min-heap of nodes by `f`. */
+class Heap {
+	private items: { f: number }[] = [];
+	push(item: { f: number }) {
+		const a = this.items;
+		let i = a.push(item) - 1;
+		while (i > 0 && a[(i - 1) >> 1].f > a[i].f) {
+			[a[(i - 1) >> 1], a[i]] = [a[i], a[(i - 1) >> 1]];
+			i = (i - 1) >> 1;
+		}
+	}
+	pop() {
+		const a = this.items;
+		const top = a[0];
+		const last = a.pop();
+		if (a.length && last) {
+			a[0] = last;
+			for (let i = 0; ;) {
+				let m = i;
+				for (const c of [2 * i + 1, 2 * i + 2]) if (c < a.length && a[c].f < a[m].f) m = c;
+				if (m === i) break;
+				[a[m], a[i]] = [a[i], a[m]];
+				i = m;
+			}
+		}
+		return top;
+	}
+}
