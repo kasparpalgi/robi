@@ -8,6 +8,9 @@ export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
 export const view = $state({
 	tool: 'walk' as Tool,
+	color: 0, // colour index 0..11
+	material: 0, // 0..3: wood, stone, glass, candy
+	menu: false, // the build palette is open
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });
 

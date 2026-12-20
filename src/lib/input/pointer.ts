@@ -6,6 +6,8 @@ const DRAG = 8; // pixels a press may move and still be a tap
 export interface PointerHandlers {
 	tap(clientX: number, clientY: number): void;
 	drag(dx: number, dy: number): void;
+	/** A mouse moving over the canvas with nothing pressed. */
+	hover?(clientX: number, clientY: number): void;
 }
 
 export function createPointer(canvas: HTMLElement, on: PointerHandlers): () => void {
@@ -22,6 +24,7 @@ export function createPointer(canvas: HTMLElement, on: PointerHandlers): () => v
 		canvas.setPointerCapture(id);
 	};
 	const move = (e: PointerEvent) => {
+		if (id === -1 && e.pointerType === 'mouse') on.hover?.(e.clientX, e.clientY);
 		if (e.pointerId !== id) return;
 		if (!dragging && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < DRAG) return;
 		dragging = true;

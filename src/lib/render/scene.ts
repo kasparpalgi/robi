@@ -15,19 +15,27 @@ import {
 	WebGLRenderer
 } from 'three';
 import type { Vec3 } from '#lib/shared/save.ts';
-import { SIZE, type World } from '#lib/sim/world.ts';
+import { SIZE, type GameEvent, type World } from '#lib/sim/world.ts';
 import { createAvatar } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createObjects } from './objects.ts';
-import { pickCell } from './picking.ts';
+import { castRay, pickCell, type Hit } from './picking.ts';
 import { palette } from './palette.ts';
-import { createTerrain } from './terrain.ts';
+import { createChunks, createSea } from './chunks.ts';
+import { createGhost, createPuffs } from './ghost.ts';
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
 	camera: CameraRig;
 	/** The cell to walk to for a tap at these screen coordinates, if there is one. */
 	pick(clientX: number, clientY: number): Vec3 | null;
+	/** The block under a screen point, and the face that faces the viewer. */
+	aim(clientX: number, clientY: number): Hit | null;
+	/** Shows the ghost block at a cell (a colour), or hides it. */
+	ghost(cell: Vec3 | null, color?: number): void;
+	puff(cell: Vec3): void;
+	/** The world's events from this frame: changed blocks are redrawn. */
+	changed(events: GameEvent[]): void;
 	start(): void;
 	stop(): void;
 	dispose(): void;
@@ -103,7 +111,10 @@ export function createRenderer(
 		sun.target,
 		new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.0)
 	);
-	scene.add(...createTerrain(world), ...createObjects(world));
+	const chunks = createChunks(world);
+	const ghost = createGhost();
+	const puffs = createPuffs();
+	scene.add(chunks.group, createSea(), ghost.mesh, ...createObjects(world));
 	const avatar = createAvatar(world);
 	scene.add(avatar.group, avatar.ring);
 
@@ -118,6 +129,8 @@ export function createRenderer(
 		const dt = last ? (time - last) / 1000 : 0;
 		last = time;
 		const steering = onFrame(dt);
+		chunks.flush();
+		puffs.update(dt);
 		avatar.update(dt);
 		rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
@@ -132,21 +145,39 @@ export function createRenderer(
 		renderer.render(scene, camera);
 	}
 
+	function ray(
+		clientX: number,
+		clientY: number
+	): [[number, number, number], [number, number, number]] {
+		const box = canvas.getBoundingClientRect();
+		raycaster.setFromCamera(
+			new Vector2(
+				((clientX - box.left) / box.width) * 2 - 1,
+				1 - ((clientY - box.top) / box.height) * 2
+			),
+			camera
+		);
+		const { origin: o, direction: d } = raycaster.ray;
+		return [
+			[o.x, o.y, o.z],
+			[d.x, d.y, d.z]
+		];
+	}
+
 	const stop = () => renderer.setAnimationLoop(null);
 	return {
 		camera: rig,
 		pick(clientX, clientY) {
-			const box = canvas.getBoundingClientRect();
-			raycaster.setFromCamera(
-				new Vector2(
-					((clientX - box.left) / box.width) * 2 - 1,
-					1 - ((clientY - box.top) / box.height) * 2
-				),
-				camera
-			);
-			const { origin: o, direction: d } = raycaster.ray;
-			return pickCell(world, [o.x, o.y, o.z], [d.x, d.y, d.z]);
+			const [o, d] = ray(clientX, clientY);
+			return pickCell(world, o, d);
 		},
+		aim(clientX, clientY) {
+			const [o, d] = ray(clientX, clientY);
+			return castRay(world, o, d);
+		},
+		ghost: ghost.show,
+		puff: (cell) => puffs.spawn(cell, scene),
+		changed: chunks.changed,
 		start: () => renderer.setAnimationLoop(frame),
 		stop,
 		dispose() {

@@ -1,19 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The page exposes `robi` (the world and the renderer) when the address has `?test`.
-type Robi = {
-	world: { player: { pos: number[]; target: number[] | null } };
-	renderer: {
-		pick(x: number, y: number): number[] | null;
-		camera: { forward(): [number, number] };
-	};
-};
-declare global {
-	interface Window {
-		robi: Robi;
-	}
-}
-
 const pos = (page: Page) => page.evaluate(() => [...window.robi.world.player.pos]);
 const distance = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
