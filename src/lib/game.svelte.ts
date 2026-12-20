@@ -1,3 +1,4 @@
+import type { Category } from '#lib/sim/catalog/index.ts';
 import { clockOf } from '#lib/sim/tick.ts';
 import type { World } from '#lib/sim/world.ts';
 
@@ -11,6 +12,15 @@ export const view = $state({
 	color: 0, // colour index 0..11
 	material: 0, // 0..3: wood, stone, glass, candy
 	menu: false, // the build palette is open
+	catalog: false, // the picture catalogue is open
+	category: 'loodus' as Category, // its open tab
+	defId: null as string | null, // the object the next tap on the ground places (tool 'object')
+	selected: null as string | null, // the object with the ring of buttons around it
+	moving: false, // the next tap on the ground moves the selected object there
+	ring: null as { x: number; y: number } | null, // where the selected object is on the screen
+	resizable: false, // the selected object has more than one size
+	shake: 0, // counts refusals, so the ring can shake
+	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });
 

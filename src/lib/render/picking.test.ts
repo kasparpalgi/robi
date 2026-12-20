@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { castRay, pickCell } from './picking.ts';
+import { castRay, pickCell, pickObject } from './picking.ts';
 import { flatWorld } from '#lib/sim/testing.ts';
-import { ROCK, index } from '#lib/sim/world.ts';
+import { ROCK, index, setObject } from '#lib/sim/world.ts';
 
 describe('picking', () => {
 	it('hits the top of the ground from above, at the right distance', () => {
@@ -32,5 +32,24 @@ describe('picking', () => {
 		expect(pickCell(w, [10.5, 5.5, 10.5], [0, -1, 0])).toEqual([10, 3, 10]);
 		expect(pickCell(w, [8.5, 2.5, 10.5], [1, 0, 0])).toEqual([9, 2, 10]);
 		expect(pickCell(w, [10.5, 5.5, 10.5], [0, 1, 0])).toBeNull();
+	});
+
+	it('picks the nearest object a ray hits, unless a block is in front of it', () => {
+		const w = flatWorld();
+		const at = (id: string, x: number, defId = 'rock') =>
+			setObject(w, id, { id, defId, at: [x, 1, 10], rot: 0, size: 'M', colors: [] });
+		at('o1', 12);
+		at('o2', 15);
+		expect(pickObject(w, [8.5, 1.5, 10.5], [1, 0, 0])).toBe('o1');
+		expect(pickObject(w, [20.5, 1.5, 10.5], [-1, 0, 0])).toBe('o2');
+		expect(pickObject(w, [12.5, 6, 10.5], [0, -1, 0])).toBe('o1');
+		expect(pickObject(w, [8.5, 1.5, 12.5], [1, 0, 0])).toBeNull(); // passes beside them
+		expect(pickObject(w, [8.5, 1.5, 10.5], [-1, 0, 0])).toBeNull(); // looks away
+		expect(pickObject(w, [8.5, 1.5, 10.5], [0, 0, 0])).toBeNull();
+		w.blocks[index(10, 1, 10)] = ROCK;
+		expect(pickObject(w, [8.5, 1.5, 10.5], [1, 0, 0])).toBeNull(); // a wall is in the way
+		expect(pickObject(w, [8.5, 6, 10.5], [0, 0, 1])).toBeNull();
+		at('o3', 4, 'tree'); // a tree is 3 high: a ray along the ground in z misses at x = 8
+		expect(pickObject(w, [4.5, 2.5, 6], [0, 0, 1])).toBe('o3');
 	});
 });

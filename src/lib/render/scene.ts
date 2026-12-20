@@ -12,14 +12,17 @@ import {
 	Raycaster,
 	SphereGeometry,
 	Vector2,
+	Vector3,
 	WebGLRenderer
 } from 'three';
-import type { Vec3 } from '#lib/shared/save.ts';
+import type { Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import type { ObjectDef } from '#lib/sim/catalog/index.ts';
+import { objectBox } from '#lib/sim/collide.ts';
 import { SIZE, type GameEvent, type World } from '#lib/sim/world.ts';
 import { createAvatar } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createObjects } from './objects.ts';
-import { castRay, pickCell, type Hit } from './picking.ts';
+import { castRay, pickCell, pickObject, type Hit } from './picking.ts';
 import { palette } from './palette.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
@@ -34,6 +37,14 @@ export interface Renderer {
 	/** Shows the ghost block at a cell (a colour), or hides it. */
 	ghost(cell: Vec3 | null, color?: number): void;
 	puff(cell: Vec3): void;
+	/** The object under a screen point, if one is nearer than the ground. */
+	pickObject(clientX: number, clientY: number): string | null;
+	/** Where an object is on the screen (client pixels), or null when it is behind the camera. */
+	screenOf(id: string): [number, number] | null;
+	/** Rings an object on the ground (or none). */
+	select(id: string | null): void;
+	/** A see-through copy of an object about to be placed (null hides it). */
+	preview(def: ObjectDef | null, at: Vec3, rot: Rot, size: Size, ok: boolean): void;
 	/** The world's events from this frame: changed blocks are redrawn. */
 	changed(events: GameEvent[]): void;
 	start(): void;
@@ -112,9 +123,10 @@ export function createRenderer(
 		new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.0)
 	);
 	const chunks = createChunks(world);
+	const objects = createObjects(world);
 	const ghost = createGhost();
 	const puffs = createPuffs();
-	scene.add(chunks.group, createSea(), ghost.mesh, ...createObjects(world));
+	scene.add(chunks.group, createSea(), ghost.mesh, objects.group);
 	const avatar = createAvatar(world);
 	scene.add(avatar.group, avatar.ring);
 
@@ -131,6 +143,7 @@ export function createRenderer(
 		const steering = onFrame(dt);
 		chunks.flush();
 		puffs.update(dt);
+		objects.update(dt);
 		avatar.update(dt);
 		rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
@@ -177,7 +190,29 @@ export function createRenderer(
 		},
 		ghost: ghost.show,
 		puff: (cell) => puffs.spawn(cell, scene),
-		changed: chunks.changed,
+		pickObject(clientX, clientY) {
+			const [o, d] = ray(clientX, clientY);
+			return pickObject(world, o, d);
+		},
+		screenOf(id) {
+			const obj = world.objects.get(id);
+			if (!obj) return null;
+			const { min, max } = objectBox(obj);
+			const p = new Vector3(
+				(min[0] + max[0]) / 2,
+				min[1] + Math.min(max[1] - min[1], 3) / 2,
+				(min[2] + max[2]) / 2
+			).project(camera);
+			if (p.z > 1) return null;
+			const box = canvas.getBoundingClientRect();
+			return [box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height];
+		},
+		select: objects.select,
+		preview: objects.preview,
+		changed(events) {
+			chunks.changed(events);
+			objects.apply(events);
+		},
 		start: () => renderer.setAnimationLoop(frame),
 		stop,
 		dispose() {

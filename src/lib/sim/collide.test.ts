@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ObjectInstance } from '#lib/shared/save.ts';
 import { catalog } from './catalog/index.ts';
-import { blocked, fits, moveBody, objectBox, type Body } from './collide.ts';
+import { blocked, fits, moveBody, objectBox, solidBoxes, toWorld, type Body } from './collide.ts';
 import { TICK_SECONDS } from './tick.ts';
 import { flatWorld } from './testing.ts';
 import { ROCK, index, setObject, type World } from './world.ts';
@@ -96,7 +96,7 @@ describe('objects', () => {
 	});
 
 	it('takes its footprint, turned with x and z swapped', () => {
-		catalog.bench = { id: 'bench', footprint: [3, 1, 1], sizes: ['M'], colorSlots: 1 };
+		catalog.bench = { ...catalog.tree, id: 'bench', footprint: [3, 1, 1] };
 		const bench: ObjectInstance = { ...tree('o1', [5, 1, 5]), defId: 'bench' };
 		expect(objectBox(bench)).toEqual({ min: [5, 1, 5], max: [8, 2, 6] });
 		expect(objectBox({ ...bench, rot: 1 })).toEqual({ min: [5, 1, 5], max: [6, 2, 8] });
@@ -113,5 +113,34 @@ describe('objects', () => {
 		expect(fits(w, tree('o2', [6, 29, 5]))).toBe(true);
 		expect(fits(w, tree('o2', [6, 30, 5]))).toBe(false);
 		expect(blocked(w, { min: [-0.5, 1, 1], max: [0.5, 2, 2] })).toBe(true);
+	});
+
+	it('turns points and solid boxes with the object', () => {
+		const slide: ObjectInstance = { ...tree('o1', [10, 1, 20]), defId: 'slide' }; // 1 × 2 × 3
+		expect(toWorld(slide, [0.5, 2, 0.5])).toEqual([10.5, 3, 20.5]);
+		expect(toWorld({ ...slide, rot: 1 }, [0.5, 2, 0.5])).toEqual([12.5, 3, 20.5]);
+		expect(toWorld({ ...slide, rot: 2 }, [0.5, 2, 0.5])).toEqual([10.5, 3, 22.5]);
+		expect(toWorld({ ...slide, rot: 3 }, [0.5, 2, 0.5])).toEqual([10.5, 3, 20.5]);
+		expect(solidBoxes(slide)).toEqual([
+			{ min: [10, 1, 20], max: [11, 3, 21] },
+			{ min: [10, 1, 21], max: [11, 2, 22] }
+		]);
+		expect(solidBoxes({ ...slide, rot: 1 })[1]).toEqual({ min: [11, 1, 20], max: [12, 2, 21] });
+		expect(solidBoxes(tree('o2', [1, 1, 1]))).toEqual([objectBox(tree('o2', [1, 1, 1]))]);
+	});
+
+	it('is solid only where the object is: a gate lets the avatar through when open', () => {
+		const w = flatWorld();
+		const fence: ObjectInstance = { ...tree('o1', [30, 1, 30]), defId: 'fence' };
+		setObject(w, 'o1', fence);
+		const gate = { min: [31.2, 1, 30.4], max: [31.8, 2.8, 30.6] } as const;
+		const through = (obj: ObjectInstance) => {
+			setObject(w, 'o1', obj);
+			return blocked(w, { min: [...gate.min], max: [...gate.max] });
+		};
+		expect(through(fence)).toBe(true); // shut
+		expect(through({ ...fence, state: { on: true } })).toBe(false); // open
+		expect(blocked(w, { min: [30.2, 1, 30.4], max: [30.8, 2.8, 30.6] })).toBe(true); // the post stays
+		expect(blocked(w, { min: [30.2, 1, 29], max: [30.8, 2.8, 29.9] })).toBe(false); // beside it
 	});
 });

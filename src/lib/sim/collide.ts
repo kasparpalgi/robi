@@ -20,6 +20,32 @@ export function objectBox(obj: ObjectInstance): Box {
 	return { min: [x, y, z], max: [x + w, y + fy, z + d] };
 }
 
+/** A point given in an object's own footprint (before it is turned), as a point in the world. */
+export function toWorld(obj: ObjectInstance, [px, py, pz]: readonly number[]): V {
+	const [fx, , fz] = defOf(obj.defId)?.footprint ?? [1, 1, 1];
+	let [x, z, w, d] = [px, pz, fx, fz];
+	for (let i = 0; i < obj.rot; i++) [x, z, w, d] = [d - z, x, d, w]; // a quarter turn about the footprint
+	return [obj.at[0] + x, obj.at[1] + py, obj.at[2] + z];
+}
+
+/** What is solid: the def's boxes (the whole footprint if it has none), and its `shut` ones while state.on is off. */
+export function solidBoxes(obj: ObjectInstance): Box[] {
+	const def = defOf(obj.defId);
+	if (!def?.boxes && !def?.shut) return [objectBox(obj)];
+	const [fx, fy, fz] = def.footprint;
+	const local = [
+		...(def.boxes ?? [[0, 0, 0, fx, fy, fz] as const]),
+		...(obj.state?.on ? [] : (def.shut ?? []))
+	];
+	return local.map(([x0, y0, z0, x1, y1, z1]) => {
+		const [a, b] = [toWorld(obj, [x0, y0, z0]), toWorld(obj, [x1, y1, z1])];
+		return {
+			min: [0, 1, 2].map((i) => Math.min(a[i], b[i])) as V,
+			max: [0, 1, 2].map((i) => Math.max(a[i], b[i])) as V
+		};
+	});
+}
+
 const overlap = (a: Box, b: Box) =>
 	[0, 1, 2].every((i) => a.min[i] < b.max[i] - EPS && b.min[i] < a.max[i] - EPS);
 
@@ -32,7 +58,7 @@ export function blocked(world: World, box: Box, ignore?: string): boolean {
 		for (let z = z0; z <= z1; z++)
 			for (let x = x0; x <= x1; x++) if (isSolid(blockAt(world, x, y, z))) return true;
 	for (const obj of world.objects.values())
-		if (obj.id !== ignore && overlap(box, objectBox(obj))) return true;
+		if (obj.id !== ignore && solidBoxes(obj).some((b) => overlap(box, b))) return true;
 	return false;
 }
 

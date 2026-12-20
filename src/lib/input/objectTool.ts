@@ -1,0 +1,133 @@
+import { sfx } from '#lib/audio/sfx.ts';
+import { view } from '#lib/game.svelte.ts';
+import type { Renderer } from '#lib/render/scene.ts';
+import type { Hit } from '#lib/render/picking.ts';
+import type { Vec3 } from '#lib/shared/save.ts';
+import { defOf } from '#lib/sim/catalog/index.ts';
+import { fits } from '#lib/sim/collide.ts';
+import { apply, type Command } from '#lib/sim/commands.ts';
+import { inBounds, type World } from '#lib/sim/world.ts';
+import { inReach } from './build.ts';
+import {
+	anchor,
+	approach,
+	copyCommand,
+	moveCommand,
+	placeCommand,
+	recolorCommand,
+	resizeCommand,
+	rotateCommand
+} from './objects.ts';
+
+export type RingButton = 'move' | 'rotate' | 'copy' | 'color' | 'size' | 'remove';
+
+/** The cell beside the face that was hit: where an object stands. */
+const cellAbove = (hit: Hit): Vec3 | null => {
+	const cell = hit.block.map((v, i) => v + hit.normal[i]) as unknown as Vec3;
+	return inBounds(cell) ? cell : null;
+};
+
+/**
+ * Objects in the world: placing from the catalogue, tapping them, and the ring of buttons around
+ * the selected one. Every change goes through a sim command, so ↶ undoes it.
+ */
+export function createObjectTool(world: World, renderer: Renderer) {
+	let pending: string | null = null; // a ride to start once the avatar has walked over
+	const walk = (at: Vec3) => apply(world, { t: 'walkTo', at });
+
+	function select(id: string | null) {
+		view.selected = id;
+		view.moving = false;
+		view.ring = null;
+		view.resizable =
+			id !== null && (defOf(world.objects.get(id)?.defId ?? '')?.sizes.length ?? 0) > 1;
+		renderer.select(id);
+	}
+
+	/** A tap on an object: it does its thing, and the ring of buttons opens round it. */
+	function tapObject(id: string) {
+		const obj = world.objects.get(id);
+		if (!obj) return;
+		select(id);
+		if (apply(world, { t: 'tapObject', id }).ok) return;
+		walk(approach(obj)); // a ride needs the avatar close: walk there, then it starts
+		pending = id;
+	}
+
+	function run(cmd: Command | null): boolean {
+		const ok = cmd !== null && apply(world, cmd).ok;
+		if (ok) sfx.plop();
+		else {
+			sfx.nope();
+			view.shake++;
+		}
+		return ok;
+	}
+
+	return {
+		select,
+		tapObject,
+		/** Does this screen point have an object on it? Then it was tapped. */
+		tryTap(x: number, y: number): boolean {
+			const id = renderer.pickObject(x, y);
+			if (id) tapObject(id);
+			return id !== null;
+		},
+		/** A tap on the ground with an object picked from the catalogue, or with "move" pressed. */
+		place(x: number, y: number) {
+			const hit = renderer.aim(x, y);
+			const cell = hit && cellAbove(hit);
+			if (!cell) return;
+			const moving = view.moving && view.selected ? world.objects.get(view.selected) : undefined;
+			const def = defOf(moving?.defId ?? view.defId ?? '');
+			if (!def) return;
+			if (!inReach(world, cell)) return void walk(cell); // too far: walk closer first
+			const at = anchor(def, moving?.rot ?? 0, cell);
+			if (moving) {
+				if (run(moveCommand(moving.id, at))) view.moving = false;
+				renderer.preview(null, at, 0, 'M', true);
+			} else if (run(placeCommand(def, at))) {
+				renderer.puff(cell);
+				renderer.preview(null, at, 0, 'M', true);
+			}
+		},
+		/** The mouse over the ground: a see-through copy of what a tap would place or move. */
+		hover(x: number, y: number) {
+			const moving = view.moving && view.selected ? world.objects.get(view.selected) : undefined;
+			const def = defOf(moving?.defId ?? (view.tool === 'object' ? (view.defId ?? '') : ''));
+			const hit = def && !renderer.pickObject(x, y) ? renderer.aim(x, y) : null;
+			const cell = hit && cellAbove(hit);
+			if (!def || !cell) return renderer.preview(null, [0, 0, 0], 0, 'M', true);
+			const [rot, size] = [moving?.rot ?? 0, moving?.size ?? 'M'];
+			const at = anchor(def, rot, cell);
+			const probe = { id: moving?.id ?? '', defId: def.id, at, rot, size, colors: [] };
+			renderer.preview(def, at, rot, size, fits(world, probe));
+		},
+		/** Once a frame: start a ride when the avatar arrives, follow the selected object on the screen, drop it if it is gone. */
+		frame() {
+			if (pending) {
+				const near = apply(world, { t: 'tapObject', id: pending }).ok;
+				const { path, steer } = world.player;
+				const walking = path.length > 0 && !steer.x && !steer.z;
+				if (near || !walking) pending = null;
+			}
+			if (!view.selected) return;
+			if (!world.objects.has(view.selected)) return select(null);
+			const at = renderer.screenOf(view.selected);
+			const [x, y] = at ? [Math.round(at[0]), Math.round(at[1])] : [NaN, NaN];
+			if (view.ring?.x !== x || view.ring?.y !== y) view.ring = at ? { x, y } : null;
+		},
+		/** One of the six buttons round the selected object. */
+		press(button: RingButton) {
+			const obj = view.selected ? world.objects.get(view.selected) : undefined;
+			const def = obj && defOf(obj.defId);
+			if (!obj || !def) return;
+			if (button === 'move') view.moving = !view.moving;
+			else if (button === 'rotate') run(rotateCommand(world, obj));
+			else if (button === 'copy') run(copyCommand(world, obj));
+			else if (button === 'color') run(recolorCommand(obj, def));
+			else if (button === 'size') run(resizeCommand(obj, def));
+			else if (run({ t: 'removeObject', id: obj.id })) select(null);
+		}
+	};
+}

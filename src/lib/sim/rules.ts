@@ -1,7 +1,9 @@
 import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import { runTap } from './catalog/actions.ts';
 import { defOf } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
 import { cellOf, findPath } from './path.ts';
+import { endRide } from './ride.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
 
 // The game rules: is a command allowed, and what does it change? A rule checks everything first
@@ -33,6 +35,7 @@ export type Reason =
 	| 'badObject'
 	| 'doesNotFit'
 	| 'unknownObject'
+	| 'tooFar'
 	| 'badSteer'
 	| 'nothingToUndo'
 	| 'nothingToRedo';
@@ -87,15 +90,17 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return null;
 		}
 		case 'tapObject': {
-			// What a tap does comes with each object's tap action (task 006).
-			if (!world.objects.has(cmd.id)) return 'unknownObject';
-			world.events.push({ t: 'objectTapped', id: cmd.id });
-			return null;
+			// What a tap does comes with the object's tap action (catalog/actions.ts).
+			const obj = world.objects.get(cmd.id);
+			const def = obj && defOf(obj.defId);
+			if (!obj || !def) return 'unknownObject';
+			return runTap(world, obj, def) ? null : 'tooFar';
 		}
 		case 'walkTo': {
 			// Around what is in the way, to the spot or to the closest one that can be reached.
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			const p = world.player;
+			endRide(p); // a tap to walk gets off, at the end of the ride
 			p.path = findPath(world, cellOf(p.pos), cmd.at);
 			p.target = p.path.at(-1) ?? null;
 			return null;

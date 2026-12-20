@@ -15,11 +15,35 @@
 	}
 	function toggleBuild() {
 		view.menu = !view.menu;
+		view.catalog = false;
 		view.tool = view.menu ? 'build' : 'walk';
+		view.defId = null;
+	}
+	function toggleCatalog() {
+		view.catalog = !view.catalog;
+		view.menu = false;
+		if (view.catalog && view.tool !== 'object') view.tool = 'walk';
+	}
+	function stopPlacing() {
+		view.tool = 'walk';
+		view.defId = null;
 	}
 </script>
 
 <div class="hud">
+	<button
+		data-testid="catalog-button"
+		class={{ on: view.catalog || view.tool === 'object' }}
+		aria-label={et.catalog}
+		title={et.catalog}
+		onclick={toggleCatalog}
+	>
+		{#if view.tool === 'object' && view.defId && view.thumbs[view.defId]}
+			<img src={view.thumbs[view.defId]} alt="" width="64" height="64" />
+		{:else}
+			🎠
+		{/if}
+	</button>
 	<button
 		data-testid="build-button"
 		class={{ on: view.menu }}
@@ -29,6 +53,16 @@
 	>
 		🧱
 	</button>
+	{#if view.tool === 'object'}
+		<button
+			data-testid="stop-placing"
+			aria-label={et.stopPlacing}
+			title={et.stopPlacing}
+			onclick={stopPlacing}
+		>
+			✔️
+		</button>
+	{/if}
 	<button
 		data-testid="undo-button"
 		aria-label={et.undo}

@@ -3,16 +3,20 @@
 	import { buildCommand, inReach, targetCell } from '#lib/input/build.ts';
 	import { syncView, view } from '#lib/game.svelte.ts';
 	import { createKeys } from '#lib/input/keys.ts';
+	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
 	import { createPointer } from '#lib/input/pointer.ts';
 	import { steerCommand } from '#lib/input/steer.ts';
 	import { isTouchDevice, touch } from '#lib/input/touch.ts';
 	import { palette } from '#lib/render/palette.ts';
 	import { createRenderer } from '#lib/render/scene.ts';
+	import { renderThumbnails } from '#lib/render/thumbnails.ts';
 	import { apply, type Command } from '#lib/sim/commands.ts';
 	import { createWorld } from '#lib/sim/island.ts';
 	import { step } from '#lib/sim/tick.ts';
 	import { drainEvents } from '#lib/sim/world.ts';
 	import BuildBar from '#lib/ui/BuildBar.svelte';
+	import Catalog from '#lib/ui/Catalog.svelte';
+	import ObjectRing from '#lib/ui/ObjectRing.svelte';
 	import Hud from '#lib/ui/Hud.svelte';
 	import Fps from '#lib/ui/Fps.svelte';
 	import Joystick from '#lib/ui/Joystick.svelte';
@@ -24,6 +28,7 @@
 	let touchScreen = $state(false);
 	let showFps = $state(false);
 	let undo = $state(() => {});
+	let press = $state((_: RingButton) => {});
 
 	$effect(() => {
 		touchScreen = isTouchDevice();
@@ -36,6 +41,8 @@
 			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
 		};
 		let steering = false;
+		const tapped: string[] = []; // for the end-to-end tests
+		let tool: ReturnType<typeof createObjectTool>;
 		const renderer = createRenderer(canvas, world, (dt) => {
 			// Held keys and the stick, once a frame; a quiet frame after they let go stops the avatar.
 			const cmd = steerCommand(keys.read(), touch, renderer.camera.forward());
@@ -43,16 +50,30 @@
 			if (active || steering) apply(world, cmd);
 			steering = active;
 			step(world, dt);
-			renderer.changed(drainEvents(world)); // the robots read them too, once they exist (task 010)
+			const events = drainEvents(world); // the robots read them too, once they exist (task 010)
+			renderer.changed(events);
+			for (const e of events) {
+				if (e.t !== 'objectTapped') continue;
+				sfx.tap();
+				tapped.push(e.id);
+			}
+			tool.frame();
 			syncView(world);
 			return active;
 		});
+		tool = createObjectTool(world, renderer);
+		press = tool.press;
 		const stopPointer = createPointer(canvas, {
 			tap(x, y) {
 				const walk = () => {
 					const at = renderer.pick(x, y);
 					if (at) apply(world, { t: 'walkTo', at });
 				};
+				if (view.moving) return tool.place(x, y);
+				const building = view.tool === 'build' || view.tool === 'erase';
+				if (!building && tool.tryTap(x, y)) return;
+				if (view.tool === 'object') return tool.place(x, y);
+				tool.select(null);
 				if (view.tool === 'walk') return walk();
 				const hit = renderer.aim(x, y);
 				const erase = view.tool === 'erase';
@@ -66,6 +87,7 @@
 				renderer.ghost(null);
 			},
 			hover(x, y) {
+				if (view.moving || view.tool === 'object') return tool.hover(x, y);
 				const hit = view.tool === 'walk' ? null : renderer.aim(x, y);
 				const erase = view.tool === 'erase';
 				const cell = hit && targetCell(hit, erase);
@@ -76,9 +98,18 @@
 		// The end-to-end tests look at the world and ask what a tap would pick.
 		if (params.has('test'))
 			Object.assign(window, {
-				robi: { world, renderer, apply: (cmd: Command) => apply(world, cmd) }
+				robi: {
+					world,
+					renderer,
+					tapped,
+					view,
+					deselect: () => tool.select(null),
+					tapObject: (id: string) => tool.tapObject(id),
+					apply: (cmd: Command) => apply(world, cmd)
+				}
 			});
 		renderer.start();
+		setTimeout(() => (view.thumbs = renderThumbnails()), 0); // a picture of each object for the catalogue
 		return () => {
 			stopPointer();
 			keys.dispose();
@@ -96,6 +127,8 @@
 {#if touchScreen}<Joystick />{/if}
 <Hud {undo} />
 {#if view.menu}<BuildBar />{/if}
+{#if view.catalog}<Catalog />{/if}
+<ObjectRing {press} />
 
 <style>
 	canvas {

@@ -69,24 +69,41 @@ type Capability = "move" | "build" | "collect" | "plant" | "harvest"
 
 ## Catalogue (code, not save data)
 
+Task 006 wrote the real catalogue in `src/lib/sim/catalog/` (types in `types.ts`, one data file per category,
+tap actions in `actions.ts`). It differs from the first sketch in a few ways that the code now defines:
+
 ```ts
 interface ObjectDef {
   id: string;                                        // "slide", "rocket", or "custom-…"
-  nameEt: string; voiceId: string;                   // "liumägi", "obj.slide"
+  nameEt: string; voiceId: string;                   // "Liumägi", "obj.slide"
   category: "loodus" | "talu" | "mänguväljak" | "sõidukid" | "maja" | "lõbus";
   parts: Part[];                                     // the model, built from primitives
-  colorSlots: number;                                // how many colours can be changed
+  colors: number[]; colorSlots: number;              // the default palette index of each colour slot
   sizes: ("S" | "M" | "L")[];
-  tap: TapAction;                                    // "bounce" | "spin" | "launch" | "toggle" | …
+  tap: TapAction;                                    // see below
+  footprint: Vec3;                                   // whole blocks before rotation: x, height, z
+  boxes?: Box6[]; shut?: Box6[];                     // what is solid, if less than the footprint; `shut`: only while state.on is off
+  seat?: Vec3; exit?: Vec3;                          // where the avatar rides (slide, swing, trampoline, bed)
+  burst?: number[];                                  // colours of what flies out when tapped
   behaviours?: Behaviour[];                          // M4: "floats", "flies", "glows", …
-  footprint: Vec3;
 }
 
 interface Part {
-  shape: "box" | "cylinder" | "sphere" | "cone" | "wedge";
-  at: [number, number, number]; size: [number, number, number];   // in block units, may be fractional
-  rot?: [number, number, number]; colorSlot: number;
+  shape: "box" | "cylinder" | "sphere" | "cone" | "pyramid" | "wedge";   // a wedge is high at its back (−z)
+  at: Vec3; size: Vec3;                              // the part's centre and its width, height and depth, in blocks
+  rot?: Vec3; slot?: number; hex?: number;           // a colour slot the child can change, or a fixed colour
+  when?: "on" | "off" | 1 | 2 | 3;                   // drawn only while state.on is set / not set / state.stage ≥ n
+  glow?: boolean;                                    // shines in its own colour
 }
+
+// Tap actions. Those that change state or the avatar run in the sim (tapObject → catalog/actions.ts),
+// the rest only play a render animation (render/anim.ts).
+type TapAction = "toggle" | "grow" | "slideAvatar" | "swingAvatar" | "trampoline" | "nap"
+  | "shake" | "bounce" | "spin" | "roll" | "wave" | "splash" | "drive" | "float" | "rise" | "launch";
+```
+
+A tap changes `state` (`on`, `stage`) directly and is not undoable. A ride (`slideAvatar`, `swingAvatar`, `nap`) is a
+short path in `world.player.ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise).
 
 interface Blueprint<P> {                             // a structure with parameters: house, treehouse, slide…
   id: string; nameEt: string; voiceId: string;

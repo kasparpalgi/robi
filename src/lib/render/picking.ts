@@ -1,4 +1,5 @@
 import type { Vec3 } from '#lib/shared/save.ts';
+import { objectBox } from '#lib/sim/collide.ts';
 import { inBounds, blockAt, isSolid, type World } from '#lib/sim/world.ts';
 
 type V = readonly [number, number, number];
@@ -42,4 +43,35 @@ export function pickCell(world: World, origin: V, dir: V): Vec3 | null {
 	if (!hit) return null;
 	const at = hit.block.map((v, i) => v + hit.normal[i]) as unknown as Vec3;
 	return inBounds(at) && at[1] >= 2 ? at : null;
+}
+
+/** How far along a ray it enters a box (a slab test), or null if it misses. */
+function enters(origin: V, dir: V, min: V, max: V): number | null {
+	let [near, far] = [0, Infinity];
+	for (let i = 0; i < 3; i++) {
+		if (dir[i] === 0) {
+			if (origin[i] < min[i] || origin[i] > max[i]) return null;
+			continue;
+		}
+		const [a, b] = [(min[i] - origin[i]) / dir[i], (max[i] - origin[i]) / dir[i]];
+		near = Math.max(near, Math.min(a, b));
+		far = Math.min(far, Math.max(a, b));
+	}
+	return near <= far ? near : null;
+}
+
+/** The nearest object a ray hits before it reaches a block, by its footprint. */
+export function pickObject(world: World, origin: V, dir: V, max = 200): string | null {
+	const len = Math.hypot(...dir);
+	if (!len) return null;
+	const d = dir.map((v) => v / len) as unknown as V;
+	let best: [number, string] | null = null;
+	for (const obj of world.objects.values()) {
+		const { min, max: top } = objectBox(obj);
+		const t = enters(origin, d, min, top);
+		if (t !== null && t <= max && (!best || t < best[0])) best = [t, obj.id];
+	}
+	if (!best) return null;
+	const block = castRay(world, origin, dir, max);
+	return block && block.dist < best[0] ? null : best[1];
 }

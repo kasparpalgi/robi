@@ -50,8 +50,11 @@ export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 		}
 		return f;
 	};
+	// Standing on a block, or on top of an object that can be stood on (stairs, a trampoline).
 	const stands = (x: number, y: number, z: number) =>
-		isFree(x, y, z) && isSolid(blockAt(world, x, y - 1, z));
+		isFree(x, y, z) &&
+		(isSolid(blockAt(world, x, y - 1, z)) ||
+			blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] }));
 
 	// Distance to the goal that never overestimates: flat steps cost 1, diagonals 1.4, a step up or down 1 more.
 	const dist = (x: number, y: number, z: number) => {

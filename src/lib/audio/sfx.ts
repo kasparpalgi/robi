@@ -29,5 +29,7 @@ function blip(
 export const sfx = {
 	plop: () => blip(300, 600, 0.12),
 	pop: () => blip(700, 200, 0.1, 'triangle'),
+	tap: () => blip(400 + Math.random() * 300, 900, 0.14, 'triangle', 0.12),
+	nope: () => blip(200, 120, 0.18, 'square', 0.05),
 	rewind: () => blip(900, 300, 0.25, 'sawtooth', 0.06)
 };

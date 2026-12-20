@@ -1,13 +1,37 @@
 // The page exposes `robi` (the world, the renderer and `apply`) when the address has `?test`.
 interface Robi {
-	apply(cmd: object): { ok: boolean };
+	apply(cmd: object): { ok: boolean; reason?: string };
+	tapped: string[]; // the ids of objects that were tapped, in order
+	deselect(): void;
+	tapObject(id: string): void; // what a tap on an object does, without picking it on the screen
+	view: {
+		selected: string | null;
+		tool: string;
+		moving: boolean;
+		thumbs: Record<string, string>;
+		ring: { x: number; y: number } | null;
+	};
 	world: {
 		blocks: Uint8Array;
 		undo: unknown[];
-		player: { pos: number[]; target: number[] | null };
+		time: number;
+		objects: Map<
+			string,
+			{
+				id: string;
+				defId: string;
+				at: number[];
+				rot: number;
+				size: string;
+				colors: number[];
+				state?: Record<string, number | boolean>;
+			}
+		>;
+		player: { pos: number[]; target: number[] | null; ride: { kind: string } | null };
 	};
 	renderer: {
 		pick(x: number, y: number): number[] | null;
+		screenOf(id: string): [number, number] | null;
 		camera: { forward(): [number, number] };
 	};
 }

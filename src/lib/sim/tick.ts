@@ -1,4 +1,5 @@
 import { moveBody } from './collide.ts';
+import { endRide, rideAt } from './ride.ts';
 import type { World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
@@ -44,6 +45,13 @@ function tick(world: World) {
 function walk(world: World) {
 	const p = world.player;
 	const { x: sx, z: sz, jump } = p.steer;
+	if (sx || sz) endRide(p); // steering gets off, at the end of the ride
+	if (p.ride) {
+		p.pos = rideAt(p.ride);
+		p.vy = 0;
+		if (++p.ride.t > p.ride.ticks) p.ride = null;
+		return;
+	}
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {

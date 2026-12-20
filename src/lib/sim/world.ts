@@ -1,4 +1,5 @@
 import type { ObjectInstance, Vec3 } from '#lib/shared/save.ts';
+import type { Ride } from './ride.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
@@ -40,6 +41,7 @@ export interface Player {
 	target: Vec3 | null; // where walkTo is going: the cell it was asked for, or the closest it can reach
 	path: Vec3[]; // the cells left to walk through, the next first (path.ts)
 	steer: { x: number; z: number; jump: boolean }; // held keys or stick: a direction, 0..1 long (a steer command)
+	ride: Ride | null; // on a slide, a swing or a bed: not walking (ride.ts). Not saved
 	avatar: { look: number; color: number };
 }
 
@@ -114,6 +116,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			target: null,
 			path: [],
 			steer: { x: 0, z: 0, jump: false },
+			ride: null,
 			avatar: { look: 0, color: 0 }
 		},
 		events: [],

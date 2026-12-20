@@ -32,7 +32,7 @@ describe('apply: commands that break the rules', () => {
 		[{ t: 'placeBlock', at: [4, 2, 4], block: red }, 'occupied'], // inside the tree
 		[{ t: 'removeBlock', at: [0, 1, 0] }, 'noBlock'],
 		[{ t: 'removeBlock', at: [0, 32, 0] }, 'outOfBounds'],
-		[{ ...tree([20, 1, 20]), def: 'rocket' } as Command, 'unknownDef'],
+		[{ ...tree([20, 1, 20]), def: 'ufo' } as Command, 'unknownDef'],
 		[{ ...tree([20, 1, 20]), def: 'constructor' } as Command, 'unknownDef'],
 		[{ ...tree([20, 1, 20]), size: 'XL' } as unknown as Command, 'badObject'],
 		[{ ...tree([20, 1, 20]), rot: 5 } as unknown as Command, 'badObject'],

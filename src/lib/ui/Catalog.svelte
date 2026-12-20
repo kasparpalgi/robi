@@ -1,0 +1,112 @@
+<script lang="ts">
+	import { view } from '#lib/game.svelte.ts';
+	import { et } from '#lib/i18n/et.ts';
+	import { CATEGORIES, inCategory } from '#lib/sim/catalog/index.ts';
+
+	const icons = {
+		loodus: '🌳',
+		talu: '🐔',
+		mänguväljak: '🛝',
+		sõidukid: '🚗',
+		maja: '🏠',
+		lõbus: '🎈'
+	};
+
+	/** Picks an object to place; the panel closes so the world shows. */
+	function pick(id: string) {
+		view.defId = id;
+		view.tool = 'object';
+		view.selected = null;
+		view.catalog = false;
+	}
+</script>
+
+<div class="panel" data-testid="catalog">
+	<div class="tabs">
+		{#each CATEGORIES as c (c)}
+			<button
+				data-testid="tab-{c}"
+				class={{ sel: view.category === c }}
+				aria-label={et.categories[c]}
+				title={et.categories[c]}
+				onclick={() => (view.category = c)}
+			>
+				{icons[c]}
+			</button>
+		{/each}
+	</div>
+	<div class="cards">
+		{#each inCategory(view.category) as def (def.id)}
+			<button data-testid="card-{def.id}" class="card" onclick={() => pick(def.id)}>
+				{#if view.thumbs[def.id]}
+					<img src={view.thumbs[def.id]} alt="" width="96" height="96" />
+				{:else}
+					<span class="wait">…</span>
+				{/if}
+				<span>{def.nameEt}</span>
+			</button>
+		{/each}
+	</div>
+</div>
+
+<style>
+	.panel {
+		position: fixed;
+		top: 16px;
+		left: max(16px, env(safe-area-inset-left));
+		width: min(520px, calc(100vw - 130px));
+		max-height: calc(100vh - 32px);
+		overflow-y: auto;
+		padding: 12px;
+		border-radius: 28px;
+		background: rgb(255 255 255 / 0.7);
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		z-index: 1;
+	}
+	.tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+		gap: 8px;
+	}
+	button {
+		border-radius: 20px;
+		border: 3px solid rgb(255 255 255 / 0.9);
+		background: rgb(255 255 255 / 0.7);
+		touch-action: manipulation;
+		transition: transform 0.15s;
+	}
+	.tabs button {
+		width: 72px;
+		height: 72px;
+		font-size: 36px;
+		line-height: 1;
+	}
+	.card {
+		min-height: 136px;
+		padding: 6px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		font-size: 16px;
+		font-weight: 600;
+		color: #3b3b4f;
+	}
+	.wait {
+		height: 96px;
+		line-height: 96px;
+		font-size: 36px;
+	}
+	.sel {
+		border-color: #444;
+		transform: scale(1.1);
+	}
+</style>
