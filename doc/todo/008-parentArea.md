@@ -46,3 +46,5 @@ This task builds the parts that exist before AI. The AI settings and log are add
 - [ ] `npm run test:e2e`
 - [ ] `/security-review` on the PIN and cookie code
 - [ ] M1 playtest with the child (the parent fills in `doc/playtests/M1.md`)
+
+_GitHub issue #8 — end the commit subject with `(#8)`._
