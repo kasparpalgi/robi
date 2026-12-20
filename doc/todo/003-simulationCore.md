@@ -50,3 +50,5 @@ Follow-up of #1. The full original request is in `doc/todo/001-robiAiGameAnd-DON
 - [ ] `npm run check`
 - [ ] `npm test` (sim coverage ≥ 90 % lines)
 - [ ] browser-tested (screenshot)
+
+_GitHub issue #3 — end the commit subject with `(#3)`._
