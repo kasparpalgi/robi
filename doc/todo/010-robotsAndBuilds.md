@@ -47,3 +47,5 @@ day and night come in 011.
 - [ ] `npm run check`
 - [ ] `npm test`
 - [ ] `npm run test:e2e` (GIF of a build)
+
+_GitHub issue #10 — end the commit subject with `(#10)`._
