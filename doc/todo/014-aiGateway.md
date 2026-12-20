@@ -51,3 +51,5 @@ Follow-up of #1. The full original request is in `doc/todo/001-robiAiGameAnd-DON
 - [ ] `npm test`
 - [ ] `npm run eval:ai` (a live run with the parent's key, cost noted in Results)
 - [ ] `/security-review`
+
+_GitHub issue #14 — end the commit subject with `(#14)`._
