@@ -421,3 +421,58 @@ NOTE: plan properly and create followup todo tasks. This above is just initial i
 _From Kanban card `d68b8911-65e8-40c5-8a3c-bf82d39625e5`, moved to the agent list._
 
 _GitHub issue #1 — end the commit subject with `(#1)`._
+
+## Results
+
+**Summary** — The plan the request asks for in §10 and §14 (A–I) is in `doc/plan/` (9 files, each under 200 lines).
+It also uses the family's earlier research in `kasparpalgi/job/kids` (`README.md`, `kid-mode.md`): the robots'
+safety rules come from `kid-mode.md`, and the screen-time limits and the "don't let him use AI alone" warning come from `README.md`. Work is split
+into **16 follow-up files, `002`–`017`**. They have no suffix, so they wait in the Backlog. Released in order,
+they build M1 (block island, no AI), M2 (robots wake up, no AI) and M3 (AI: the MVP). `017` re-plans
+M4–M6 (inventing, adventures, a living island) after watching the child play. No game code was written,
+because §14 asks for the plan first.
+
+The plan in short:
+- **The game:** *Robotisaar* (working title). One persistent 64 × 64 block island. Tap to walk. Blocks and 27 interactive
+  objects. Three robots: Kopp builds, Tilk farms, Piilu explores. The picture command builder is
+  [robot] + [job] + [thing], and builds get a preview, ✔, ✋ stop and one-step ↶ undo. A five-minute first session in Estonian,
+  with one control at a time. A gentle sunset ends each session.
+- **Tech:** SvelteKit 3.5 + Svelte 5 runes + TS. **three.js** chosen over Babylon.js: 132 KB vs 372 KB gzipped for
+  the same scene, measured. A pure-TS simulation that only changes through commands, so AI plans are data that
+  the game validates. JSON files on a home server. An LLM adapter: Sonnet 5.5 plans, Haiku 5.5 talks and checks.
+  TartuNLP Neurokõne for the Estonian voices.
+- **Safety:** 5 layers around every LLM call, a parent area behind a PIN with an AI log, budgets and snapshots. No chat,
+  shop, links or strangers. Robots openly say they are robots and never ask the child to come back.
+- **Cost:** about **$3–7 a month** with AI on (prices checked 20 Dec 2026), $0 with AI off. About 10–12 parent hours to
+  reach the MVP.
+
+**Decisions for the parent** (none blocks M1 or M2; details in `doc/plan/README.md`):
+1. AI in solo play: off, only with a parent nearby (the recommended start), or solo. Your own research advised against a child
+   using AI alone at this age, so the game ships with AI off.
+2. An Anthropic API key in its own workspace with a spend limit, before M3.
+3. The speech-to-text provider, chosen in `016` after recording 10 short wishes by the child.
+4. Names: "Robotisaar", Kopp, Tilk, Piilu and Vidin are suggestions. I replaced "Builder Bob" because it is too close to *Bob the Builder*.
+
+**Files changed**
+- Created: `doc/plan/{README,01-product,02-child-experience,03-architecture,04-ai-agents,05-data-models,06-safety,07-roadmap,08-parent-and-costs}.md`
+- Created (Backlog follow-ups): `doc/todo/002-scaffoldSvelteKitThree.md`, `003-simulationCore.md`, `004-movementAndCamera.md`,
+  `005-blockBuilding.md`, `006-objectCatalogue.md`, `007-worldSaveAndSnapshots.md`, `008-parentArea.md`,
+  `009-estonianVoiceLines.md`, `010-robotsAndBuilds.md`, `011-livingIsland.md`, `012-visualCommandBuilder.md`,
+  `013-onboardingAndSessionEnd.md`, `014-aiGateway.md`, `015-aiBuildingAndTalking.md`, `016-voiceInput.md`, `017-planM4toM6.md`
+- Modified: `CLAUDE.md` (the project description and planned stack, which were placeholders)
+- Renamed: this file → `001-robiAiGameAnd-DONE.md`
+
+**Verification**
+- Facts checked on 20 Dec 2026 rather than written from memory: package versions (`npm view`); Claude prices (platform docs);
+  Anthropic's guidelines for minors (support article 9307344); Azure Speech prices and free tier; UT HPC `whisper-large-v3-turbo-et`.
+- Neurokõne TTS tested live: `POST api.tartunlp.ai/text-to-speech/v2` returned "Tere! Mida ehitame täna?" as a WAV in 2.6 s. It lists 12 Estonian voices.
+- Engine sizes measured: the same 4,096-box scene bundled with esbuild came to three.js 0.187 = 529 KB / **132 KB gzipped**, Babylon.js 9.40 = 1,595 KB / **372 KB gzipped**.
+- A script checked the docs: all 16 follow-ups match the runner's follow-up filename pattern (`followup.js`), all have a valid
+  `> Run with:` line and acceptance criteria, none copies the Kanban card line, and every link to `doc/plan/` resolves. 0 problems.
+- Not run: `npm run check` / tests / prettier. There is no `package.json` yet (task 002 creates it), and this change is Markdown only.
+
+**Deviations**
+- No implementation slice: §14 says to plan before writing code, and the note asks for the plan and follow-up tasks.
+- The robots are renamed from the request's examples, and only robots talk (animals don't), so the game is honest about what is AI.
+- M4–M6 are kept as one re-planning task (`017`) rather than detailed tasks now, so the child's playtests decide them.
+- No `package.json` version bump, because there is no `package.json` yet. Task 002 creates it at 0.1.0.

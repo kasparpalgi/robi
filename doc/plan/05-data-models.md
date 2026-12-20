@@ -1,0 +1,169 @@
+# 05 — Data models
+
+Four separate things are stored, each in its own file, as the request asks ("keep game state and AI
+state separate"). All of them are zod schemas in `src/lib/shared/`, and each type below is
+`z.infer` of its schema. The sketches show the shape. Task 003 writes the real ones.
+
+```
+data/
+├─ settings.json                       Settings (parent only)
+├─ worlds/<worldId>/world.json         WorldSave: game state
+├─ worlds/<worldId>/ai.json            AiState: robot memory and idea history
+├─ worlds/<worldId>/snapshots/YYYY-MM-DD.json   a daily copy of world.json
+└─ logs/ai-YYYY-MM-DD.jsonl            AiLogEntry: one line per AI call (kept 30 days)
+```
+
+## Game state (`world.json`)
+
+```ts
+type Vec3 = [x: number, y: number, z: number];      // whole blocks, y is up
+type Rot = 0 | 1 | 2 | 3;                            // quarter turns
+
+interface WorldSave {
+  version: 1;                                        // migrations run on load
+  id: string; seed: number;                          // the seed drives every random event
+  createdAt: string; savedAt: string;
+  clock: { day: number; minute: number };            // game time. 1 day = 10 real minutes
+  size: Vec3;                                        // [64, 32, 64]
+  blocks: string;                                    // base64 run-length Uint8Array; 0 = air, 1..48 = colour×material
+  objects: ObjectInstance[];
+  robots: RobotState[];
+  animals: AnimalState[];
+  player: { pos: Vec3; avatar: { look: number; color: number } };
+  unlocked: string[];                                // catalogue ids found as treasure
+  treasures: { id: string; at: Vec3; found: boolean }[];
+  farm: { at: Vec3; crop: "carrot" | "flower"; stage: 0 | 1 | 2 | 3; wateredDay: number }[];
+  onboarding: { step: number; done: boolean };
+  customDefs: ObjectDef[];                           // M4: objects the child invented
+  rules: WorldRule[];                                // M4: "animals fly", …
+}
+
+interface ObjectInstance {
+  id: string; defId: string;                         // defId is in the catalogue or customDefs
+  at: Vec3; rot: Rot; size: "S" | "M" | "L";
+  colors: number[];                                  // palette indexes, one per colour slot
+  buildId?: string;                                  // set when it is part of a robot build (one undo)
+  state?: Record<string, number | boolean>;          // door open, lamp on, …
+}
+
+interface RobotState {
+  id: "kopp" | "tilk" | "piilu" | "vidin";
+  at: Vec3; facing: Rot;
+  activity: "idle" | "walking" | "working" | "talking" | "charging";
+  queue: Job[];                                      // the current job is first
+}
+
+interface Job {
+  id: string; source: "schedule" | "child" | "help" | "ai";
+  cap: Capability; args: Record<string, unknown>;
+  progress: number;                                  // 0..1, so a build resumes after a reload
+  buildId?: string;
+}
+
+type Capability = "move" | "build" | "collect" | "plant" | "harvest"
+  | "explore" | "talk" | "transport" | "help" | "create";
+```
+
+## Catalogue (code, not save data)
+
+```ts
+interface ObjectDef {
+  id: string;                                        // "slide", "rocket", or "custom-…"
+  nameEt: string; voiceId: string;                   // "liumägi", "obj.slide"
+  category: "loodus" | "talu" | "mänguväljak" | "sõidukid" | "maja" | "lõbus";
+  parts: Part[];                                     // the model, built from primitives
+  colorSlots: number;                                // how many colours can be changed
+  sizes: ("S" | "M" | "L")[];
+  tap: TapAction;                                    // "bounce" | "spin" | "launch" | "toggle" | …
+  behaviours?: Behaviour[];                          // M4: "floats", "flies", "glows", …
+  footprint: Vec3;
+}
+
+interface Part {
+  shape: "box" | "cylinder" | "sphere" | "cone" | "wedge";
+  at: [number, number, number]; size: [number, number, number];   // in block units, may be fractional
+  rot?: [number, number, number]; colorSlot: number;
+}
+
+interface Blueprint<P> {                             // a structure with parameters: house, treehouse, slide…
+  id: string; nameEt: string; voiceId: string;
+  params: z.ZodType<P>;                              // e.g. { w: 4..10, d: 4..10, floors: 1..3, color }
+  generate(p: P, rng: Rng): { blocks: [Vec3, number][]; objects: Omit<ObjectInstance, "id">[] };
+  anchors(p: P): Record<"north" | "east" | "south" | "west" | "top", Vec3>;  // where attachments go
+}
+```
+
+## Commands: the only way to change the world
+
+```ts
+type Command =
+  | { t: "placeBlock"; at: Vec3; block: number } | { t: "removeBlock"; at: Vec3 }
+  | { t: "placeObject"; def: string; at: Vec3; rot: Rot; size: "S" | "M" | "L"; colors: number[] }
+  | { t: "editObject"; id: string; patch: Partial<Pick<ObjectInstance, "at" | "rot" | "size" | "colors">> }
+  | { t: "removeObject"; id: string } | { t: "tapObject"; id: string }
+  | { t: "assignTask"; robot: RobotState["id"]; plan: Plan }  | { t: "stopRobots" }
+  | { t: "walkTo"; at: Vec3 } | { t: "undo" } | { t: "redo" };
+```
+
+`apply(world, cmd)` returns `{ ok: true, undo: Command[] } | { ok: false, reason }`. A robot build pushes
+**one** undo entry for the whole `buildId`. The undo stack holds the last 100 entries and is not saved.
+
+## The AI plan (output of `/api/ai/plan`)
+
+```ts
+interface Plan {
+  robot: RobotState["id"];
+  intent: "build" | "plant" | "explore" | "transport" | "help" | "talk" | "approximate";
+  say: string;                                       // ≤ 140 chars, Estonian
+  build?: { name: string; parts: PlanPart[] };       // ≤ 12 parts
+  objects?: { def: string; at?: Vec3; count?: number }[];
+  helpers?: { robot: RobotState["id"]; cap: Capability; what?: string; around?: "build" }[];
+}
+type PlanPart = { template: string; params: Record<string, string | number> }
+  & ({ at: Vec3 } | { attach: { to: number; side: "north" | "east" | "south" | "west" | "top" } });
+```
+
+`template` and `def` are **enums of the catalogue ids**, generated into the JSON schema, so the model
+can't make one up. The server checks the schema. The simulation then checks the rules: the robot has the
+capability, the parameters are within each blueprint's `params`, the result fits a free spot, and the
+budgets hold (≤ 2,000 blocks, ≤ 30 objects).
+
+## AI state (`ai.json`)
+
+```ts
+interface AiState {
+  memory: Record<RobotState["id"], MemoryFact[]>;    // ≤ 30 each, made from game events
+  favourites: Record<string, number>;                // "tower": 5
+  ideasShown: { id: string; day: number }[];         // so 💡 doesn't repeat itself
+}
+interface MemoryFact { day: number; kind: "built" | "helped" | "found" | "planted"; what: string; near?: string; with?: string }
+```
+
+## Settings (`settings.json`, parent only)
+
+```ts
+interface Settings {
+  pinHash: string;                                   // scrypt hash, set on first visit to /vanem
+  session: { minutes: number; perDayMinutes: number; extraToday: number };   // 15, 60, 0
+  ai: { mode: "off" | "with-parent" | "solo";
+        planner: ModelRef; talker: ModelRef; checker: ModelRef;
+        dailyCalls: number; monthlyBudgetUsd: number; spentThisMonthUsd: number };
+  voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
+  calmMode: boolean; quality: "low" | "high";
+}
+interface ModelRef { provider: "anthropic" | "openai-compatible"; model: string;
+                     inPerMTok: number; outPerMTok: number; cachedPerMTok: number }
+```
+
+API keys are **not** in `settings.json`. They are server environment variables (`.env`), never sent to the browser.
+
+## AI log (`logs/ai-*.jsonl`, parent only)
+
+```ts
+interface AiLogEntry {
+  t: string; kind: "plan" | "talk" | "check" | "stt";
+  robot?: string; input: string;                     // what the child said, after the input check
+  output?: unknown; blocked?: "input" | "output" | "budget" | "invalid";
+  model: string; usage: { input: number; cachedInput: number; output: number }; costUsd: number; ms: number;
+}
+```
