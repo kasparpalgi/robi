@@ -2,7 +2,9 @@
 
 Four separate things are stored, each in its own file, as the request asks ("keep game state and AI
 state separate"). All of them are zod schemas in `src/lib/shared/`, and each type below is
-`z.infer` of its schema. The sketches show the shape. Task 003 writes the real ones.
+`z.infer` of its schema. The sketches show the shape. Task 003 wrote the real `WorldSave` in
+`src/lib/shared/save.ts` with the fields that exist so far. Each later task adds its own fields with
+`.default(…)`, so an older v1 file still loads. Only a change that breaks old files bumps `version`.
 
 ```
 data/
@@ -25,7 +27,8 @@ interface WorldSave {
   createdAt: string; savedAt: string;
   clock: { day: number; minute: number };            // game time. 1 day = 10 real minutes
   size: Vec3;                                        // [64, 32, 64]
-  blocks: string;                                    // base64 run-length Uint8Array; 0 = air, 1..48 = colour×material
+  blocks: string;                                    // base64 run-length [count, block] pairs. 0 = air, 1..48 = colour×material,
+                                                     // 49..53 = grass, dirt, sand, rock, water (sim/world.ts)
   objects: ObjectInstance[];
   robots: RobotState[];
   animals: AnimalState[];
@@ -105,8 +108,10 @@ type Command =
   | { t: "walkTo"; at: Vec3 } | { t: "undo" } | { t: "redo" };
 ```
 
-`apply(world, cmd)` returns `{ ok: true, undo: Command[] } | { ok: false, reason }`. A robot build pushes
-**one** undo entry for the whole `buildId`. The undo stack holds the last 100 entries and is not saved.
+`apply(world, cmd, group?)` returns `{ ok: true, undo: Change[] } | { ok: false, reason }`. An undo entry holds
+the exact values from before (`{ at, block }` or `{ id, obj }`), not inverse commands, so undo can never
+fail a rule. A robot build passes its `buildId` as `group` and gets **one** undo entry. The undo stack
+holds the last 100 entries and is not saved.
 
 ## The AI plan (output of `/api/ai/plan`)
 

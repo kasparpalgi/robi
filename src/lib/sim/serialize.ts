@@ -1,0 +1,70 @@
+import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
+import { clockOf, timeOf } from './tick.ts';
+import { SIZE, emptyWorld, isBlock, type World } from './world.ts';
+
+// World ⇄ WorldSave. The block grid is stored as run-length pairs [count 1..255, block] in base64:
+// a fresh island's 131,072 cells take about 6 KB. The undo history is not saved.
+
+export function encodeBlocks(blocks: Uint8Array): string {
+	const runs: number[] = [];
+	for (let i = 0; i < blocks.length;) {
+		let n = 1;
+		while (n < 255 && blocks[i + n] === blocks[i]) n++;
+		runs.push(n, blocks[i]);
+		i += n;
+	}
+	return new Uint8Array(runs).toBase64();
+}
+
+export function decodeBlocks(text: string, length: number): Uint8Array {
+	const runs = Uint8Array.fromBase64(text);
+	const blocks = new Uint8Array(length);
+	let i = 0;
+	for (let r = 0; r < runs.length; r += 2) {
+		const [n, block] = [runs[r], runs[r + 1]];
+		if (i + n > length || !(block === 0 || isBlock(block))) throw new Error('bad block data');
+		blocks.fill(block, i, i + n);
+		i += n;
+	}
+	if (i !== length) throw new Error('bad block data');
+	return blocks;
+}
+
+export function toSave(world: World, savedAt: string): WorldSave {
+	const { pos, avatar } = world.player;
+	return {
+		version: SAVE_VERSION,
+		id: world.id,
+		seed: world.seed,
+		createdAt: world.createdAt,
+		savedAt,
+		clock: clockOf(world.time),
+		size: [...SIZE],
+		blocks: encodeBlocks(world.blocks),
+		objects: [...world.objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+		player: { pos: [...pos], avatar: { ...avatar } }
+	};
+}
+
+/** A world from a parsed `world.json`, after any migrations. Throws if it is not a valid save. */
+export function load(json: unknown): World {
+	const save = parseSave(json);
+	if (save.size.join() !== SIZE.join()) throw new Error(`world size ${save.size} is not ${SIZE}`);
+	const world = emptyWorld(save.seed, save);
+	world.blocks = decodeBlocks(save.blocks, world.blocks.length);
+	for (const obj of save.objects) world.objects.set(obj.id, obj);
+	const ids = save.objects.map((o) => Number(o.id.slice(1))).filter(Number.isInteger);
+	world.nextId = Math.max(0, ...ids) + 1;
+	world.time = timeOf(save.clock);
+	world.player.pos = save.player.pos;
+	world.player.avatar = save.player.avatar;
+	return world;
+}
+
+/** A short fingerprint of everything saved (FNV-1a). Equal worlds give equal hashes. */
+export function hashWorld(world: World): string {
+	const text = JSON.stringify(toSave(world, ''));
+	let h = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+	return (h >>> 0).toString(16).padStart(8, '0');
+}

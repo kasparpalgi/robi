@@ -8,11 +8,12 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 
 - **Repo**: kasparpalgi/robi
 - **Stack**: SvelteKit 3.5 + Svelte 5 runes + TypeScript 7, three.js 0.187, Vitest 5 + Playwright 1.66,
-  `adapter-node`. zod arrives with the schemas. JSON files in `data/` (git-ignored) for storage. The AI gateway goes in `src/lib/server/ai/`.
+  `adapter-node`, zod 4 (schemas in `src/lib/shared/`). JSON files in `data/` (git-ignored) for storage. The AI gateway goes in `src/lib/server/ai/`.
 - **SvelteKit 3**: no `svelte.config.js`. Kit options go in `sveltekit({...})` in `vite.config.ts`. Import
   `#lib/…` with the file extension (`#lib/render/scene.ts`), not `$lib`. Use `$app/env`, not `$app/environment`.
 - **Commands**: `npm run dev` (port 5173) · `npm run build` then `npm start` (port 3000, `PORT` overrides) ·
   `npm run check` (svelte-check on TS 7) · `npm test` (Vitest: `src/**/*.test.ts`, `tests/*.test.ts`) ·
+  `npm run test:coverage` (fails under 90 % lines in `src/lib/sim/`) ·
   `npm run test:e2e` (Playwright in `tests/e2e/`, on the installed Chrome with SwiftShader WebGL, against a production build on port 4173).
 - **Rule**: `src/lib/sim/` is pure TypeScript (no three, svelte or DOM). `tests/sim-purity.test.ts` fails on any
   `three`, `svelte` or `$app/*` import there. The world changes only through sim commands,

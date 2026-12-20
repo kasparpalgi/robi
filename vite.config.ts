@@ -16,6 +16,7 @@ export default defineConfig({
 	test: {
 		environment: 'node',
 		include: ['src/**/*.test.ts', 'tests/*.test.ts'],
-		expect: { requireAssertions: true }
+		expect: { requireAssertions: true },
+		coverage: { include: ['src/lib/sim/**/*.ts'], thresholds: { lines: 90 } }
 	}
 });

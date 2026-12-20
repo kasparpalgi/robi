@@ -1,0 +1,101 @@
+import type { ObjectInstance } from '#lib/shared/save.ts';
+import { defOf } from './catalog/index.ts';
+import { SIZE, blockAt, isSolid, type World } from './world.ts';
+
+// Box collision on the block grid: the avatar against solid blocks and objects, and whether an
+// object fits where it is put. Every box is axis-aligned and measured in blocks.
+
+type V = [number, number, number];
+export interface Box {
+	min: V;
+	max: V;
+}
+const EPS = 1e-6; // boxes that only touch do not collide
+
+/** The space an object takes: its footprint from `at`, with x and z swapped by a quarter turn. */
+export function objectBox(obj: ObjectInstance): Box {
+	const [fx, fy, fz] = defOf(obj.defId)?.footprint ?? [1, 1, 1];
+	const [w, d] = obj.rot % 2 ? [fz, fx] : [fx, fz];
+	const [x, y, z] = obj.at;
+	return { min: [x, y, z], max: [x + w, y + fy, z + d] };
+}
+
+const overlap = (a: Box, b: Box) =>
+	[0, 1, 2].every((i) => a.min[i] < b.max[i] - EPS && b.min[i] < a.max[i] - EPS);
+
+/** Does the box touch a solid block, an object (other than `ignore`), or the grid's sides or floor? */
+export function blocked(world: World, box: Box, ignore?: string): boolean {
+	const [x0, y0, z0] = box.min.map((v) => Math.floor(v + EPS));
+	const [x1, y1, z1] = box.max.map((v) => Math.ceil(v - EPS) - 1);
+	if (x0 < 0 || y0 < 0 || z0 < 0 || x1 >= SIZE[0] || z1 >= SIZE[2]) return true;
+	for (let y = y0; y <= y1; y++)
+		for (let z = z0; z <= z1; z++)
+			for (let x = x0; x <= x1; x++) if (isSolid(blockAt(world, x, y, z))) return true;
+	for (const obj of world.objects.values())
+		if (obj.id !== ignore && overlap(box, objectBox(obj))) return true;
+	return false;
+}
+
+/** An object fits when its whole box is inside the grid and free of blocks and other objects. */
+export function fits(world: World, obj: ObjectInstance): boolean {
+	const box = objectBox(obj);
+	return box.max[1] <= SIZE[1] && !blocked(world, box, obj.id);
+}
+
+// The avatar: a 0.6 × 1.8 × 0.6 box, with `pos` at the middle of its feet.
+const HALF = 0.3;
+const HEIGHT = 1.8;
+const GRAVITY = 32; // blocks/s²
+const JUMP = 10; // blocks/s: about 1.3 blocks high, so one block up and never two
+const MAX_FALL = 20;
+
+export interface Body {
+	pos: V;
+	vy: number;
+	onGround: boolean;
+}
+
+const hit = (world: World, [x, y, z]: V) =>
+	blocked(world, { min: [x - HALF, y, z - HALF], max: [x + HALF, y + HEIGHT, z + HALF] });
+
+/** One tick for the avatar: walk at (vx, vz) blocks a second, step up one block, jump, fall. */
+export function moveBody(world: World, b: Body, vx: number, vz: number, jump: boolean, dt: number) {
+	if (hit(world, b.pos)) {
+		// Something was put where the avatar stands: climb out of it, a block a tick.
+		b.pos = [b.pos[0], Math.floor(b.pos[1]) + 1, b.pos[2]];
+		b.vy = 0;
+		return;
+	}
+	if (jump && b.onGround) b.vy = JUMP;
+	b.vy = Math.max(b.vy - GRAVITY * dt, -MAX_FALL);
+	slide(world, b, 0, vx * dt);
+	slide(world, b, 2, vz * dt);
+
+	const p: V = [b.pos[0], b.pos[1] + b.vy * dt, b.pos[2]];
+	const falling = b.vy < 0;
+	b.onGround = false;
+	if (!hit(world, p)) {
+		b.pos = p;
+		return;
+	}
+	// Land on top of the block below, or stop under the one above.
+	p[1] = falling ? Math.floor(p[1]) + 1 : Math.floor(p[1] + HEIGHT) - HEIGHT;
+	if (!hit(world, p)) b.pos = p;
+	b.onGround = falling;
+	b.vy = 0;
+}
+
+function slide(world: World, b: Body, axis: 0 | 2, d: number) {
+	if (!d) return;
+	const p: V = [...b.pos];
+	p[axis] += d;
+	const up: V = [p[0], p[1] + 1, p[2]];
+	if (!hit(world, p)) b.pos = p;
+	else if (b.onGround && !hit(world, up))
+		b.pos = up; // step up one block
+	else {
+		// Stop flush against what was walked into.
+		p[axis] = d > 0 ? Math.floor(p[axis] + HALF) - HALF : Math.floor(p[axis] - HALF) + 1 + HALF;
+		if (!hit(world, p)) b.pos = p;
+	}
+}

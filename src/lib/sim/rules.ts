@@ -1,0 +1,112 @@
+import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import { defOf } from './catalog/index.ts';
+import { blocked, fits } from './collide.ts';
+import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
+
+// The game rules: is a command allowed, and what does it change? A rule checks everything first
+// and only then writes through `Edit`, so a command that is not allowed changes nothing.
+// A command is a value: the world may keep its arrays, so do not change them after applying it.
+
+export type Command =
+	| { t: 'placeBlock'; at: Vec3; block: number }
+	| { t: 'removeBlock'; at: Vec3 }
+	| { t: 'placeObject'; def: string; at: Vec3; rot: Rot; size: Size; colors: number[] }
+	| {
+			t: 'editObject';
+			id: string;
+			patch: Partial<Pick<ObjectInstance, 'at' | 'rot' | 'size' | 'colors'>>;
+	  }
+	| { t: 'removeObject'; id: string }
+	| { t: 'tapObject'; id: string }
+	| { t: 'walkTo'; at: Vec3 }
+	| { t: 'undo' }
+	| { t: 'redo' };
+
+export type Reason =
+	| 'outOfBounds'
+	| 'badBlock'
+	| 'occupied'
+	| 'noBlock'
+	| 'unknownDef'
+	| 'badObject'
+	| 'doesNotFit'
+	| 'unknownObject'
+	| 'nothingToUndo'
+	| 'nothingToRedo';
+
+/** Writes that remember what was there before (commands.ts). */
+export interface Edit {
+	block(at: Vec3, block: number): void;
+	object(id: string, obj: ObjectInstance | null): void;
+}
+
+type WorldCommand = Exclude<Command, { t: 'undo' | 'redo' }>;
+
+/** Checks the command against the rules and, if it is allowed, carries it out. */
+export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | null {
+	switch (cmd.t) {
+		case 'placeBlock': {
+			if (!inBounds(cmd.at)) return 'outOfBounds';
+			if (!isBlock(cmd.block)) return 'badBlock';
+			const [x, y, z] = cmd.at;
+			if (blocked(world, { min: [x, y, z], max: [x + 1, y + 1, z + 1] })) return 'occupied';
+			edit.block(cmd.at, cmd.block);
+			return null;
+		}
+		case 'removeBlock': {
+			if (!inBounds(cmd.at)) return 'outOfBounds';
+			if (blockAt(world, ...cmd.at) === AIR) return 'noBlock';
+			edit.block(cmd.at, AIR);
+			return null;
+		}
+		case 'placeObject': {
+			const { def, at, rot, size, colors } = cmd;
+			const obj: ObjectInstance = { id: `o${world.nextId}`, defId: def, at, rot, size, colors };
+			const reason = checkObject(world, obj);
+			if (reason) return reason;
+			world.nextId++;
+			edit.object(obj.id, obj);
+			return null;
+		}
+		case 'editObject': {
+			const old = world.objects.get(cmd.id);
+			if (!old) return 'unknownObject';
+			const { at = old.at, rot = old.rot, size = old.size, colors = old.colors } = cmd.patch;
+			const obj = { ...old, at, rot, size, colors };
+			const reason = checkObject(world, obj);
+			if (reason) return reason;
+			edit.object(obj.id, obj);
+			return null;
+		}
+		case 'removeObject': {
+			if (!world.objects.has(cmd.id)) return 'unknownObject';
+			edit.object(cmd.id, null);
+			return null;
+		}
+		case 'tapObject': {
+			// What a tap does comes with each object's tap action (task 006).
+			if (!world.objects.has(cmd.id)) return 'unknownObject';
+			world.events.push({ t: 'objectTapped', id: cmd.id });
+			return null;
+		}
+		case 'walkTo': {
+			// Straight towards the spot for now. Path-finding comes in task 004.
+			if (!inBounds(cmd.at)) return 'outOfBounds';
+			world.player.target = cmd.at;
+			return null;
+		}
+	}
+}
+
+function checkObject(world: World, obj: ObjectInstance): Reason | null {
+	if (!inBounds(obj.at)) return 'outOfBounds';
+	const def = defOf(obj.defId);
+	if (!def) return 'unknownDef';
+	const colorsOk =
+		Array.isArray(obj.colors) &&
+		obj.colors.length <= def.colorSlots &&
+		obj.colors.every((c) => Number.isInteger(c) && c >= 0 && c < COLORS);
+	if (![0, 1, 2, 3].includes(obj.rot) || !def.sizes.includes(obj.size) || !colorsOk)
+		return 'badObject';
+	return fits(world, obj) ? null : 'doesNotFit';
+}

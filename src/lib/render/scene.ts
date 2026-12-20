@@ -12,8 +12,10 @@ import {
 	SphereGeometry,
 	WebGLRenderer
 } from 'three';
-import { createIsland, ISLAND_SIZE } from './island.ts';
+import { SIZE, type World } from '#lib/sim/world.ts';
+import { createObjects } from './objects.ts';
 import { palette } from './palette.ts';
+import { createTerrain } from './terrain.ts';
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -22,7 +24,7 @@ export interface Renderer {
 	dispose(): void;
 }
 
-const CENTER = ISLAND_SIZE / 2;
+const CENTER = SIZE[0] / 2;
 
 /** A big inside-out sphere, light blue at the horizon and deeper blue overhead. */
 function createSky(): Mesh {
@@ -69,7 +71,12 @@ function createSun(): DirectionalLight {
 	return sun;
 }
 
-export function createRenderer(canvas: HTMLCanvasElement): Renderer {
+/** `onFrame` runs before each frame is drawn, with the real seconds since the last one. */
+export function createRenderer(
+	canvas: HTMLCanvasElement,
+	world: World,
+	onFrame: (dt: number) => void
+): Renderer {
 	const renderer = new WebGLRenderer({ canvas, antialias: true });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.shadowMap.enabled = true;
@@ -84,7 +91,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 		sun.target,
 		new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.0)
 	);
-	scene.add(...createIsland());
+	scene.add(...createTerrain(world), ...createObjects(world));
 
 	// A low, three-quarter view, so the sky shows above the sea. Movement comes in task 004.
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
@@ -93,7 +100,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
 	let width = 0;
 	let height = 0;
-	function frame() {
+	let last = 0;
+	function frame(time: number) {
+		onFrame(last ? (time - last) / 1000 : 0);
+		last = time;
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
 		if (w !== width || h !== height) {

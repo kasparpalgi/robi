@@ -16,9 +16,10 @@ node_modules
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
-# Playwright
+# Tests
 test-results
 playwright-report
+/coverage
 
 # OS
 .DS_Store
