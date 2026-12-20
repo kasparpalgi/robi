@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // The production server (`npm start`) on a spare port, driven by the installed Google Chrome.
@@ -8,7 +11,8 @@ export default defineConfig({
 	workers: 1, // software WebGL is slow: tests side by side would starve each other
 	webServer: {
 		command: 'npm run build && npm start',
-		env: { PORT: '4173' },
+		// Saves go to a folder of their own.
+		env: { PORT: '4173', DATA_DIR: mkdtempSync(join(tmpdir(), 'robi-e2e-')) },
 		url: 'http://localhost:4173'
 	},
 	use: {

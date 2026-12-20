@@ -20,6 +20,7 @@ export const view = $state({
 	ring: null as { x: number; y: number } | null, // where the selected object is on the screen
 	resizable: false, // the selected object has more than one size
 	shake: 0, // counts refusals, so the ring can shake
+	saving: false, // the world is being saved to the server
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });

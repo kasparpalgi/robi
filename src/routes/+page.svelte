@@ -2,6 +2,7 @@
 	import { sfx } from '#lib/audio/sfx.ts';
 	import { buildCommand, inReach, targetCell } from '#lib/input/build.ts';
 	import { syncView, view } from '#lib/game.svelte.ts';
+	import { openWorld, type Saver } from '#lib/save-client.ts';
 	import { createKeys } from '#lib/input/keys.ts';
 	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
 	import { createPointer } from '#lib/input/pointer.ts';
@@ -13,16 +14,17 @@
 	import { apply, type Command } from '#lib/sim/commands.ts';
 	import { createWorld } from '#lib/sim/island.ts';
 	import { step } from '#lib/sim/tick.ts';
-	import { drainEvents } from '#lib/sim/world.ts';
+	import { drainEvents, type World } from '#lib/sim/world.ts';
 	import BuildBar from '#lib/ui/BuildBar.svelte';
 	import Catalog from '#lib/ui/Catalog.svelte';
 	import ObjectRing from '#lib/ui/ObjectRing.svelte';
 	import Hud from '#lib/ui/Hud.svelte';
 	import Fps from '#lib/ui/Fps.svelte';
 	import Joystick from '#lib/ui/Joystick.svelte';
+	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 
-	// A fixed seed until the world is loaded from and saved to the server (task 007).
-	const SEED = 2026;
+	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
+	const TEST_SEED = 2026;
 
 	let canvas: HTMLCanvasElement;
 	let touchScreen = $state(false);
@@ -34,8 +36,26 @@
 		touchScreen = isTouchDevice();
 		const params = new URLSearchParams(location.search);
 		showFps = params.has('fps');
+		let gone = false;
+		let stop = () => {};
+		(async () => {
+			const name = params.get('world');
+			if (params.has('test') && !name) {
+				stop = start(createWorld(TEST_SEED), params);
+				return;
+			}
+			const { world, saver } = await openWorld(name ?? 'main', (b) => (view.saving = b));
+			if (gone) return saver.stop();
+			const stopGame = start(world, params, saver);
+			stop = () => (stopGame(), saver.stop());
+		})();
+		return () => {
+			gone = true;
+			stop();
+		};
+	});
 
-		const world = createWorld(SEED);
+	function start(world: World, params: URLSearchParams, saver?: Saver) {
 		const keys = createKeys();
 		undo = () => {
 			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
@@ -105,7 +125,8 @@
 					view,
 					deselect: () => tool.select(null),
 					tapObject: (id: string) => tool.tapObject(id),
-					apply: (cmd: Command) => apply(world, cmd)
+					apply: (cmd: Command) => apply(world, cmd),
+					save: () => saver?.flush()
 				}
 			});
 		renderer.start();
@@ -115,7 +136,7 @@
 			keys.dispose();
 			renderer.dispose();
 		};
-	});
+	}
 </script>
 
 <svelte:head>
@@ -126,6 +147,7 @@
 {#if showFps}<Fps />{/if}
 {#if touchScreen}<Joystick />{/if}
 <Hud {undo} />
+<SaveIcon />
 {#if view.menu}<BuildBar />{/if}
 {#if view.catalog}<Catalog />{/if}
 <ObjectRing {press} />
