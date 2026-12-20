@@ -52,3 +52,5 @@ Set up the project and show a sunny, empty island in the browser. There is no ga
 - [ ] `npm run check`
 - [ ] `npm test`
 - [ ] `npm run test:e2e` (screenshot)
+
+_GitHub issue #2 — end the commit subject with `(#2)`._
