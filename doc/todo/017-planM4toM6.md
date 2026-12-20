@@ -38,3 +38,5 @@ This is a planning task: write the next follow-up files, and build nothing.
 ## Verification
 
 - [ ] the parent reviews the new Backlog cards
+
+_GitHub issue #17 — end the commit subject with `(#17)`._
