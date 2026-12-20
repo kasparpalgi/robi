@@ -41,3 +41,5 @@ A six-year-old controls tapping far better than keys and mouse together, so **ta
 - [ ] `npm run check`
 - [ ] `npm test`
 - [ ] `npm run test:e2e` (screenshots)
+
+_GitHub issue #4 — end the commit subject with `(#4)`._
