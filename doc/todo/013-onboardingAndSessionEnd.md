@@ -45,3 +45,5 @@ Follow-up of #1. The full original request is in `doc/todo/001-robiAiGameAnd-DON
 - [ ] `npm test`
 - [ ] `npm run test:e2e` (screenshots)
 - [ ] M2 playtest with the child (the parent fills in `doc/playtests/M2.md`)
+
+_GitHub issue #13 — end the commit subject with `(#13)`._
