@@ -38,3 +38,5 @@ Follow-up of #1. The full original request is in `doc/todo/001-robiAiGameAnd-DON
 - [ ] `npm run check`
 - [ ] `npm test`
 - [ ] `npm run test:e2e`
+
+_GitHub issue #7 — end the commit subject with `(#7)`._
