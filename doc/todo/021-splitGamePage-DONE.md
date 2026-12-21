@@ -30,3 +30,7 @@ Follow-up of #13. `src/routes/+page.svelte` holds the start of a session (time l
 _From Kanban card `62acc735-98c6-4b52-9ddc-15899d25d228`, moved to the agent list._
 
 _GitHub issue #21 — end the commit subject with `(#21)`._
+
+## Results
+
+The agent finished the run but never renamed the file, so the runner completed it. The tree was clean with nothing left to commit — see the `.log` beside this file for the full session.
