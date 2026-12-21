@@ -30,7 +30,8 @@ export type Category = (typeof CATEGORIES)[number];
  */
 export type TapAction =
 	| 'toggle' // state.on flips: a door opens, a lamp lights
-	| 'grow' // state.stage 0 → 1 → 2 → 3 → 0: plant, water, harvest
+	| 'grow' // state.stage: plant, water, wait a night, harvest (sim/farm.ts)
+	| 'open' // a treasure chest (sim/treasure.ts)
 	| 'slideAvatar'
 	| 'swingAvatar'
 	| 'trampoline'
@@ -62,4 +63,5 @@ export interface ObjectDef {
 	seat?: V; // where the avatar sits, stands or lies for a ride
 	exit?: V; // where a slide ends
 	burst?: readonly number[]; // colours of what flies out when tapped
+	hidden?: boolean; // part of the island: not in the picture catalogue
 }

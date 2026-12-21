@@ -34,7 +34,7 @@ describe('a task for a robot', () => {
 		['building, for Tilk', 'tilk', house(), 'cannot'],
 		['an unknown capability', 'kopp', { cap: 'fly', args: {} }, 'unknownCap'],
 		['an unknown robot', 'vidin', house(), 'unknownRobot'],
-		['a capability that comes later', 'tilk', { cap: 'harvest', args: {} }, 'notYet'],
+		['a capability that comes later', 'tilk', { cap: 'collect', args: {} }, 'notYet'],
 		['arguments of the wrong shape', 'kopp', { cap: 'move', args: { to: 'there' } }, 'badArgs'],
 		['a walk off the map', 'piilu', { cap: 'explore', args: { to: [99, 1, 5] } }, 'outOfBounds']
 	])('is refused for %s, and nothing changes', (_, robot, task, reason) => {

@@ -1,4 +1,5 @@
 import type { RobotId, RobotSave, Vec3 } from '#lib/shared/save.ts';
+import { toWorld } from '../collide.ts';
 import { cellOf, findPath } from '../path.ts';
 import { SIZE, blockAt, isSolid, type Robot, type World } from '../world.ts';
 
@@ -7,6 +8,7 @@ import { SIZE, blockAt, isSolid, type Robot, type World } from '../world.ts';
 
 const STEP = 3 / 20; // blocks a tick: 3 a second
 export const ROBOT_IDS: readonly RobotId[] = ['kopp', 'tilk', 'piilu'];
+/** Where each robot starts, and rests when there is no charging station. */
 const HOME: Record<RobotId, [number, number]> = { kopp: [37, 31], tilk: [28, 35], piilu: [34, 37] };
 
 export const robotOf = (save: RobotSave): Robot => ({
@@ -15,13 +17,25 @@ export const robotOf = (save: RobotSave): Robot => ({
 	goal: null,
 	path: [],
 	aim: null,
-	pause: 0
+	pause: 0,
+	wait: 0
 });
 
 /** The first free cell above the ground of a column. */
 export function groundAt(world: World, x: number, z: number): number {
 	for (let y = SIZE[1] - 1; y > 0; y--) if (isSolid(blockAt(world, x, y - 1, z))) return y;
 	return 1;
+}
+
+/** A robot's place at the charging station: the three cells in front of it. */
+export function padOf(world: World, id: RobotId): Vec3 {
+	const station = world.objects.get('station');
+	if (station) {
+		const [x, y, z] = toWorld(station, [ROBOT_IDS.indexOf(id) + 0.5, 0, 1.5]);
+		return [Math.floor(x), y, Math.floor(z)];
+	}
+	const [x, z] = HOME[id];
+	return [x, groundAt(world, x, z), z];
 }
 
 /** Kopp, Tilk and Piilu, standing near the middle of the island. */

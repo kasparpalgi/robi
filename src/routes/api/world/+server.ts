@@ -8,11 +8,12 @@ const idOf = (url: URL) => {
 	return id;
 };
 
-/** The saved world, or 204 when there is none yet (a 404 would show as an error in the console). */
+/** The saved world with the robots' memory as `ai`, or 204 when there is none yet (a 404 would show as an error in the console). */
 export const GET: RequestHandler = async ({ url }) => {
-	const world = await worlds.load(idOf(url));
+	const id = idOf(url);
+	const world = await worlds.load(id);
 	if (!world) return new Response(null, { status: 204 });
-	return json(world);
+	return json({ ...world, ai: await worlds.loadAi(id) });
 };
 
 async function put({ url, request }: Parameters<RequestHandler>[0]) {

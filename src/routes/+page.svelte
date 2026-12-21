@@ -15,6 +15,7 @@
 	import { renderThumbnails } from '#lib/render/thumbnails.ts';
 	import { apply, type Command } from '#lib/sim/commands.ts';
 	import { createWorld } from '#lib/sim/island.ts';
+	import { wake } from '#lib/sim/life.ts';
 	import { step } from '#lib/sim/tick.ts';
 	import { drainEvents, type World } from '#lib/sim/world.ts';
 	import BuildBar from '#lib/ui/BuildBar.svelte';
@@ -30,6 +31,7 @@
 	import TimeUp from '#lib/ui/TimeUp.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
+	// Nothing moves there by itself unless it says `life`.
 	const TEST_SEED = 2026;
 
 	let canvas: HTMLCanvasElement;
@@ -65,7 +67,9 @@
 				return;
 			}
 			if (fixed) {
-				stop = start(createWorld(TEST_SEED), params);
+				const world = createWorld(TEST_SEED);
+				if (params.has('life')) wake(world);
+				stop = start(world, params);
 				return;
 			}
 			const { world, saver } = await openWorld(
@@ -73,6 +77,7 @@
 				(b) => (view.saving = b)
 			);
 			if (gone) return saver.stop();
+			if (!params.has('test') || params.has('life')) wake(world, play?.calm);
 			const stopGame = start(world, params, saver);
 			const stopClock = play
 				? startClock(play.left, () => ended(saver), Number(params.get('clock')) || 1)

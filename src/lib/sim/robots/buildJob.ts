@@ -1,9 +1,13 @@
 import type { Job } from '#lib/shared/save.ts';
 import { apply } from '../commands.ts';
 import type { Plan } from '../blueprints/index.ts';
+import { placeNear } from '../places.ts';
 import type { Robot, World } from '../world.ts';
-import { say } from './orders.ts';
+import type { Args } from './capabilities.ts';
+import { remember } from './memory.ts';
+import { react } from './reactions.ts';
 import { siteOf } from './site.ts';
+import { tell } from './speak.ts';
 import { parseTask } from './validate.ts';
 import { arrive } from './walk.ts';
 
@@ -23,6 +27,9 @@ export function planOf(job: Job): Plan {
 export const waiting = (world: World, job: Job) =>
 	job.after !== undefined && world.robots.some((r) => r.queue.some((j) => j.id === job.after));
 
+/** The undo entry a job's pieces go in. None for what a robot makes by itself. */
+export const groupOf = (job: Job) => (job.source === 'schedule' ? null : job.buildId);
+
 export function runBuild(world: World, robot: Robot, job: Job): boolean {
 	const plan = planOf(job);
 	const total = plan.blocks.length + plan.objects.length;
@@ -30,7 +37,7 @@ export function runBuild(world: World, robot: Robot, job: Job): boolean {
 		if (!arrive(world, robot, siteOf(plan.box).stand)) return false;
 		robot.activity = 'idle';
 		if (waiting(world, job)) return false;
-		say(world, robot, 'start');
+		tell(world, robot, job, 'start');
 	}
 	robot.activity = 'working';
 	const i = job.step++;
@@ -39,15 +46,25 @@ export function runBuild(world: World, robot: Robot, job: Job): boolean {
 		if (i === 0 || plan.blocks[i - 1][0][1] !== at[1])
 			world.events.push({ t: 'buildRow', robot: robot.id });
 		robot.aim = at;
-		apply(world, { t: 'placeBlock', at, block }, job.buildId); // a cell taken since: left as it is
+		apply(world, { t: 'placeBlock', at, block }, groupOf(job)); // a cell taken since: left as it is
 	} else if (i < total) {
 		const { defId: def, at, rot, size, colors } = plan.objects[i - plan.blocks.length];
 		const { buildId } = job;
 		robot.aim = at;
-		apply(world, { t: 'placeObject', def, at, rot, size, colors, buildId }, buildId);
+		apply(world, { t: 'placeObject', def, at, rot, size, colors, buildId }, groupOf(job));
 	}
-	if (job.step === Math.floor(total / 2)) say(world, robot, 'halfway');
+	if (job.step === Math.floor(total / 2)) tell(world, robot, job, 'halfway');
 	if (job.step < total) return false;
-	say(world, robot, 'done1');
+	tell(world, robot, job, 'done1');
+	const { blueprint } = job.args as Args<'build'>;
+	const { min } = plan.box;
+	const own = job.source === 'schedule';
+	remember(world, robot.id, {
+		kind: 'built',
+		what: blueprint,
+		near: placeNear(world, min),
+		...(!own && { with: 'child' })
+	});
+	if (!own) react(world, blueprint, min, robot.id);
 	return true;
 }

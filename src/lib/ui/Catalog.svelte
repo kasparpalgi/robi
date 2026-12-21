@@ -13,6 +13,9 @@
 		lõbus: '🎈'
 	};
 
+	/** Still in a treasure chest: a dark shape, and Piilu asks for help to find it. */
+	const locked = (id: string) => view.locked.includes(id);
+
 	/** Picks an object to place; the panel closes so the world shows. */
 	function pick(id: string) {
 		view.defId = id;
@@ -41,16 +44,16 @@
 		{#each inCategory(view.category) as def (def.id)}
 			<button
 				data-testid="card-{def.id}"
-				data-say={def.voiceId}
-				class="card"
-				onclick={() => pick(def.id)}
+				data-say={locked(def.id) ? 'piilu.helpLook' : def.voiceId}
+				class={{ card: true, locked: locked(def.id) }}
+				onclick={() => locked(def.id) || pick(def.id)}
 			>
 				{#if view.thumbs[def.id]}
 					<img src={view.thumbs[def.id]} alt="" width="96" height="96" />
 				{:else}
 					<span class="wait">…</span>
 				{/if}
-				<span>{def.nameEt}</span>
+				<span>{locked(def.id) ? '🎁❓' : def.nameEt}</span>
 			</button>
 		{/each}
 	</div>
@@ -106,6 +109,10 @@
 		font-size: 16px;
 		font-weight: 600;
 		color: #3b3b4f;
+	}
+	.locked img {
+		filter: brightness(0);
+		opacity: 0.3;
 	}
 	.wait {
 		height: 96px;

@@ -51,6 +51,7 @@ export const kopp: Lines = {
 	seeDoor: ['🚪', 'Uks käib lahti ja kinni. Koputa enne!'],
 	seeLamp: ['💡', 'Nüüd on siin öösel valge.'],
 	seeRocket: ['🚀❓', 'Rakett! Kuhu me lendame?'],
+	seeNew: ['👀', 'Oo, midagi uut! See koht on hea.'],
 	fellOver: ['🧱', 'Hmm, see kukkus ümber. Proovime laiema alusega?'],
 	// When it does not work.
 	cannot: ['🤷🚀❓', 'Seda ma veel ei oska. Kas ehitan sulle hoopis raketi?'],

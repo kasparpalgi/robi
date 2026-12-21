@@ -1,7 +1,11 @@
 import type { ObjectInstance } from '#lib/shared/save.ts';
 import { objectBox, toWorld } from '../collide.ts';
 import { RIDE_TICKS, type Ride } from '../ride.ts';
-import { TICKS_PER_DAY, setObject, type World } from '../world.ts';
+import { newDay } from '../day.ts';
+import { tend } from '../farm.ts';
+import { chat } from '../robots/speak.ts';
+import { openChest } from '../treasure.ts';
+import { DAWN, TICKS_PER_DAY, TICKS_PER_HOUR, hourOf, setObject, type World } from '../world.ts';
 import type { ObjectDef } from './types.ts';
 
 // What a tap does to the world (the rest of a tap, the animation, is the renderer's). A tap is
@@ -9,7 +13,7 @@ import type { ObjectDef } from './types.ts';
 
 const NEAR = 4; // blocks from the object that the avatar must be for a ride
 const TRAMPOLINE_JUMP = 16; // blocks/s: about 4 blocks high
-const MORNING = (TICKS_PER_DAY / 24) * 8;
+const WAKE = 8; // o'clock, after a nap
 
 /** Does the tap work from here? Rides need the avatar close, the rest work from anywhere. */
 export function reaches(world: World, obj: ObjectInstance): boolean {
@@ -38,7 +42,14 @@ export function runTap(world: World, obj: ObjectInstance, def: ObjectDef): boole
 			patch(world, obj, { on: !obj.state?.on });
 			break;
 		case 'grow':
-			patch(world, obj, { stage: (Number(obj.state?.stage ?? 0) + 1) % 4 });
+			if (!tend(world, obj, true)) {
+				const tilk = world.robots.find((r) => r.id === 'tilk');
+				if (tilk) chat(world, tilk, 'waitGrow');
+			}
+			break;
+		case 'open':
+			if (!reaches(world, obj)) return false;
+			openChest(world, obj);
 			break;
 		case 'slideAvatar':
 		case 'swingAvatar':
@@ -56,9 +67,9 @@ export function runTap(world: World, obj: ObjectInstance, def: ObjectDef): boole
 			else {
 				ride('nap', seat, seat);
 				const day = Math.floor(world.time / TICKS_PER_DAY);
-				world.time =
-					(world.time % TICKS_PER_DAY < MORNING ? day : day + 1) * TICKS_PER_DAY + MORNING;
-				world.events.push({ t: 'dayBroke', day: day + 1 });
+				const hour = hourOf(world);
+				world.time = (hour < WAKE ? day : day + 1) * TICKS_PER_DAY + WAKE * TICKS_PER_HOUR;
+				if (hour < DAWN || hour >= WAKE) newDay(world); // else this day has already begun
 			}
 			break;
 		}

@@ -9,6 +9,7 @@ interface Robi {
 	view: {
 		selected: string | null;
 		tool: string;
+		locked: string[];
 		moving: boolean;
 		thumbs: Record<string, string>;
 		ring: { x: number; y: number } | null;
@@ -16,6 +17,8 @@ interface Robi {
 	world: {
 		blocks: Uint8Array;
 		undo: unknown[];
+		treasures: { id: string; at: number[]; found: boolean }[];
+		animals: { kind: string; pos: number[] }[];
 		time: number;
 		objects: Map<
 			string,
@@ -34,7 +37,7 @@ interface Robi {
 			id: string;
 			pos: number[];
 			activity: string;
-			queue: { cap: string; step: number; buildId?: string }[];
+			queue: { cap: string; step: number; buildId?: string; args: Record<string, unknown> }[];
 		}[];
 	};
 	renderer: {

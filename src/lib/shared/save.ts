@@ -34,6 +34,7 @@ export const Capability = z.enum([
 	'build',
 	'collect',
 	'plant',
+	'water',
 	'harvest',
 	'explore',
 	'talk',
@@ -46,7 +47,7 @@ export type Capability = z.infer<typeof Capability>;
 /** One job in a robot's queue. `args` are checked against the capability (sim/robots/capabilities.ts). */
 export const Job = z.object({
 	id: z.string(),
-	source: z.enum(['child', 'schedule', 'help', 'ai']),
+	source: z.enum(['child', 'schedule', 'reaction', 'ai']),
 	cap: Capability,
 	args: z.record(z.string(), z.unknown()),
 	step: int.min(0), // how far it got, so a build resumes after a reload
@@ -62,6 +63,10 @@ export const RobotSave = z.object({
 });
 export type RobotSave = z.infer<typeof RobotSave>;
 
+/** A hidden chest. `id` is the catalogue object inside: it stays locked until the chest is opened. */
+export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
+export type Treasure = z.infer<typeof Treasure>;
+
 export const WorldSaveV1 = z.object({
 	version: z.literal(1),
 	id: z.string(),
@@ -76,7 +81,8 @@ export const WorldSaveV1 = z.object({
 		pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
 		avatar: z.object({ look: int, color: int })
 	}),
-	robots: z.array(RobotSave).default([]) // task 010; an older save gets the robots at home
+	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
+	treasures: z.array(Treasure).default([]) // task 011; an older save gets them hidden (sim/life.ts)
 });
 export type WorldSave = z.infer<typeof WorldSaveV1>;
 

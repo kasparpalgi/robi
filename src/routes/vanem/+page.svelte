@@ -56,7 +56,7 @@
 		</form>
 		<p><a href="/">← Mängu</a></p>
 	{:else}
-		{@const s = data.settings}
+		{const s = $derived(data.settings)}
 		<p><a href="/">← Mängu</a></p>
 
 		<h2>Mänguaeg</h2>

@@ -7,6 +7,7 @@ export interface PlayInfo {
 	left: number;
 	session: number;
 	tts: boolean; // the parent's switch for the voices
+	calm: boolean; // the robots work, but do not interrupt
 }
 
 export async function getPlay(): Promise<PlayInfo | null> {

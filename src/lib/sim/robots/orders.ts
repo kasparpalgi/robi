@@ -2,6 +2,7 @@ import type { Job } from '#lib/shared/save.ts';
 import type { Reason } from '../rules.ts';
 import type { Robot, World } from '../world.ts';
 import { siteOf } from './site.ts';
+import { say, tell } from './speak.ts';
 import { validate, type Task } from './validate.ts';
 
 // The job queues: a new task, ✋ for everyone, and ↶ of a build. A build is split by skill, so the
@@ -46,24 +47,33 @@ export function assign(
 	helper('piilu', carry);
 	enqueue(robot, build);
 	helper('tilk', plant);
-	say(world, robot, 'askPiilu');
+	tell(world, robot, build, 'askPiilu');
 	return null;
 }
 
-/** A child's job goes ahead of everything but other child jobs. */
+// The child first, then a look at something new, then the robot's own day.
+const RANK: Record<Job['source'], number> = { child: 0, ai: 0, reaction: 1, schedule: 2 };
+
+/** A job goes ahead of the less important ones, and behind its equals. */
 function enqueue(robot: Robot, job: Job) {
-	const i = job.source === 'child' ? robot.queue.findIndex((j) => j.source !== 'child') : -1;
+	const i = robot.queue.findIndex((j) => RANK[j.source] > RANK[job.source]);
 	const at = i < 0 ? robot.queue.length : i;
 	robot.queue.splice(at, 0, job);
 	if (at === 0) drop(robot);
 }
 
+const STAY = 20 * 20; // ticks a robot stands still after ✋ before it goes back to its own day
+
 /** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it). */
 export function stopRobots(world: World) {
+	const busy = world.robots.filter((r) => r.queue.length);
+	const asked = busy.filter((r) => r.queue.some((j) => RANK[j.source] === 0));
+	// Those at work for the child answer. When none is, one speaks for all.
+	for (const r of asked.length ? asked : busy.slice(0, 1)) say(world, r, 'stopped');
 	for (const r of world.robots) {
-		if (r.queue.length) say(world, r, 'stopped');
 		r.queue = [];
 		drop(r);
+		if (world.living) r.pause = STAY;
 	}
 }
 
@@ -82,8 +92,6 @@ export function drop(robot: Robot) {
 	robot.path = [];
 	robot.aim = null;
 	robot.pause = 0;
+	robot.wait = 0;
 	robot.activity = 'idle';
 }
-
-export const say = (world: World, robot: Robot, line: string) =>
-	world.events.push({ t: 'robotSays', robot: robot.id, line: `${robot.id}.${line}` });

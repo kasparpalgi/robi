@@ -1,4 +1,5 @@
-import type { Job, ObjectInstance, RobotId, Vec3 } from '#lib/shared/save.ts';
+import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
+import type { Job, ObjectInstance, RobotId, Treasure, Vec3 } from '#lib/shared/save.ts';
 import type { Ride } from './ride.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
@@ -7,6 +8,9 @@ import type { Ride } from './ride.ts';
 export const SIZE = [64, 32, 64] as const;
 /** One game day is 10 real minutes of 20 ticks a second (tick.ts). Here, so that nothing has to import the tick for it. */
 export const TICKS_PER_DAY = 10 * 60 * 20;
+export const TICKS_PER_HOUR = TICKS_PER_DAY / 24; // 500
+export const DAWN = 6; // o'clock
+export const DUSK = 20;
 const [SX, SY, SZ] = SIZE;
 
 // Block ids: 0 is air, 1..48 are building blocks (12 colours × 4 materials), then the island's own.
@@ -54,11 +58,22 @@ export interface Robot {
 	id: RobotId;
 	pos: [number, number, number]; // feet
 	queue: Job[]; // the current job first
-	activity: 'idle' | 'walking' | 'working';
+	activity: 'idle' | 'walking' | 'working' | 'charging';
 	goal: Vec3 | null; // where `path` leads
 	path: Vec3[]; // the cells left to walk through
 	aim: Vec3 | null; // the cell it is working on, for the renderer
-	pause: number; // ticks left of a short piece of work
+	pause: number; // ticks left of a short piece of work, or of a rest between two activities
+	wait: number; // ticks spent waiting for the child in this job
+}
+
+/** A chicken or a frog (animals.ts). Not saved: they belong to a coop or the lake, and start there. */
+export interface Animal {
+	id: string;
+	kind: 'hen' | 'frog';
+	home: Vec3; // it stays near here
+	pos: [number, number, number];
+	to: Vec3 | null; // the cell it is stepping to
+	rest: number; // ticks until its next step
 }
 
 export interface World {
@@ -72,6 +87,14 @@ export interface World {
 	acc: number; // real seconds not yet ticked
 	player: Player;
 	robots: Robot[];
+	treasures: Treasure[];
+	animals: Animal[];
+	ai: AiState; // what the robots remember. Saved on its own, as ai.json
+	living: boolean; // the robots follow their day and animals wander (life.ts turns it on)
+	calm: boolean; // the parent's "rahulik ehitamine": robots work but do not interrupt
+	chatAt: number; // when a robot last said something nobody asked for
+	reactAt: number; // when a robot last came to look at something new
+	did: Record<string, number>; // the day something that happens once a day last happened
 	events: GameEvent[];
 	undo: UndoEntry[]; // not saved
 	redo: UndoEntry[];
@@ -113,6 +136,18 @@ export function setObject(world: World, id: string, obj: ObjectInstance | null) 
 	world.events.push({ t: obj ? (had ? 'objectChanged' : 'objectPlaced') : 'objectRemoved', id });
 }
 
+export const dayOf = (world: World) => Math.floor(world.time / TICKS_PER_DAY) + 1;
+/** The time of day in hours, 0..24. */
+export const hourOf = (world: World) => (world.time % TICKS_PER_DAY) / TICKS_PER_HOUR;
+export const isNight = (world: World) => hourOf(world) < DAWN || hourOf(world) >= DUSK;
+
+/** True the first time it is asked about `what` each game day. */
+export function onceToday(world: World, what: string): boolean {
+	const first = world.did[what] !== dayOf(world);
+	world.did[what] = dayOf(world);
+	return first;
+}
+
 export const drainEvents = (world: World): GameEvent[] => world.events.splice(0);
 
 /** All air, 08:00 on day 1, the player in the middle. island.ts fills it. */
@@ -124,7 +159,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		blocks: new Uint8Array(SX * SY * SZ),
 		objects: new Map(),
 		nextId: 1,
-		time: 8 * 500, // a game hour is 500 ticks (tick.ts)
+		time: 8 * TICKS_PER_HOUR,
 		acc: 0,
 		player: {
 			pos: [SX / 2 + 0.5, SY - 2, SZ / 2 + 0.5],
@@ -137,6 +172,14 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			avatar: { look: 0, color: 0 }
 		},
 		robots: [],
+		treasures: [],
+		animals: [],
+		ai: aiStateOf({}),
+		living: false,
+		calm: false,
+		chatAt: -Infinity,
+		reactAt: -Infinity,
+		did: {},
 		events: [],
 		undo: [],
 		redo: []

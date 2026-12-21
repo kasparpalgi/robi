@@ -68,8 +68,9 @@ describe('save and load', () => {
 		expect(w.nextId).toBe(3);
 		expect(w.player.pos).toEqual([4.5, 2, 4.5]);
 		expect(w.player.avatar).toEqual({ look: 2, color: 5 });
-		const { robots, ...rest } = toSave(w, json.savedAt);
+		const { robots, treasures, ...rest } = toSave(w, json.savedAt);
 		expect(rest).toEqual(json);
+		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(robots.map((r) => [r.id, r.queue])).toEqual([
 			['kopp', []],
 			['tilk', []],

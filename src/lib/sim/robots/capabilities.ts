@@ -1,21 +1,25 @@
 import { z } from 'zod';
 import { Vec3, type Capability, type RobotId } from '#lib/shared/save.ts';
+import { PLACES } from '../places.ts';
 
 // What each robot can do, and what each capability needs to know (doc/plan/04-ai-agents.md ›
 // Capabilities). A robot can only use the capabilities on its own list: Kopp cannot plant.
 
 export const CAPS: Record<RobotId, readonly Capability[]> = {
 	kopp: ['move', 'build', 'transport', 'talk', 'help'],
-	tilk: ['move', 'plant', 'harvest', 'collect', 'talk', 'help'],
+	tilk: ['move', 'plant', 'water', 'harvest', 'collect', 'talk', 'help'],
 	piilu: ['move', 'explore', 'collect', 'transport', 'talk', 'help']
 };
 
+const Bed = z.object({ bed: z.string() }); // a carrot bed's object id
 const Box = z.object({ min: Vec3, max: Vec3 });
 
-/** The arguments of each capability. The ones not here (collect, harvest, help, create) come later. */
+/** The arguments of each capability. The ones not here (collect, help, create) come later. */
 export const ARGS = {
 	move: z.object({ to: Vec3 }),
-	explore: z.object({ to: Vec3 }),
+	explore: z
+		.object({ to: Vec3, place: z.enum(PLACES).optional() })
+		.or(z.object({ treasure: z.string() })), // leads the child to it
 	talk: z.object({ line: z.string().regex(/^(kopp|tilk|piilu)\.\w+$/) }),
 	build: z.object({
 		blueprint: z.string(),
@@ -23,9 +27,13 @@ export const ARGS = {
 		at: Vec3
 	}),
 	transport: z.object({ what: z.literal('blocks'), to: Vec3 }),
-	plant: z.object({ what: z.literal('flower'), at: Vec3 }).or(
-		z.object({ what: z.literal('flower'), around: Box }) // a ring of flowers round a build
-	)
+	plant: z.union([
+		z.object({ what: z.literal('flower'), at: Vec3 }),
+		z.object({ what: z.literal('flower'), around: Box }), // a ring of flowers round a build
+		z.object({ what: z.literal('carrot'), bed: z.string() })
+	]),
+	water: Bed,
+	harvest: Bed
 } satisfies Partial<Record<Capability, z.ZodType>>;
 
 export type Args<C extends keyof typeof ARGS> = z.output<(typeof ARGS)[C]>;

@@ -3,7 +3,7 @@ import { view } from '#lib/game.svelte.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Hit } from '#lib/render/picking.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
-import { defOf } from '#lib/sim/catalog/index.ts';
+import { defOf, isFixed } from '#lib/sim/catalog/index.ts';
 import { fits } from '#lib/sim/collide.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
 import { inBounds, type World } from '#lib/sim/world.ts';
@@ -48,7 +48,7 @@ export function createObjectTool(world: World, renderer: Renderer) {
 	function tapObject(id: string) {
 		const obj = world.objects.get(id);
 		if (!obj) return;
-		select(id);
+		select(isFixed(obj) ? null : id); // no buttons round what belongs to the island
 		if (apply(world, { t: 'tapObject', id }).ok) return;
 		walk(approach(obj)); // a ride needs the avatar close: walk there, then it starts
 		pending = id;

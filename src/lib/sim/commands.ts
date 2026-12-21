@@ -1,6 +1,7 @@
 import type { Change, UndoEntry, World } from './world.ts';
 import { blockAt, setBlock, setObject } from './world.ts';
 import { cancelBuild } from './robots/orders.ts';
+import { react } from './robots/reactions.ts';
 import { perform, type Command, type Edit, type Reason } from './rules.ts';
 
 // Commands are the only way to change the world (doc/plan/03-architecture.md). `apply` runs one
@@ -11,13 +12,17 @@ export type Result = { ok: true; undo: Change[] } | { ok: false; reason: Reason 
 
 export const UNDO_LIMIT = 100;
 
-/** Runs a command. Commands with the same `group` (a robot build's buildId) share one undo entry. */
-export function apply(world: World, cmd: Command, group?: string): Result {
+/**
+ * Runs a command. Commands with the same `group` (a robot build's buildId) share one undo entry.
+ * `null` is a robot working by itself: ↶ belongs to the child, so it gets no entry.
+ */
+export function apply(world: World, cmd: Command, group?: string | null): Result {
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t);
 	const { edit, before } = recorder(world);
 	const reason = perform(world, cmd, edit);
 	if (reason) return { ok: false, reason };
-	if (before.length) remember(world, before, group);
+	if (before.length && group !== null) remember(world, before, group);
+	if (cmd.t === 'placeObject' && group === undefined) react(world, cmd.def, cmd.at);
 	return { ok: true, undo: before };
 }
 

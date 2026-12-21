@@ -31,11 +31,8 @@ interface WorldSave {
                                                      // 49..53 = grass, dirt, sand, rock, water (sim/world.ts)
   objects: ObjectInstance[];
   robots: RobotState[];
-  animals: AnimalState[];
   player: { pos: Vec3; avatar: { look: number; color: number } };
-  unlocked: string[];                                // catalogue ids found as treasure
-  treasures: { id: string; at: Vec3; found: boolean }[];
-  farm: { at: Vec3; crop: "carrot" | "flower"; stage: 0 | 1 | 2 | 3; wateredDay: number }[];
+  treasures: { id: string; at: Vec3; found: boolean }[];   // `id` is the catalogue object inside, locked until found
   onboarding: { step: number; done: boolean };
   customDefs: ObjectDef[];                           // M4: objects the child invented
   rules: WorldRule[];                                // M4: "animals fly", …
@@ -56,16 +53,26 @@ interface RobotState {                               // task 010 wrote the real 
 }
 
 interface Job {
-  id: string; source: "schedule" | "child" | "help" | "ai";
+  id: string; source: "schedule" | "child" | "reaction" | "ai";
   cap: Capability; args: Record<string, unknown>;    // args are checked per capability (sim/robots/capabilities.ts)
   step: number;                                      // pieces done, so a build resumes after a reload
   buildId?: string;                                  // the build it belongs to: one undo entry
   after?: string;                                    // waits until no robot has this job left (Piilu → Kopp → Tilk)
 }
 
-type Capability = "move" | "build" | "collect" | "plant" | "harvest"
+type Capability = "move" | "build" | "collect" | "plant" | "water" | "harvest"
   | "explore" | "talk" | "transport" | "help" | "create";
 ```
+
+Task 011 left three things out of the save because they follow from the rest:
+
+- **Farm:** a carrot bed is an object, and its `state.stage` says it all: 0 empty, 1 sown (thirsty), 2 watered,
+  3 ripe. A tap or Tilk takes it on by one. The step from 2 to 3 happens at 06:00 (`sim/farm.ts`).
+- **Animals:** two hens belong to each coop and a frog to the lake, so they start there after a load (`sim/animals.ts`).
+- **Unlocked objects:** an object is locked while its treasure is not `found` (`sim/treasure.ts`).
+
+The charging station (id `station`) and the chests (`chest-<object>`) are objects whose def is `hidden`: not in 🎠,
+and not the child's to move. `wake(world, calm)` in `sim/life.ts` adds them once, also to an older world.
 
 ## Catalogue (code, not save data)
 
@@ -99,7 +106,7 @@ interface Part {
 // Tap actions. Those that change state or the avatar run in the sim (tapObject → catalog/actions.ts),
 // the rest only play a render animation (render/anim.ts).
 type TapAction = "toggle" | "grow" | "slideAvatar" | "swingAvatar" | "trampoline" | "nap"
-  | "shake" | "bounce" | "spin" | "roll" | "wave" | "splash" | "drive" | "float" | "rise" | "launch";
+  | "open" | "shake" | "bounce" | "spin" | "roll" | "wave" | "splash" | "drive" | "float" | "rise" | "launch";
 ```
 
 A tap changes `state` (`on`, `stage`) directly and is not undoable. A ride (`slideAvatar`, `swingAvatar`, `nap`) is a
@@ -129,7 +136,8 @@ type Command =
 `apply(world, cmd, group?)` returns `{ ok: true, undo: Change[] } | { ok: false, reason }`. An undo entry holds
 the exact values from before (`{ at, block }` or `{ id, obj }`), not inverse commands, so undo can never
 fail a rule. A robot build passes its `buildId` as `group` and gets **one** undo entry. The undo stack
-holds the last 100 entries and is not saved.
+holds the last 100 entries and is not saved. What a robot does by itself (`source: "schedule"`) is applied with
+`group = null` and gets no entry: ↶ belongs to the child.
 
 ## The AI plan (output of `/api/ai/plan`)
 
@@ -155,12 +163,15 @@ budgets hold (≤ 2,000 blocks, ≤ 30 objects).
 
 ```ts
 interface AiState {
-  memory: Record<RobotState["id"], MemoryFact[]>;    // ≤ 30 each, made from game events
+  memory: Record<RobotState["id"], MemoryFact[]>;    // ≤ 30 each, made from game events (sim/robots/memory.ts)
   favourites: Record<string, number>;                // "tower": 5
-  ideasShown: { id: string; day: number }[];         // so 💡 doesn't repeat itself
+  // ideasShown: { id: string; day: number }[]       // so 💡 doesn't repeat itself: comes with the cards (012)
 }
-interface MemoryFact { day: number; kind: "built" | "helped" | "found" | "planted"; what: string; near?: string; with?: string }
+interface MemoryFact { day: number; kind: "built" | "helped" | "found" | "planted"; what: string; near?: string; with?: "child" }
 ```
+
+The game sends it with the world, as `ai` in the body of `PUT /api/world`, and gets it back the same way. The server
+keeps it in its own file. A missing or damaged `ai.json` is an empty memory, and never stops the world from loading.
 
 ## Settings (`settings.json`, parent only)
 

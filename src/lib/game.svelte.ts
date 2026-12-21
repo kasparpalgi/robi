@@ -23,6 +23,7 @@ export const view = $state({
 	shake: 0, // counts refusals, so the ring can shake
 	saving: false, // the world is being saved to the server
 	speech: null as { who: Robot; text: string; icons: string } | null, // what a robot is saying
+	locked: [] as string[], // objects still in a treasure chest
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });
@@ -31,5 +32,7 @@ export const view = $state({
 export function syncView(world: World) {
 	const { day, minute } = clockOf(world.time);
 	const m = Math.floor(minute);
+	const locked = world.treasures.flatMap((t) => (t.found ? [] : [t.id]));
+	if (locked.join() !== view.locked.join()) view.locked = locked;
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
 }

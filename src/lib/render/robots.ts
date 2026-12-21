@@ -143,8 +143,9 @@ export function createRobots(world: World) {
 		const working = r.activity === 'working' ? 1 : 0;
 		look.wave = Math.max(0, look.wave - dt);
 		const waving = look.wave > 0 ? 1 : 0;
+		const asleep = r.activity === 'charging' ? 0.25 : 1; // slow breathing while it charges
 		look.body.position.y =
-			Math.sin(t * 2.5) * 0.03 + Math.abs(Math.sin(t * 10)) * 0.08 * (walking + waving);
+			Math.sin(t * 2.5 * asleep) * 0.03 + Math.abs(Math.sin(t * 10)) * 0.08 * (walking + waving);
 		look.body.rotation.z = Math.sin(t * 10) * 0.07 * walking + Math.sin(t * 8) * 0.18 * waving;
 		const swing = Math.sin(t * 14) * working;
 		if (r.id === 'kopp') look.tool.rotation.x = 0.2 + swing * 0.6 - waving * 1.4;

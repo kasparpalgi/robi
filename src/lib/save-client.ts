@@ -51,13 +51,16 @@ export async function openWorld(id: string, busy: (b: boolean) => void = () => {
 	});
 
 	const keyOf = () => JSON.stringify({ ...toSave(world, ''), clock: null }); // time alone is no change
+	const body = () => JSON.stringify({ ...toSave(world, new Date().toISOString()), ai: world.ai }); // the server keeps `ai` in its own file
 	let lastKey = state === 'found' ? keyOf() : '';
-	let working = false;
+	let queue = Promise.resolve();
 	let retry: ReturnType<typeof setTimeout> | undefined;
+	let pulse: ReturnType<typeof setTimeout> | undefined;
 
-	async function flush() {
-		if (working) return;
-		working = true;
+	/** A save that is already running may have missed the last change, so this one comes after it. */
+	const flush = () => (queue = queue.then(save));
+
+	async function save() {
 		clearTimeout(retry);
 		try {
 			if (!ready) {
@@ -68,22 +71,21 @@ export async function openWorld(id: string, busy: (b: boolean) => void = () => {
 			}
 			const key = keyOf();
 			if (key === lastKey) return;
+			clearTimeout(pulse);
 			busy(true);
-			const body = JSON.stringify(toSave(world!, new Date().toISOString()));
+			const text = body();
 			const res = await fetch(url, {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
-				body,
-				keepalive: body.length < 60_000
+				body: text,
+				keepalive: text.length < 60_000
 			});
 			if (!res.ok) throw new Error(String(res.status));
 			lastKey = key;
-			await new Promise((r) => setTimeout(r, SHOWN));
+			pulse = setTimeout(() => busy(false), SHOWN);
 		} catch {
-			retry = setTimeout(flush, RETRY);
-		} finally {
-			working = false;
 			busy(false);
+			retry = setTimeout(flush, RETRY);
 		}
 	}
 
@@ -91,8 +93,7 @@ export async function openWorld(id: string, busy: (b: boolean) => void = () => {
 	function beacon() {
 		const key = keyOf();
 		if (!ready || key === lastKey) return;
-		const body = JSON.stringify(toSave(world!, new Date().toISOString()));
-		if (navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) lastKey = key;
+		if (navigator.sendBeacon(url, new Blob([body()], { type: 'application/json' }))) lastKey = key;
 	}
 	const hidden = () => document.visibilityState === 'hidden' && beacon();
 	const timer = setInterval(flush, EVERY);

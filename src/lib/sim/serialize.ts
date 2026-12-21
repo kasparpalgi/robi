@@ -1,3 +1,4 @@
+import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
 import { parseTask } from './robots/validate.ts';
 import { robotOf, spawnRobots } from './robots/walk.ts';
@@ -49,11 +50,12 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			id: r.id,
 			pos: [...r.pos],
 			queue: r.queue.map((j) => ({ ...j }))
-		}))
+		})),
+		treasures: world.treasures.map((t) => ({ ...t }))
 	};
 }
 
-/** A world from a parsed `world.json`, after any migrations. Throws if it is not a valid save. */
+/** A world from a parsed `world.json` (with the robots' memory as `ai`, if any), after any migrations. Throws if it is not a valid save. */
 export function load(json: unknown): World {
 	const save = parseSave(json);
 	if (save.size.join() !== SIZE.join()) throw new Error(`world size ${save.size} is not ${SIZE}`);
@@ -68,6 +70,8 @@ export function load(json: unknown): World {
 	const jobs = save.robots.flatMap((r) => r.queue.flatMap((j) => [j.id, j.buildId ?? '']));
 	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
 	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
+	world.treasures = save.treasures;
+	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
 	world.player.pos = save.player.pos;
 	world.player.avatar = save.player.avatar;

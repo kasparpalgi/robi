@@ -62,6 +62,23 @@ describe('world store', () => {
 		expect(kept.at(-1)).toBe('2026-01-12');
 	});
 
+	it('keeps what the robots remember in ai.json, apart from the world', async () => {
+		const store = createStore(dir);
+		const none = { memory: { kopp: [], tilk: [], piilu: [] }, favourites: {} };
+		expect(await store.loadAi('main')).toEqual(none);
+		const kopp = [{ day: 2, kind: 'built', what: 'tower', with: 'child' }];
+		const ai = { memory: { kopp, tilk: [], piilu: [] }, favourites: { tower: 3 } };
+		await store.save('main', JSON.stringify({ ...JSON.parse(text(7)), ai }));
+		expect(await store.loadAi('main')).toEqual(ai);
+		expect(JSON.parse(await readFile(file('world.json'), 'utf8'))).not.toHaveProperty('ai');
+		// A save without a memory, or with a damaged one, still saves the world and leaves the memory alone.
+		await store.save('main', JSON.stringify({ ...JSON.parse(text(8)), ai: { memory: 'x' } }));
+		expect((await store.load('main'))?.seed).toBe(8);
+		expect(await store.loadAi('main')).toEqual(ai);
+		await writeFile(file('ai.json'), '{');
+		expect(await store.loadAi('main')).toEqual(none);
+	});
+
 	it('restores a snapshot', async () => {
 		const store = createStore(dir, () => new Date('2026-03-03T00:00:00Z'));
 		await store.save('main', text(5));

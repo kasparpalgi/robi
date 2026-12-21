@@ -15,7 +15,7 @@ const SIZE = 192;
 // What each object looks like in its picture: carrots grown, and the things with a light on.
 const LIT = new Set(['flower', 'lamp', 'window', 'sandbox', 'coop']);
 
-/** One picture of every catalogue object, as data URLs: each is drawn once on an offscreen canvas. */
+/** One picture of every object in 🎠, as data URLs: each is drawn once on an offscreen canvas. */
 export function renderThumbnails(): Record<string, string> {
 	const canvas = document.createElement('canvas');
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -27,7 +27,7 @@ export function renderThumbnails(): Record<string, string> {
 	const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 
 	const pictures: Record<string, string> = {};
-	for (const def of Object.values(catalog)) {
+	for (const def of Object.values(catalog).filter((d) => !d.hidden)) {
 		const body = buildBody(def, [], { stage: 3, on: LIT.has(def.id) });
 		const holder = new Group().add(body);
 		scene.add(holder);

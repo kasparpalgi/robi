@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/shared/save.ts';
-import { blocked } from './collide.ts';
+import { blocked, solidBoxes } from './collide.ts';
 import { SIZE, blockAt, isSolid, type World } from './world.ts';
 
 // Path-finding on the block grid: A* over the cells the avatar can stand in. A cell is named by
@@ -34,6 +34,13 @@ export const cellOf = (pos: readonly number[]): Vec3 => [
  */
 export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 	const free = new Map<number, boolean>();
+	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
+	const taken = new Set<number>();
+	for (const obj of world.objects.values())
+		for (const { min, max } of solidBoxes(obj))
+			for (let y = Math.floor(min[1]); y < max[1]; y++)
+				for (let z = Math.floor(min[2]); z < max[2]; z++)
+					for (let x = Math.floor(min[0]); x < max[0]; x++) taken.add(key(x, y, z));
 	const isFree = (x: number, y: number, z: number) => {
 		const k = key(x, y, z);
 		let f = free.get(k);
@@ -45,7 +52,12 @@ export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 				z < SIZE[2] &&
 				y >= 1 &&
 				y < SIZE[1] - 2 &&
-				!blocked(world, { min: [x + 0.2, y, z + 0.2], max: [x + 0.8, y + 1.8, z + 0.8] });
+				!isSolid(blockAt(world, x, y, z)) &&
+				!isSolid(blockAt(world, x, y + 1, z)) &&
+				!(
+					(taken.has(key(x, y, z)) || taken.has(key(x, y + 1, z))) &&
+					blocked(world, { min: [x + 0.2, y, z + 0.2], max: [x + 0.8, y + 1.8, z + 0.8] })
+				);
 			free.set(k, f);
 		}
 		return f;
@@ -54,7 +66,8 @@ export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 	const stands = (x: number, y: number, z: number) =>
 		isFree(x, y, z) &&
 		(isSolid(blockAt(world, x, y - 1, z)) ||
-			blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] }));
+			(taken.has(key(x, y - 1, z)) &&
+				blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] })));
 
 	// Distance to the goal that never overestimates: flat steps cost 1, diagonals 1.4, a step up or down 1 more.
 	const dist = (x: number, y: number, z: number) => {

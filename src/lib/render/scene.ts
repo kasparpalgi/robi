@@ -1,16 +1,9 @@
 import {
-	BackSide,
-	Color,
-	DirectionalLight,
-	Fog,
-	HemisphereLight,
 	Mesh,
 	PCFShadowMap,
 	PerspectiveCamera,
 	Scene,
-	ShaderMaterial,
 	Raycaster,
-	SphereGeometry,
 	Vector2,
 	Vector3,
 	WebGLRenderer
@@ -18,15 +11,17 @@ import {
 import type { Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { objectBox } from '#lib/sim/collide.ts';
-import { SIZE, type GameEvent, type World } from '#lib/sim/world.ts';
+import type { GameEvent, World } from '#lib/sim/world.ts';
 import { createAvatar } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createObjects } from './objects.ts';
 import { castRay, pickCell, pickObject, type Hit } from './picking.ts';
-import { palette } from './palette.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
+import { createAnimals } from './animals.ts';
 import { createRobots } from './robots.ts';
+import { createSky } from './sky.ts';
+import { createSparkles } from './sparkles.ts';
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -53,53 +48,6 @@ export interface Renderer {
 	dispose(): void;
 }
 
-const CENTER = SIZE[0] / 2;
-
-/** A big inside-out sphere, light blue at the horizon and deeper blue overhead. */
-function createSky(): Mesh {
-	const material = new ShaderMaterial({
-		uniforms: {
-			top: { value: new Color(palette.skyTop) },
-			horizon: { value: new Color(palette.skyHorizon) }
-		},
-		vertexShader: `varying float vHeight;
-			void main() {
-				vHeight = normalize(position).y;
-				gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-			}`,
-		fragmentShader: `uniform vec3 top; uniform vec3 horizon; varying float vHeight;
-			void main() {
-				gl_FragColor = vec4(mix(horizon, top, pow(max(vHeight, 0.0), 0.6)), 1.0);
-				#include <colorspace_fragment>
-			}`,
-		side: BackSide,
-		depthWrite: false
-	});
-	const sky = new Mesh(new SphereGeometry(600, 32, 16), material);
-	sky.position.set(CENTER, 0, CENTER);
-	return sky;
-}
-
-function createSun(): DirectionalLight {
-	const sun = new DirectionalLight(palette.sun, 3.2);
-	sun.position.set(CENTER - 45, 55, CENTER + 10);
-	sun.target.position.set(CENTER, 0, CENTER);
-	sun.castShadow = true;
-	sun.shadow.mapSize.set(1024, 1024);
-	sun.shadow.radius = 4;
-	sun.shadow.bias = -0.0005;
-	sun.shadow.normalBias = 0.03;
-	Object.assign(sun.shadow.camera, {
-		left: -48,
-		right: 48,
-		top: 48,
-		bottom: -48,
-		near: 1,
-		far: 200
-	});
-	return sun;
-}
-
 /**
  * `onFrame` runs before each frame is drawn, with the real seconds since the last one. It returns
  * whether the player is steering, which keeps the camera from swinging back behind the avatar.
@@ -115,14 +63,9 @@ export function createRenderer(
 	renderer.shadowMap.type = PCFShadowMap;
 
 	const scene = new Scene();
-	scene.fog = new Fog(palette.skyHorizon, 100, 450);
-	const sun = createSun();
-	scene.add(
-		createSky(),
-		sun,
-		sun.target,
-		new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.0)
-	);
+	const sky = createSky(world);
+	scene.fog = sky.fog;
+	scene.add(sky.group);
 	const chunks = createChunks(world);
 	const objects = createObjects(world);
 	const ghost = createGhost();
@@ -130,7 +73,9 @@ export function createRenderer(
 	scene.add(chunks.group, createSea(), ghost.mesh, objects.group);
 	const avatar = createAvatar(world);
 	const robots = createRobots(world);
-	scene.add(avatar.group, avatar.ring, robots.group);
+	const animals = createAnimals(world);
+	const sparkles = createSparkles(world);
+	scene.add(avatar.group, avatar.ring, robots.group, animals.group, sparkles.mesh);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -148,6 +93,9 @@ export function createRenderer(
 		objects.update(dt);
 		avatar.update(dt);
 		robots.update(dt);
+		animals.update(dt);
+		sparkles.update();
+		sky.update();
 		rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;

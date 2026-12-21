@@ -14,13 +14,16 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Commands**: `npm run dev` (port 5173) · `npm run build` then `npm start` (port 3000, `PORT` overrides) ·
   `npm run check` (svelte-check on TS 7) · `npm test` (Vitest: `src/**/*.test.ts`, `tests/*.test.ts`) ·
   `npm run test:coverage` (fails under 90 % lines in `src/lib/sim/`) ·
-  `npm run test:e2e` (Playwright in `tests/e2e/`, on the installed Chrome with SwiftShader WebGL, against a production build on port 4173).
+  `npm run test:e2e` (Playwright in `tests/e2e/`, on the installed Chrome or Chromium with SwiftShader WebGL, against a production build on port 4173;
+  `E2E_GPU=1` uses the graphics card and takes 2 minutes).
 - **Voices**: every Estonian string lives in `src/lib/i18n/` and has a recording in `static/voice/`. After adding or
   changing one, run `npm run voices` (needs ffmpeg and the internet; records only what changed), or `npm test` fails.
   A button says its name when it has `data-say="<voice id>"`. A robot speaks with `voice.say('kopp.done1')`.
 - **Rule**: `src/lib/sim/` is pure TypeScript (no three, svelte or DOM). `tests/sim-purity.test.ts` fails on any
   `three`, `svelte` or `$app/*` import there. The world changes only through sim commands,
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
+- **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
+  stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
 - **Secrets**: keys are listed in `.env.example`. The real `.env` is never committed.
 
 IMPORTANT: develop in the main branch. Commit and push changes when the task is

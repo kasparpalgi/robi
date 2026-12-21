@@ -1,19 +1,24 @@
+import type { ObjectInstance } from '#lib/shared/save.ts';
 import { farm } from './farm.ts';
 import { fun } from './fun.ts';
 import { house } from './house.ts';
+import { island } from './island.ts';
 import { nature } from './nature.ts';
 import { playground } from './playground.ts';
 import { vehicles } from './vehicles.ts';
 import { CATEGORIES, type Category, type ObjectDef } from './types.ts';
 
-// The object catalogue: the 27 things a child can place, each drawn from primitive parts
+// The object catalogue: the 27 things a child can place and the island's own two, each drawn from primitive parts
 // (doc/plan/01-product.md › Objects). Code, not save data: a save holds only an object's `defId`.
 
 export type { Box6, Category, ObjectDef, Part, Shape, TapAction } from './types.ts';
 export { CATEGORIES };
 
 export const catalog: Record<string, ObjectDef> = Object.fromEntries(
-	[...nature, ...farm, ...playground, ...vehicles, ...house, ...fun].map((d) => [d.id, d])
+	[...nature, ...farm, ...playground, ...vehicles, ...house, ...fun, ...island].map((d) => [
+		d.id,
+		d
+	])
 );
 
 /** The def for a catalogue id, or undefined. Own keys only, so "constructor" is not an object. */
@@ -22,4 +27,8 @@ export const defOf = (id: string): ObjectDef | undefined =>
 
 /** The objects of one picture category, in catalogue order. */
 export const inCategory = (category: Category): ObjectDef[] =>
-	Object.values(catalog).filter((d) => d.category === category);
+	Object.values(catalog).filter((d) => d.category === category && !d.hidden);
+
+/** The child cannot move, change or remove it: the charging station, or a chest that is still shut. */
+export const isFixed = (obj: ObjectInstance): boolean =>
+	Boolean(defOf(obj.defId)?.hidden) && !obj.state?.on;

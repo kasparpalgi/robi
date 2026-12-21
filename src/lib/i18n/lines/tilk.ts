@@ -48,6 +48,7 @@ export const tilk: Lines = {
 	seeMushroom: ['🍄', 'Seen! Seda ma ei söö. Ma olen robot.'],
 	seePool: ['🏊', 'Nii palju vett! Kas ma võin natuke võtta?'],
 	seeFence: ['🚧', 'Hea aed. Porgandid on nüüd hoitud.'],
+	seeNew: ['👀🌱❓', 'Midagi uut! Kas see vajab vett?'],
 	apple: ['🍎', 'Õun kukkus alla! Kas panen korvi?'],
 	hen: ['🐔🥚', 'Kana munes muna! Vaata, kui ümmargune.'],
 	frog: ['🐸', 'Kuula! Konn krooksub järve ääres.'],

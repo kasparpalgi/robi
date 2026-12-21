@@ -121,7 +121,11 @@ for (const [category, defs] of Object.entries(CATEGORIES)) {
 
 		const state = (def: string) => obj(page, ids[def]).then((o) => o?.state);
 		for (const def of ['flower', 'fence', 'coop', 'sandbox', 'door', 'window', 'lamp'])
-			if (defs.includes(def)) expect(await state(def), def).toEqual({ on: !before[def]?.on });
+			if (defs.includes(def)) {
+				// The nap in the bed comes last, and lamps and windows go out in the morning.
+				const morning = defs.includes('bed') && def !== 'door';
+				expect(await state(def), def).toEqual({ on: !morning && !before[def]?.on });
+			}
 		if (defs.includes('carrots'))
 			expect((await state('carrots'))?.stage).toBe(((before.carrots?.stage as number) ?? 0) + 1);
 		if (defs.includes('bed'))

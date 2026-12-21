@@ -1,11 +1,12 @@
 import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import { runTap } from './catalog/actions.ts';
-import { defOf } from './catalog/index.ts';
+import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
 import { cellOf, findPath } from './path.ts';
 import { endRide } from './ride.ts';
 import { assign, stopRobots } from './robots/orders.ts';
 import type { Task } from './robots/validate.ts';
+import { locked } from './treasure.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
 
 // The game rules: is a command allowed, and what does it change? A rule checks everything first
@@ -48,6 +49,8 @@ export type Reason =
 	| 'doesNotFit'
 	| 'unknownObject'
 	| 'tooFar'
+	| 'locked' // still in a treasure chest
+	| 'fixed' // part of the island
 	| 'badSteer'
 	| 'unknownRobot'
 	| 'unknownCap'
@@ -89,7 +92,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			const { def, at, rot, size, colors, buildId } = cmd;
 			const obj: ObjectInstance = { id: `o${world.nextId}`, defId: def, at, rot, size, colors };
 			if (buildId) obj.buildId = buildId;
-			const reason = checkObject(world, obj);
+			if (defOf(def)?.hidden) return 'unknownDef';
+			const reason = locked(world, def) ? 'locked' : checkObject(world, obj);
 			if (reason) return reason;
 			world.nextId++;
 			edit.object(obj.id, obj);
@@ -98,6 +102,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 		case 'editObject': {
 			const old = world.objects.get(cmd.id);
 			if (!old) return 'unknownObject';
+			if (isFixed(old)) return 'fixed';
 			const { at = old.at, rot = old.rot, size = old.size, colors = old.colors } = cmd.patch;
 			const obj = { ...old, at, rot, size, colors };
 			const reason = checkObject(world, obj);
@@ -106,7 +111,9 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return null;
 		}
 		case 'removeObject': {
-			if (!world.objects.has(cmd.id)) return 'unknownObject';
+			const old = world.objects.get(cmd.id);
+			if (!old) return 'unknownObject';
+			if (isFixed(old)) return 'fixed';
 			edit.object(cmd.id, null);
 			return null;
 		}

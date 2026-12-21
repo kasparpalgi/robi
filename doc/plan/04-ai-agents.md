@@ -23,8 +23,10 @@ Each robot has a **state machine** and a **job queue**:
    └──── child task / help request / reaction ◀────┘   (child tasks always jump the queue)
 ```
 
-- **Schedule** by game hour. Kopp: inspect → build → charge. Tilk: water → plant → harvest →
-  feed the chickens. Piilu: patrol a route of points of interest → "discover". All of this follows fixed rules.
+- **Schedule** by game hour (`sim/robots/schedule.ts`). Kopp: inspect → a small project of its own → inspect.
+  Tilk: water → harvest → plant → water → feed the chickens. Piilu: patrol points of interest → "discover". At
+  20:00 all three go to the charging station until 06:00. All of this follows fixed rules. What they say about it is at
+  most one line a minute, and nothing in calm mode.
 - **Reactions:** the simulation sends events (`ObjectPlaced`, `BuildDone`, `NightFell`). A robot within
   12 blocks may walk over and react with a line from the bank: "Oo, uus torn! Kui kõrge!" There is a
   cool-down of at least 60 s, so the child isn't interrupted.
@@ -40,7 +42,7 @@ Each robot has a **state machine** and a **job queue**:
 
 ```
 move(to)                 build(blueprint | object, at)   collect(item)
-plant(seed, at)          harvest(at)                     explore(place)
+plant(seed, at)          harvest(bed)   water(bed)       explore(place | treasure)
 talk(lineId | text)      transport(what, from, to)       help(robot, taskId)
 create(objectDef)        ← M4, Vidin only
 ```

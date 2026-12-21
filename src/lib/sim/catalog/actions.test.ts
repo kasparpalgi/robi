@@ -30,15 +30,18 @@ const run = (w: World, seconds: number) => {
 };
 
 describe('every object in the catalogue', () => {
-	it.each(Object.keys(catalog))('%s can be placed, tapped and removed again', (id) => {
-		const w = flatWorld();
-		w.player.pos = [31, 1, 28];
-		expect(apply(w, place(id, [30, 1, 30])).ok).toBe(true);
-		expect(tap(w)).toEqual({ ok: true, undo: [] });
-		expect(drainEvents(w).map((e) => e.t)).toContain('objectTapped');
-		expect(apply(w, { t: 'undo' }).ok).toBe(true);
-		expect(w.objects.size).toBe(0);
-	});
+	it.each(Object.keys(catalog).filter((id) => !catalog[id].hidden))(
+		'%s can be placed, tapped and removed again',
+		(id) => {
+			const w = flatWorld();
+			w.player.pos = [31, 1, 28];
+			expect(apply(w, place(id, [30, 1, 30])).ok).toBe(true);
+			expect(tap(w)).toEqual({ ok: true, undo: [] });
+			expect(drainEvents(w).map((e) => e.t)).toContain('objectTapped');
+			expect(apply(w, { t: 'undo' }).ok).toBe(true);
+			expect(w.objects.size).toBe(0);
+		}
+	);
 });
 
 describe('toggles and growing', () => {
@@ -61,10 +64,10 @@ describe('toggles and growing', () => {
 		expect(w.objects.size).toBe(0);
 	});
 
-	it('takes a carrot bed from soil to planted, watered, ready, and back', () => {
+	it('takes a carrot bed from soil to planted and watered, where it waits for the night', () => {
 		const w = worldWith('carrots');
-		const stages = [1, 2, 3, 0].map(() => (tap(w), w.objects.get('o1')!.state?.stage));
-		expect(stages).toEqual([1, 2, 3, 0]);
+		const stages = [1, 2, 2].map(() => (tap(w), w.objects.get('o1')!.state?.stage));
+		expect(stages).toEqual([1, 2, 2]);
 	});
 
 	it('keeps its state through a recolour', () => {

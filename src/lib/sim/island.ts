@@ -20,19 +20,25 @@ import {
 // and two forests. The hill, the lake and the forests each take a quarter, in a seeded order.
 
 const [SX, , SZ] = SIZE;
-const MEADOW = 3; // the meadow's top is at y = 3, and the player stands there
+export const MEADOW = 3; // the meadow's top is at y = 3, and the player stands there
 const HILL_R = 10;
 const HILL_PEAK = 7; // blocks above the meadow
 type Spot = { x: number; z: number };
 
-export function createWorld(seed: number, meta: { id?: string; createdAt?: string } = {}): World {
-	const world = emptyWorld(seed, meta);
+/** Where the hill, the lake and the forests are. The generator goes on to place the trees. */
+export function layout(seed: number): { rng: Rng; hill: Spot; lake: Spot; woods: Spot[] } {
 	const rng = createRng(seed);
 	const quarters = [18, 46].flatMap((x) => [18, 46].map((z) => ({ x, z })));
 	const [hill, lake, ...woods] = [0, 1, 2, 3].map(() => {
 		const q = quarters.splice(rng.int(0, quarters.length - 1), 1)[0];
 		return { x: q.x + rng.int(-2, 2), z: q.z + rng.int(-2, 2) };
 	});
+	return { rng, hill, lake, woods };
+}
+
+export function createWorld(seed: number, meta: { id?: string; createdAt?: string } = {}): World {
+	const world = emptyWorld(seed, meta);
+	const { rng, hill, lake, woods } = layout(seed);
 	for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) column(world, x, z, hill, lake);
 	carveCave(world, hill);
 	for (const wood of woods) plantWood(world, rng, wood);
