@@ -1,0 +1,16 @@
+# systemd user unit: starts the game when the home server logs in (or boots, with linger).
+# See scripts/README.md. Change WorkingDirectory if the repo lives somewhere else.
+[Unit]
+Description=Robotisaar game server
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Documents/GitHub/robi
+EnvironmentFile=-%h/Documents/GitHub/robi/.env
+Environment=PORT=3000
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

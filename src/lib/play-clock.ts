@@ -1,0 +1,53 @@
+// How long the child may play. The server says how many seconds are left; this counts the seconds
+// the page is visible, tells the server every 15 seconds, and calls `onEnd` when time is up.
+// `speed` is for the end-to-end tests only (`?clock=60`: a minute passes in a second).
+
+export interface PlayInfo {
+	world: string;
+	left: number;
+	session: number;
+}
+
+export async function getPlay(): Promise<PlayInfo | null> {
+	try {
+		const res = await fetch('/api/play', { signal: AbortSignal.timeout(3000) });
+		return res.ok ? await res.json() : null;
+	} catch {
+		return null; // the server is away: play on
+	}
+}
+
+export function startClock(left: number, onEnd: () => void, speed = 1) {
+	let sent = 0; // seconds not yet told to the server
+	let timer: ReturnType<typeof setInterval>;
+	const report = async () => {
+		const seconds = Math.floor(sent);
+		if (seconds < 1 || speed !== 1) return;
+		sent -= seconds;
+		try {
+			await fetch('/api/play', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ seconds }),
+				keepalive: true
+			});
+		} catch {
+			sent += seconds; // try again with the next report
+		}
+	};
+	const tick = () => {
+		if (document.visibilityState !== 'visible') return;
+		sent += speed / 4;
+		left -= speed / 4;
+		if (left <= 0) {
+			stop();
+			void report();
+			onEnd();
+		} else if (sent >= 15) void report();
+	};
+	function stop() {
+		clearInterval(timer);
+	}
+	timer = setInterval(tick, 250);
+	return stop;
+}

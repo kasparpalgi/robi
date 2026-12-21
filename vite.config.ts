@@ -10,7 +10,24 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// adapter-node assumes https without an ORIGIN, so on the home network (plain http, any
+			// hostname) the origin check rejects every form. The parent's cookie is SameSite=Strict,
+			// which is what protects /vanem from other sites.
+			csrf: { trustedOrigins: ['*'] },
+			// Nothing leaves the house: the game talks to its own server only.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'connect-src': ['self'],
+					'img-src': ['self', 'data:', 'blob:'],
+					'style-src': ['self', 'unsafe-inline'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'frame-ancestors': ['none']
+				}
+			}
 		})
 	],
 	test: {

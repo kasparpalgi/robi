@@ -2,6 +2,7 @@
 	import { sfx } from '#lib/audio/sfx.ts';
 	import { buildCommand, inReach, targetCell } from '#lib/input/build.ts';
 	import { syncView, view } from '#lib/game.svelte.ts';
+	import { getPlay, startClock } from '#lib/play-clock.ts';
 	import { openWorld, type Saver } from '#lib/save-client.ts';
 	import { createKeys } from '#lib/input/keys.ts';
 	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
@@ -22,6 +23,8 @@
 	import Fps from '#lib/ui/Fps.svelte';
 	import Joystick from '#lib/ui/Joystick.svelte';
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
+	import Gear from '#lib/ui/Gear.svelte';
+	import TimeUp from '#lib/ui/TimeUp.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
 	const TEST_SEED = 2026;
@@ -31,6 +34,7 @@
 	let showFps = $state(false);
 	let undo = $state(() => {});
 	let press = $state((_: RingButton) => {});
+	let timeUp = $state(false);
 
 	$effect(() => {
 		touchScreen = isTouchDevice();
@@ -40,14 +44,34 @@
 		let stop = () => {};
 		(async () => {
 			const name = params.get('world');
-			if (params.has('test') && !name) {
+			const fixed = params.has('test') && !name;
+			// The parent's time limit. The tests skip it, unless they set `clock`.
+			const play = fixed || (params.has('test') && !params.has('clock')) ? null : await getPlay();
+			if (gone) return;
+			const ended = async (saver?: Saver) => {
+				await saver?.flush();
+				stop();
+				stop = () => {};
+				timeUp = true;
+			};
+			if (play && play.left <= 0) {
+				timeUp = true;
+				return;
+			}
+			if (fixed) {
 				stop = start(createWorld(TEST_SEED), params);
 				return;
 			}
-			const { world, saver } = await openWorld(name ?? 'main', (b) => (view.saving = b));
+			const { world, saver } = await openWorld(
+				name ?? play?.world ?? 'main',
+				(b) => (view.saving = b)
+			);
 			if (gone) return saver.stop();
 			const stopGame = start(world, params, saver);
-			stop = () => (stopGame(), saver.stop());
+			const stopClock = play
+				? startClock(play.left, () => ended(saver), Number(params.get('clock')) || 1)
+				: () => {};
+			stop = () => (stopGame(), stopClock(), saver.stop());
 		})();
 		return () => {
 			gone = true;
@@ -151,6 +175,8 @@
 {#if view.menu}<BuildBar />{/if}
 {#if view.catalog}<Catalog />{/if}
 <ObjectRing {press} />
+<Gear />
+{#if timeUp}<TimeUp />{/if}
 
 <style>
 	canvas {

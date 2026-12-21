@@ -1,0 +1,171 @@
+<script lang="ts">
+	let { data, form } = $props();
+	let confirming = $state('');
+	const left = (s: {
+		session: { perDayMinutes: number; extraToday: number };
+		usage: { seconds: number };
+	}) =>
+		Math.max(0, s.session.perDayMinutes + s.session.extraToday - Math.ceil(s.usage.seconds / 60));
+</script>
+
+<svelte:head><title>Vanema ala</title></svelte:head>
+
+<main>
+	<h1>Vanema ala</h1>
+	{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+
+	{#if data.state === 'setup'}
+		<p>Vali PIN-kood (4–6 numbrit). Seda on vaja, et siia sisse pääseda.</p>
+		<form method="POST" action="?/setup">
+			<label>
+				PIN <input
+					name="pin"
+					type="password"
+					inputmode="numeric"
+					autocomplete="new-password"
+					maxlength="6"
+					required
+				/>
+			</label>
+			<label>
+				Veel kord <input
+					name="again"
+					type="password"
+					inputmode="numeric"
+					autocomplete="new-password"
+					maxlength="6"
+					required
+				/>
+			</label>
+			<button>Salvesta</button>
+		</form>
+	{:else if data.state === 'login'}
+		{#if data.locked}<p>Liiga palju katseid. Proovi mõne minuti pärast uuesti.</p>{/if}
+		<form method="POST" action="?/login">
+			<label>
+				PIN <input
+					name="pin"
+					type="password"
+					inputmode="numeric"
+					autocomplete="current-password"
+					maxlength="6"
+					required
+				/>
+			</label>
+			<button>Sisene</button>
+		</form>
+		<p><a href="/">← Mängu</a></p>
+	{:else}
+		{@const s = data.settings}
+		<p><a href="/">← Mängu</a></p>
+
+		<h2>Mänguaeg</h2>
+		<form method="POST" action="?/save">
+			<label>
+				Üks mäng (min) <input
+					name="minutes"
+					type="number"
+					min="1"
+					max="120"
+					value={s.session.minutes}
+				/>
+			</label>
+			<label>
+				Päevas kokku (min) <input
+					name="perDay"
+					type="number"
+					min="1"
+					max="600"
+					value={s.session.perDayMinutes}
+				/>
+			</label>
+			<label>
+				<input name="calm" type="checkbox" checked={s.calmMode} /> Rahulik ehitamine (robotid ei katkesta)
+			</label>
+			<label><input name="tts" type="checkbox" checked={s.voice.tts} /> Robotid räägivad</label>
+			<label>
+				Graafika
+				<select name="quality" value={s.quality}>
+					<option value="high">Ilus</option>
+					<option value="low">Kiire</option>
+				</select>
+			</label>
+			<button>Salvesta</button>
+		</form>
+		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
+		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
+
+		<h2>Maailmad</h2>
+		<ul>
+			{#each data.worlds as w (w)}
+				<li>
+					<a href="?world={w}" aria-current={w === data.id}>{w}</a>
+					{#if w === s.activeWorld}(mängus){/if}
+				</li>
+			{/each}
+		</ul>
+		<form method="POST" action="?/newWorld"><button>Uus maailm</button></form>
+
+		<h3>{data.id}</h3>
+		<a href="/api/parent/export?id={data.id}" download>Lae alla (JSON)</a>
+		{#if data.id !== s.activeWorld}
+			<form method="POST" action="?/play">
+				<input type="hidden" name="id" value={data.id} />
+				<button>Mängi seda</button>
+			</form>
+		{/if}
+		<h3>Varukoopiad</h3>
+		{#each data.snapshots as date (date)}
+			<form method="POST" action="?/restore">
+				<input type="hidden" name="id" value={data.id} />
+				<input type="hidden" name="date" value={date} />
+				{date}
+				{#if confirming === date}
+					Kindel? Praegune maailm asendatakse. <button>Jah, taasta</button>
+					<button type="button" onclick={() => (confirming = '')}>Ei</button>
+				{:else}
+					<button type="button" onclick={() => (confirming = date)}>Taasta</button>
+				{/if}
+			</form>
+		{:else}
+			<p>Varukoopiaid pole veel.</p>
+		{/each}
+
+		<form method="POST" action="?/logout"><button>Välju</button></form>
+	{/if}
+</main>
+
+<style>
+	:global(html:has(main), body:has(main)) {
+		overflow: auto;
+	}
+	main {
+		max-width: 36rem;
+		margin: 0 auto;
+		padding: 1rem;
+		font:
+			18px/1.5 system-ui,
+			sans-serif;
+	}
+	form {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0.75rem 0;
+	}
+	label {
+		display: grid;
+		gap: 0.2rem;
+	}
+	label:has(input[type='checkbox']) {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.error {
+		color: #b00020;
+		font-weight: 600;
+	}
+	button {
+		padding: 0.5rem 1rem;
+		font-size: inherit;
+	}
+</style>

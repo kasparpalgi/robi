@@ -90,7 +90,11 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 		await writeAtomic(join(folder(id), 'world.json'), JSON.stringify(world));
 	}
 
-	return { load, save, list, restore };
+	/** The ids of the stored worlds. */
+	const ids = async () =>
+		(await readdir(join(dir, 'worlds')).catch(() => [])).filter(validId).sort();
+
+	return { load, save, list, restore, ids };
 }
 
 export const worlds = createStore(process.env.DATA_DIR ?? './data');
