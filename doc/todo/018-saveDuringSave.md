@@ -22,3 +22,5 @@ Follow-up of #9, found while running its end-to-end tests. The world must never 
 
 - [ ] A change made while a save is running is stored by a `flush()` called at that moment (unit test).
 - [ ] "restoring yesterday's snapshot…" passes 5 times in a row.
+
+_GitHub issue #18 — end the commit subject with `(#18)`._
