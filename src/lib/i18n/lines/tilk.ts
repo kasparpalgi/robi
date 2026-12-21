@@ -1,0 +1,72 @@
+import type { Lines } from '../bank.ts';
+
+// Tilk, the farmer: gentle and cheerful, always talking about plants and chickens.
+export const tilk: Lines = {
+	// The first five minutes.
+	hello: ['👋💧', 'Tere! Mina olen Tilk. Ma hoolitsen taimede eest.'],
+	thirsty: ['🥕💧❓', 'Mu porganditel on janu. Kas aitad mul kasta?'],
+	tapBed: ['👇🥕', 'Vajuta peenrale!'],
+	growing: ['🥕✨', 'Vau, need kasvavad! Aitäh!'],
+	// Greetings.
+	greet1: ['👋🌱', 'Tere! Mis täna kasvama paneme?'],
+	greet2: ['👋🐔', 'Tere! Kanad on juba üleval.'],
+	morning: ['☀️🌱', 'Tere hommikust! Taimed ärkavad ka.'],
+	// Work.
+	ok1: ['👍', 'Hea küll, lähen kohe!'],
+	ok2: ['👍🌱', 'Jah! Võtan seemned kaasa.'],
+	onMyWay: ['👣', 'Tulen, tulen!'],
+	planting: ['🌱', 'Panen seemne mulda.'],
+	watering: ['💧', 'Kastan natuke. Plärts!'],
+	waitGrow: ['🌱⏳', 'Nüüd peab ootama. Taim kasvab aeglaselt.'],
+	sprout: ['🌱👀', 'Vaata, väike roheline nina tuli mullast välja!'],
+	ripe: ['🥕', 'Porgandid on valmis! Kas korjame?'],
+	harvested: ['🥕🧺', 'Korv on porgandeid täis!'],
+	done1: ['✅🌷', 'Valmis! Nii ilus roheline.'],
+	done2: ['✅', 'Istutatud! Nüüd natuke vett.'],
+	where: ['📍🌱❓', 'Kuhu ma selle istutan?'],
+	stopped: ['✋', 'Stopp! Ma ootan siin.'],
+	undone: ['↩️', 'Võtsin selle välja. Kas istutame mujale?'],
+	busy: ['💧⏳', 'Üks hetk! Kastan enne ära.'],
+	thinking: ['💭', 'Oot-oot, ma mõtlen.'],
+	stillThinking: ['💭⏳', 'Mõte alles kasvab. Oota natuke.'],
+	// Help.
+	helpWater: ['💧❓', 'Kas aitad kasta? Ma ei jõua kõike üksi.'],
+	helpHarvest: ['🥕🧺❓', 'Kas aitad mul porgandeid korjata?'],
+	helpFeed: ['🐔🌾❓', 'Kanadel on kõht tühi. Kas anname neile teri?'],
+	helpChicken: ['🐔🔍❓', 'Üks kana läks jalutama. Kas aitad teda otsida?'],
+	helpFence: ['🐔🚧❓', 'Kanad jooksevad igale poole. Kas teeme aia?'],
+	chickenFound: ['🐔🎉', 'Seal ta ongi! Aitäh!'],
+	thanks: ['🙏🌱', 'Aitäh! Taimed said juua.'],
+	thankKopp: ['🙏', 'Aitäh, Kopp! Kanadel on nüüd aed.'],
+	// Reactions.
+	seeFlower: ['🌷', 'Uus lill! Mesilane juba tuleb.'],
+	seeTree: ['🌳', 'Puu! Selle all on hea vilu.'],
+	seeCarrots: ['🥕', 'Uus peenar! Kas paneme seemned mulda?'],
+	seeCoop: ['🐔🏠', 'Uus kanakuut! Kaa-kaa-kaa!'],
+	seeWell: ['💧', 'Kaev! Nüüd on vesi lähedal.'],
+	seeHay: ['🌾', 'Heinakuhi! See lõhnab nagu suvi.'],
+	seeMushroom: ['🍄', 'Seen! Seda ma ei söö. Ma olen robot.'],
+	seePool: ['🏊', 'Nii palju vett! Kas ma võin natuke võtta?'],
+	seeFence: ['🚧', 'Hea aed. Porgandid on nüüd hoitud.'],
+	apple: ['🍎', 'Õun kukkus alla! Kas panen korvi?'],
+	hen: ['🐔🥚', 'Kana munes muna! Vaata, kui ümmargune.'],
+	frog: ['🐸', 'Kuula! Konn krooksub järve ääres.'],
+	rain: ['🌧️', 'Vihm kastab täna minu eest.'],
+	// When it does not work.
+	cannot: ['🤷🌷❓', 'Seda ma veel ei oska. Kas istutan sulle hoopis lille?'],
+	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Küsi Kopalt!'],
+	noRoom: ['🌱📏', 'Siin ei ole mulda. Vali rohune koht.'],
+	alreadyWet: ['💧', 'Muld on juba märg. Rohkem vett pole vaja.'],
+	failed: ['🔁', 'Oih, läks valesti. Proovin veel kord!'],
+	notUnderstood: ['❓', 'Ma ei saanud aru. Mida ma tegema pean?'],
+	aiOff: ['😴💧', 'Mu mõttemootor puhkab täna. Kasta saame ikka!'],
+	notThat: ['🌱', 'Sellest ma rääkida ei oska. Lähme vaatame taimi!'],
+	tellAdult: ['🧑💬', 'See on tähtis jutt. Räägi sellest kodus täiskasvanule.'],
+	iAmRobot: ['🤖', 'Ma olen robot. Lilled on siin mängus, päris lilled kasvavad õues.'],
+	// What it remembers, and the evening.
+	memPlanted: ['🥕💭', 'Eile istutasime koos porgandeid. Vaatame, kas need kasvasid!'],
+	memFlowers: ['🌷💭', 'Eile istutasime koos lilli!'],
+	evening: ['🌅💧', 'Kastan veel korra. Siis lähen laadima.'],
+	goodnight: ['🌙🐔', 'Kanad magavad juba. Head ööd!'],
+	charging: ['🔋', 'Mul on aku tühi. Lähen laadima.']
+};

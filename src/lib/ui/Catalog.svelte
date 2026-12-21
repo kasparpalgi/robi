@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { view } from '#lib/game.svelte.ts';
+	import { voiceId } from '#lib/i18n/bank.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import { CATEGORIES, inCategory } from '#lib/sim/catalog/index.ts';
 
@@ -28,6 +29,7 @@
 				data-testid="tab-{c}"
 				class={{ sel: view.category === c }}
 				aria-label={et.categories[c]}
+				data-say={voiceId(`categories.${c}`)}
 				title={et.categories[c]}
 				onclick={() => (view.category = c)}
 			>
@@ -37,7 +39,12 @@
 	</div>
 	<div class="cards">
 		{#each inCategory(view.category) as def (def.id)}
-			<button data-testid="card-{def.id}" class="card" onclick={() => pick(def.id)}>
+			<button
+				data-testid="card-{def.id}"
+				data-say={def.voiceId}
+				class="card"
+				onclick={() => pick(def.id)}
+			>
 				{#if view.thumbs[def.id]}
 					<img src={view.thumbs[def.id]} alt="" width="96" height="96" />
 				{:else}

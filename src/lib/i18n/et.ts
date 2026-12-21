@@ -1,12 +1,39 @@
-// Player-facing text, in Estonian. Short words, because the player is six.
+// Player-facing words, in Estonian. Short words, because the player is six. Every string here has
+// a recording: its voice id is its path, such as `categories.talu` (bank.ts). After a change, run
+// `npm run voices`. What the robots say is in `lines/`.
 export const et = {
-	build: 'Ehita',
-	erase: 'Kustuta',
-	undo: 'Tagasi',
-	walk: 'Kõnni',
+	ui: {
+		build: 'Ehita',
+		erase: 'Kustuta',
+		undo: 'Tagasi',
+		catalog: 'Asjad',
+		stopPlacing: 'Valmis',
+		jump: 'Hüppa',
+		stop: 'Stopp',
+		idea: 'Idee',
+		talk: 'Räägi',
+		yes: 'Jah',
+		no: 'Ei',
+		close: 'Kinni',
+		other: 'Midagi muud',
+		timeUp: 'Aeg on läbi'
+	},
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
-	catalog: 'Asjad',
-	stopPlacing: 'Valmis',
+	// In the order of palette.blocks.
+	colors: [
+		'Punane',
+		'Oranž',
+		'Kollane',
+		'Heleroheline',
+		'Roheline',
+		'Türkiissinine',
+		'Helesinine',
+		'Sinine',
+		'Lilla',
+		'Roosa',
+		'Valge',
+		'Hall'
+	],
 	categories: {
 		loodus: 'Loodus',
 		talu: 'Talu',
@@ -23,5 +50,102 @@ export const et = {
 		size: 'Suurus',
 		remove: 'Võta ära'
 	},
-	color: (n: number) => `Värv ${n}`
+	robots: { kopp: 'Kopp', tilk: 'Tilk', piilu: 'Piilu' },
+	// The words of the command builder: [robot] + [job] + [thing].
+	jobs: {
+		build: 'Ehita',
+		transport: 'Too',
+		help: 'Aita',
+		come: 'Tule siia',
+		plant: 'Istuta',
+		water: 'Kasta',
+		harvest: 'Korja',
+		explore: 'Uuri'
+	},
+	things: {
+		house: 'Maja',
+		treehouse: 'Puumaja',
+		tower: 'Torn',
+		bridge: 'Sild',
+		pool: 'Bassein',
+		slideTower: 'Liumäega torn',
+		fenceRing: 'Aed',
+		animalPen: 'Loomaaedik',
+		castle: 'Loss',
+		path: 'Tee',
+		blocks: 'Klotsid',
+		carrot: 'Porgand',
+		flower: 'Lill',
+		tree: 'Puu'
+	},
+	places: {
+		beach: 'Rand',
+		cave: 'Koobas',
+		forest: 'Mets',
+		lake: 'Järv',
+		hill: 'Mägi',
+		home: 'Robotite kodu'
+	},
+	// The finished command, read back before ✔.
+	sentences: {
+		kopp: {
+			house: 'Kopp ehitab maja.',
+			treehouse: 'Kopp ehitab puumaja.',
+			tower: 'Kopp ehitab torni.',
+			bridge: 'Kopp ehitab silla.',
+			pool: 'Kopp ehitab basseini.',
+			slideTower: 'Kopp ehitab liumäega torni.',
+			fenceRing: 'Kopp ehitab aia.',
+			animalPen: 'Kopp ehitab loomaaediku.',
+			castle: 'Kopp ehitab lossi.',
+			path: 'Kopp ehitab tee.',
+			blocks: 'Kopp toob klotse.',
+			help: 'Kopp tuleb appi.',
+			come: 'Kopp tuleb siia.'
+		},
+		tilk: {
+			carrot: 'Tilk istutab porgandeid.',
+			flower: 'Tilk istutab lilli.',
+			tree: 'Tilk istutab puu.',
+			water: 'Tilk kastab peenart.',
+			harvest: 'Tilk korjab porgandeid.',
+			help: 'Tilk tuleb appi.',
+			come: 'Tilk tuleb siia.'
+		},
+		piilu: {
+			beach: 'Piilu uurib randa.',
+			cave: 'Piilu uurib koobast.',
+			forest: 'Piilu uurib metsa.',
+			lake: 'Piilu uurib järve.',
+			hill: 'Piilu uurib mäge.',
+			blocks: 'Piilu toob klotse.',
+			help: 'Piilu tuleb appi.',
+			come: 'Piilu tuleb siia.'
+		}
+	},
+	// The picture cards behind 💡.
+	ideas: {
+		fenceForChickens: 'Tee kanadele aed.',
+		bridgeOverLake: 'Ehita järvele sild.',
+		houseForBed: 'Ehita voodile maja.',
+		roofForHouse: 'Pane majale katus.',
+		doorForHouse: 'Pane majale uks.',
+		windowForHouse: 'Pane majale aken.',
+		lampForNight: 'Pane maja ette lamp.',
+		flagOnTower: 'Pane torni otsa lipp.',
+		flowersByHouse: 'Istuta maja ette lilli.',
+		waterCarrots: 'Kasta porgandeid.',
+		plantCarrots: 'Tee porgandipeenar.',
+		coopForFarm: 'Ehita tallu kanakuut.',
+		swingInForest: 'Pane metsa kiik.',
+		slideFromHill: 'Pane mäele liumägi.',
+		boatOnLake: 'Pane järvele paat.',
+		sandboxOnBeach: 'Pane randa liivakast.',
+		roadForCar: 'Ehita autole tee.',
+		garageForCar: 'Ehita autole garaaž.',
+		launchPad: 'Ehita raketile plats.',
+		tallTower: 'Ehita kõrge torn.',
+		exploreCave: 'Uuri koobast.',
+		treehouse: 'Ehita puumaja.'
+	}
 };

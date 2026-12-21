@@ -1,0 +1,83 @@
+import { view } from '#lib/game.svelte.ts';
+import { bank, type Robot, type Speaker } from '#lib/i18n/bank.ts';
+import { voices } from './voices.ts';
+
+// The voices of the game. Robot lines wait for each other, so two never talk at once. The name of
+// a button is said at once: a newer name replaces an older one, but it never cuts off a robot.
+
+interface Speech {
+	src: string;
+	who: Speaker;
+	text: string;
+	icons: string;
+}
+/** Plays a file and calls `done` once, at its end or when it cannot be played. */
+export type Play = (src: string, rate: number, done: (ok: boolean) => void) => void;
+
+const SILENT_MS = 3000; // how long a bubble stays when there is no sound
+
+export function createVoice(play: Play, show: (speech: Speech | null) => void) {
+	let queue: Speech[] = [];
+	let current: Speech | null = null;
+	let turn = 0; // a line that was replaced must not end the one after it
+	let on = true;
+
+	function next() {
+		const mine = ++turn;
+		current = queue.shift() ?? null;
+		show(current);
+		if (!current) return;
+		const end = () => mine === turn && next();
+		if (!on) return void setTimeout(end, SILENT_MS);
+		play(current.src, voices[current.who].rate, (ok) => {
+			if (ok || current?.who === 'narrator') end();
+			else setTimeout(end, SILENT_MS); // no sound: leave the bubble up for a while
+		});
+	}
+
+	return {
+		/** Says a line of the bank by its id, or any other text in a robot's voice (through /api/tts). */
+		say(what: string, who: Robot = 'kopp') {
+			const line = Object.hasOwn(bank, what) ? bank[what] : undefined;
+			const speech: Speech = line
+				? { src: `/voice/${what}.ogg`, icons: '', ...line }
+				: {
+						src: `/api/tts?${new URLSearchParams({ who, text: what })}`,
+						who,
+						text: what,
+						icons: '💬'
+					};
+			if (speech.who === 'narrator') {
+				if (!on || current?.src === speech.src) return;
+				queue = queue.filter((s) => s.who !== 'narrator');
+				queue.unshift(speech);
+				if (!current || current.who === 'narrator') next();
+			} else {
+				queue.push(speech);
+				if (!current) next();
+			}
+		},
+		/** The parent's switch: without sound, the robots still show their bubbles. */
+		enable(value: boolean) {
+			on = value;
+		}
+	};
+}
+
+let audio: HTMLAudioElement | undefined;
+const playFile: Play = (src, rate, done) => {
+	audio ??= document.querySelector<HTMLAudioElement>('audio#voice') ?? new Audio();
+	audio.onended = () => done(true);
+	audio.onerror = () => done(false);
+	audio.src = src;
+	audio.preservesPitch = false; // so that the rate moves the pitch too
+	audio.playbackRate = rate;
+	audio.play().catch((e) => {
+		// Not allowed before the first tap. (An AbortError only means that a newer line took over.)
+		if (e.name === 'NotAllowedError') done(false);
+	});
+};
+
+export const voice = createVoice(playFile, (s) => {
+	view.speech = s && s.who !== 'narrator' ? { who: s.who, text: s.text, icons: s.icons } : null;
+});

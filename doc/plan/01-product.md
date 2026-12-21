@@ -13,7 +13,7 @@
 | **Make** | seconds | tap → a block or object appears with a "plop" sound and a puff | instant power, nothing to read |
 | **Direct** | 30–90 s | [robot] + [job] + [thing] → the robot walks over and builds it, animated | "I told it and it did it" |
 | **Discover** | minutes | Piilu finds a treasure or a cave → walk there → a new object or colour unlocks | surprise, a reason to explore |
-| **Help** | minutes | a robot asks: "Mu porgandid on janus. Kas aitad kasta?" → the child helps → it grows, the robot dances | feeling needed, a cause and its effect |
+| **Help** | minutes | a robot asks: "Mu porganditel on janu. Kas aitad kasta?" → the child helps → it grows, the robot dances | feeling needed, a cause and its effect |
 | **Return** | days | the world is as the child left it. Carrots grew overnight, and a robot remembers yesterday's build | "it's *my* world" |
 
 Return is not driven by streaks, daily rewards, notifications or a robot saying "come back". The only

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { sfx } from '#lib/audio/sfx.ts';
+	import { voice } from '#lib/audio/voice.ts';
 	import { buildCommand, inReach, targetCell } from '#lib/input/build.ts';
 	import { syncView, view } from '#lib/game.svelte.ts';
 	import { getPlay, startClock } from '#lib/play-clock.ts';
@@ -22,6 +23,7 @@
 	import Hud from '#lib/ui/Hud.svelte';
 	import Fps from '#lib/ui/Fps.svelte';
 	import Joystick from '#lib/ui/Joystick.svelte';
+	import Speech from '#lib/ui/Speech.svelte';
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 	import Gear from '#lib/ui/Gear.svelte';
 	import TimeUp from '#lib/ui/TimeUp.svelte';
@@ -48,6 +50,7 @@
 			// The parent's time limit. The tests skip it, unless they set `clock`.
 			const play = fixed || (params.has('test') && !params.has('clock')) ? null : await getPlay();
 			if (gone) return;
+			voice.enable(play?.tts ?? true);
 			const ended = async (saver?: Saver) => {
 				await saver?.flush();
 				stop();
@@ -150,6 +153,7 @@
 					deselect: () => tool.select(null),
 					tapObject: (id: string) => tool.tapObject(id),
 					apply: (cmd: Command) => apply(world, cmd),
+					say: voice.say,
 					save: () => saver?.flush()
 				}
 			});
@@ -172,6 +176,7 @@
 {#if touchScreen}<Joystick />{/if}
 <Hud {undo} />
 <SaveIcon />
+<Speech />
 {#if view.menu}<BuildBar />{/if}
 {#if view.catalog}<Catalog />{/if}
 <ObjectRing {press} />

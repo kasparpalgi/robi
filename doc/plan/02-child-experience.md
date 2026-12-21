@@ -61,7 +61,7 @@ Parent setup is already done (08). The child opens the game: no menu, no sign-in
 | 0:50 | The child taps one. **Kopp:** "Äge valik! Vaata, kuidas ma ehitan!" Blocks fly in, sounds play, 15 s. "Valmis! Vaata!" | robots do what the child says |
 | 1:15 | The 🧱 button appears and pulses. **Kopp:** "Nüüd on sinu kord. Vali klots." Then "Vajuta sinna, kuhu klots läheb." | **control 2: place a block** |
 | 1:45 | After three blocks, the colour wheel opens. **Kopp:** "Ägedalt! Mis värvi järgmine klots on?" | colour is a choice |
-| 2:30 | Tilk wobbles in with water. **Tilk:** "Tere! Mina olen Tilk. Mu porgandid on janus. Kas aitad mul kasta?" A carrot bed glows. | **control 3: tap an object** |
+| 2:30 | Tilk wobbles in with water. **Tilk:** "Tere! Mina olen Tilk. Mu porganditel on janu. Kas aitad mul kasta?" A carrot bed glows. | **control 3: tap an object** |
 | 2:50 | Tap → water splashes, carrots pop up with sparkles. **Tilk:** "Vau, need kasvavad! Aitäh!" Tilk dances. | helping makes things happen |
 | 3:30 | Piilu pops up from the bushes. **Piilu:** "Vaata, mida ma leidsin! Tule vaatama!" Sparkles lead to a chest on the beach. | exploring pays |
 | 4:00 | Tap the chest → a trampoline springs out. **Piilu:** "Aare! Sa leidsid batuudi!" It appears in 🎠 Asjad, which now unlocks. | new things can be found |

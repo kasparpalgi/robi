@@ -1,6 +1,7 @@
 // The page exposes `robi` (the world, the renderer and `apply`) when the address has `?test`.
 interface Robi {
 	apply(cmd: object): { ok: boolean; reason?: string };
+	say(what: string, who?: string): void; // a robot says a line
 	save(): Promise<void> | undefined; // saves the world now (only when the address names a `world`)
 	tapped: string[]; // the ids of objects that were tapped, in order
 	deselect(): void;

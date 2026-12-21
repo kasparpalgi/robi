@@ -1,3 +1,4 @@
+import type { Robot } from '#lib/i18n/bank.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { clockOf } from '#lib/sim/tick.ts';
 import type { World } from '#lib/sim/world.ts';
@@ -21,6 +22,7 @@ export const view = $state({
 	resizable: false, // the selected object has more than one size
 	shake: 0, // counts refusals, so the ring can shake
 	saving: false, // the world is being saved to the server
+	speech: null as { who: Robot; text: string; icons: string } | null, // what a robot is saying
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });

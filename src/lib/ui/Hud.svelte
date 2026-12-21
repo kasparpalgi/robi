@@ -34,8 +34,9 @@
 	<button
 		data-testid="catalog-button"
 		class={{ on: view.catalog || view.tool === 'object' }}
-		aria-label={et.catalog}
-		title={et.catalog}
+		aria-label={et.ui.catalog}
+		data-say="ui.catalog"
+		title={et.ui.catalog}
 		onclick={toggleCatalog}
 	>
 		{#if view.tool === 'object' && view.defId && view.thumbs[view.defId]}
@@ -47,8 +48,9 @@
 	<button
 		data-testid="build-button"
 		class={{ on: view.menu }}
-		aria-label={et.build}
-		title={et.build}
+		aria-label={et.ui.build}
+		data-say="ui.build"
+		title={et.ui.build}
 		onclick={toggleBuild}
 	>
 		🧱
@@ -56,8 +58,9 @@
 	{#if view.tool === 'object'}
 		<button
 			data-testid="stop-placing"
-			aria-label={et.stopPlacing}
-			title={et.stopPlacing}
+			aria-label={et.ui.stopPlacing}
+			data-say="ui.stopPlacing"
+			title={et.ui.stopPlacing}
 			onclick={stopPlacing}
 		>
 			✔️
@@ -65,8 +68,9 @@
 	{/if}
 	<button
 		data-testid="undo-button"
-		aria-label={et.undo}
-		title={et.undo}
+		aria-label={et.ui.undo}
+		data-say="ui.undo"
+		title={et.ui.undo}
 		onpointerdown={press}
 		onpointerup={release}
 		onpointerleave={release}

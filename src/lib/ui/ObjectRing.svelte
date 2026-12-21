@@ -40,6 +40,7 @@
 					style:left="{spots[i][0]}px"
 					style:top="{spots[i][1]}px"
 					aria-label={et.ring[b.id]}
+					data-say="ring.{b.id}"
 					title={et.ring[b.id]}
 					disabled={b.id === 'size' && !view.resizable}
 					onclick={() => press(b.id)}

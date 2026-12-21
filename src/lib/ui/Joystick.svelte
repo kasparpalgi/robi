@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { et } from '#lib/i18n/et.ts';
 	import { touch } from '#lib/input/touch.ts';
 
 	// A thumb stick (bottom-left, 140 px) and a jump button (bottom-right), for touch screens.
@@ -48,7 +49,7 @@
 <button
 	class="jump"
 	data-testid="jump"
-	aria-label="Hüppa"
+	aria-label={et.ui.jump}
 	onpointerdown={() => (touch.jump = true)}
 	onpointerup={() => (touch.jump = false)}
 	onpointercancel={() => (touch.jump = false)}

@@ -6,6 +6,7 @@ export interface PlayInfo {
 	world: string;
 	left: number;
 	session: number;
+	tts: boolean; // the parent's switch for the voices
 }
 
 export async function getPlay(): Promise<PlayInfo | null> {

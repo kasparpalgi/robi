@@ -18,7 +18,8 @@
 				data-testid="swatch-{i}"
 				class={{ sel: view.tool === 'build' && view.color === i }}
 				style:background={css(c)}
-				aria-label={et.color(i + 1)}
+				aria-label={et.colors[i]}
+				data-say="colors.{i}"
 				onclick={() => pick({ color: i })}
 			></button>
 		{/each}
@@ -29,6 +30,7 @@
 				data-testid="material-{m}"
 				class={{ sel: view.tool === 'build' && view.material === m }}
 				aria-label={name}
+				data-say="materials.{m}"
 				title={name}
 				onclick={() => pick({ material: m })}
 			>
@@ -38,8 +40,9 @@
 		<button
 			data-testid="eraser"
 			class={{ sel: view.tool === 'erase' }}
-			aria-label={et.erase}
-			title={et.erase}
+			aria-label={et.ui.erase}
+			data-say="ui.erase"
+			title={et.ui.erase}
 			onclick={() => (view.tool = 'erase')}
 		>
 			🧽

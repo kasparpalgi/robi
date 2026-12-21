@@ -1,0 +1,78 @@
+import type { Lines } from '../bank.ts';
+
+// Piilu, the explorer: curious and quick, sees everything first.
+export const piilu: Lines = {
+	// The first five minutes.
+	hello: ['👋🔭', 'Tere! Mina olen Piilu. Ma otsin põnevaid asju.'],
+	found: ['👀✨', 'Vaata, mida ma leidsin!'],
+	comeSee: ['👣👀', 'Tule vaatama!'],
+	trampoline: ['🎁', 'Aare! Sa leidsid batuudi!'],
+	// Greetings.
+	greet1: ['👋🔭❓', 'Tere! Kuhu me täna läheme?'],
+	greet2: ['👋👀', 'Tere! Ma nägin sind juba kaugelt.'],
+	morning: ['☀️🔭', 'Tere hommikust! Rannas on midagi uut.'],
+	// Work.
+	ok1: ['👍', 'Lähen vaatan!'],
+	ok2: ['👍👣', 'Selge! Ma olen kiire.'],
+	onMyWay: ['👣', 'Juba jooksen!'],
+	followMe: ['👣✨', 'Tule minu järel!'],
+	thisWay: ['👉', 'Siitpoolt!'],
+	almost: ['👣📍', 'Oleme peaaegu kohal.'],
+	hereItIs: ['📍', 'Siin see on!'],
+	carrying: ['🧱👣', 'Klotsid tulevad! Ettevaatust, tee vabaks!'],
+	delivered: ['🧱✅', 'Siin on klotsid. Kopp, hakka ehitama!'],
+	done1: ['✅👀', 'Vaatasin kõik üle!'],
+	nothing: ['🔍', 'Siin ei ole midagi. Otsime mujalt!'],
+	where: ['📍❓', 'Kuhu ma lähen? Näita mulle!'],
+	stopped: ['✋', 'Stopp! Seisan paigal.'],
+	busy: ['🔭⏳', 'Üks hetk! Ma vaatan midagi.'],
+	thinking: ['💭', 'Hmm, ma piilun oma mõtteid.'],
+	stillThinking: ['💭⏳', 'Mõte peitis end ära. Kohe leian!'],
+	// Treasures and places.
+	sparkles: ['✨❓', 'Seal midagi sädeleb. Mis see on?'],
+	openChest: ['🎁👇', 'Aardekirst! Vajuta, siis läheb lahti.'],
+	newThing: ['🎁🎠', 'Uus asi! Leiad selle asjade alt.'],
+	newColor: ['🎨✨', 'Sa leidsid uue värvi!'],
+	footprints: ['👣🔍', 'Liivas on jäljed. Kelle omad need on?'],
+	shell: ['🐚', 'Leidsin teokarbi! Kuula, see kohiseb.'],
+	bottle: ['✉️🗺️', 'Pudel, ja sees on kaart!'],
+	cave: ['🕳️🔦', 'Koobas! Võtan lambi kaasa.'],
+	echo: ['🕳️🔊', 'Hõissa! Kuuled, koobas vastab.'],
+	hilltop: ['⛰️👀', 'Mäe otsast paistab terve saar!'],
+	bird: ['🐦', 'Lind lendas põõsast välja!'],
+	fish: ['🐟', 'Järves ujub kala. Näed?'],
+	rainbow: ['🌈', 'Vikerkaar! Loeme värvid üle.'],
+	stars: ['⭐', 'Nii palju tähti! Ma lugesin kümneni.'],
+	// Help.
+	helpLook: ['🔍❓', 'Kas aitad mul otsida?'],
+	helpHigh: ['🪜❓', 'Ma ei ulatu. Kas ehitad mulle trepi?'],
+	helpBridge: ['🌉❓', 'Teisel pool on midagi. Kas teeme silla?'],
+	helpDark: ['🕳️💡❓', 'Siin on hämar. Kas paned siia lambi?'],
+	helpLost: ['🗺️❓', 'Mu kaart lendas ära. Kas aitad otsida?'],
+	mapFound: ['🗺️🎉', 'Mu kaart! Aitäh, et otsisid.'],
+	thanks: ['🙏', 'Aitäh! Koos leiame kiiremini.'],
+	// Reactions.
+	seeBoat: ['⛵❓', 'Paat! Kas sõidame üle järve?'],
+	seeCar: ['🚗', 'Auto! Põõn-põõn!'],
+	seeBalloon: ['🎈', 'Õhupall! Ülevalt näeb kaugele.'],
+	seeTrain: ['🚂', 'Rongivagun! Tšuhh-tšuhh!'],
+	seeSlide: ['🛝', 'Liumägi! Kes enne all on?'],
+	seeFlag: ['🚩', 'Lipp! Nüüd leian ma tee koju.'],
+	seeSomething: ['👀❓', 'Oo, midagi uut! Mis see on?'],
+	// When it does not work.
+	cannot: ['🤷🔭❓', 'Seda ma veel ei oska. Kas otsime hoopis aaret?'],
+	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Aga klotse toon küll!'],
+	noWay: ['🚧', 'Siit ma läbi ei pääse. Proovin ringi minna.'],
+	failed: ['🔁', 'Oih, vale tee! Proovin uuesti.'],
+	notUnderstood: ['❓', 'Ma ei saanud aru. Kas näitad mulle?'],
+	aiOff: ['😴🔭', 'Mu mõttemootor puhkab täna. Aardeid otsime ikka!'],
+	notThat: ['🔭', 'Sellest ma rääkida ei oska. Lähme uurime saart!'],
+	tellAdult: ['🧑💬', 'See on tähtis. Räägi sellest kodus täiskasvanule.'],
+	iAmRobot: ['🤖', 'Ma olen robot. Mu silm on kaamera ja mu pea on arvuti.'],
+	// What it remembers, and the evening.
+	memTreasure: ['🎁💭', 'Eile leidsime koos aarde!'],
+	memCave: ['🕳️💭', 'Eile käisime koos koopas!'],
+	evening: ['🌅', 'Hakkab pimedaks minema. Lähen koju laadima.'],
+	goodnight: ['🌙⭐', 'Tähed on väljas. Head ööd!'],
+	charging: ['🔋', 'Mu aku vilgub. Lähen laadima.']
+};

@@ -1,7 +1,14 @@
+<script lang="ts">
+	import { voice } from '#lib/audio/voice.ts';
+	import { et } from '#lib/i18n/et.ts';
+
+	$effect(() => voice.say('ui.timeUp'));
+</script>
+
 <!-- Time is up: a picture and two words, no timer and no scolding. -->
 <div class="over" data-testid="time-up" role="alert">
 	<div class="moon">😴</div>
-	<p>Aeg on läbi</p>
+	<p>{et.ui.timeUp}</p>
 </div>
 
 <style>
