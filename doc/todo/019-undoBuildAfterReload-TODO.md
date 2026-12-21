@@ -1,4 +1,13 @@
 > Run with: Sonnet 5.5 / medium
+> Machine: dell
+
+# ↶ removes a whole robot build even after a reload
+
+## Original Requirement
+
+[NEVER REMOVE]
+
+> Run with: Sonnet 5.5 / medium
 
 # ↶ removes a whole robot build even after a reload
 
@@ -10,18 +19,17 @@ Follow-up of #10 (`doc/todo/010-robotsAndBuilds-DONE.md`). From the plan (`doc/p
 
 ## Analysis
 
-The undo stack is not saved (`05-data-models.md` › Commands). A robot build that was half done when the
-page reloaded goes on after the reload, but only the part built *after* the reload is in the new undo
-entry: one ↶ leaves the first half standing. Objects carry `buildId`, blocks do not.
+The undo stack is not saved (`05-data-models.md` › Commands). A robot build that was half done when the page reloaded goes on after the reload, but only the part built *after* the reload is in the new undo entry: one ↶ leaves the first half standing. Objects carry `buildId`, blocks do not.
 
 - Affected files: `src/lib/sim/serialize.ts`, `src/lib/shared/save.ts`, `src/lib/sim/commands.ts`.
 
 ## Implementation Plan
 
-1. Save the undo entries of builds that are still going on (their `group` and changes), or keep a small
-   `builds: { id, cells }[]` record in the save, at most a few, dropped when the build is undone or a day old.
+1. Save the undo entries of builds that are still going on (their `group` and changes), or keep a small `builds: { id, cells }[]` record in the save, at most a few, dropped when the build is undone or a day old.
 2. On load, put those entries back on the undo stack, so ↶ after a reload removes the whole build.
 3. Test: build half a house, save, load, finish it, one ↶ → no blocks and no flowers left.
+
+NOTE: Also brand the game "ROBI MÄNGUD" everywhere in the app.
 
 ## Acceptance criteria
 
@@ -32,5 +40,9 @@ entry: one ↶ leaves the first half standing. Objects carry `buildId`, blocks d
 
 - [ ] `npm run check`
 - [ ] `npm test`
+
+*GitHub issue #19 — end the commit subject with* `(#19)`*.*
+
+_From Kanban card `aa1628eb-8677-4880-aeae-b833899b9f1c`, moved to the agent list._
 
 _GitHub issue #19 — end the commit subject with `(#19)`._
