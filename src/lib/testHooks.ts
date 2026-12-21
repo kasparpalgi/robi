@@ -1,0 +1,33 @@
+import { voice } from '#lib/audio/voice.ts';
+import { view } from '#lib/game.svelte.ts';
+import type { createObjectTool } from '#lib/input/objectTool.ts';
+import type { createWish } from '#lib/input/wish.ts';
+import type { Renderer } from '#lib/render/scene.ts';
+import type { Saver } from '#lib/save-client.ts';
+import { apply, type Command } from '#lib/sim/commands.ts';
+import type { World } from '#lib/sim/world.ts';
+
+/** `window.robi` on a `?test` page: the end-to-end tests look at the world and ask what a tap would pick. */
+export function exposeRobi(
+	world: World,
+	renderer: Renderer,
+	tool: ReturnType<typeof createObjectTool>,
+	wishes: ReturnType<typeof createWish>,
+	tapped: string[],
+	saver?: Saver
+) {
+	Object.assign(window, {
+		robi: {
+			world,
+			renderer,
+			tapped,
+			view,
+			deselect: () => tool.select(null),
+			tapObject: (id: string) => tool.tapObject(id),
+			apply: (cmd: Command) => apply(world, cmd),
+			say: voice.say,
+			wish: wishes.ask,
+			save: () => saver?.flush()
+		}
+	});
+}

@@ -23,6 +23,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Rule**: `src/lib/sim/` is pure TypeScript (no three, svelte or DOM). `tests/sim-purity.test.ts` fails on any
   `three`, `svelte` or `$app/*` import there. The world changes only through sim commands,
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
+- **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
+  picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
 - **Intro**: a new world plays the first five minutes (`sim/onboarding.ts`, saved as `world.intro`): the avatar picker, then

@@ -1,0 +1,109 @@
+import { sfx } from '#lib/audio/sfx.ts';
+import { voice } from '#lib/audio/voice.ts';
+import { closePanels, syncView, view } from '#lib/game.svelte.ts';
+import { createKeys } from '#lib/input/keys.ts';
+import { createObjectTool } from '#lib/input/objectTool.ts';
+import { createOrderTool } from '#lib/input/orderTool.ts';
+import { createPointer } from '#lib/input/pointer.ts';
+import { steerCommand } from '#lib/input/steer.ts';
+import { createTaps } from '#lib/input/taps.ts';
+import { touch } from '#lib/input/touch.ts';
+import { createWish, takeWish } from '#lib/input/wish.ts';
+import { createMarks } from '#lib/render/marks.ts';
+import { createRenderer } from '#lib/render/scene.ts';
+import { renderThumbnails } from '#lib/render/thumbnails.ts';
+import type { Saver } from '#lib/save-client.ts';
+import { apply } from '#lib/sim/commands.ts';
+import { createDiary } from '#lib/sim/diary.ts';
+import { step } from '#lib/sim/tick.ts';
+import { drainEvents, type World } from '#lib/sim/world.ts';
+import { exposeRobi } from '#lib/testHooks.ts';
+
+export type Game = ReturnType<typeof startGame>;
+
+/** The running game: the frame loop, and the tools that the pointer and the buttons use. */
+export function startGame(
+	canvas: HTMLCanvasElement,
+	world: World,
+	params: URLSearchParams,
+	saver?: Saver
+) {
+	const keys = createKeys();
+	const diary = createDiary();
+	const tapped: string[] = []; // for the end-to-end tests
+	let steering = false;
+	const renderer = createRenderer(canvas, world, (dt) => {
+		// Held keys and the stick, once a frame; a quiet frame after they let go stops the avatar.
+		const cmd = steerCommand(keys.read(), touch, renderer.camera.forward());
+		const active = cmd.x !== 0 || cmd.z !== 0 || cmd.jump;
+		if (active || steering) apply(world, cmd);
+		steering = active;
+		step(world, dt);
+		const events = drainEvents(world);
+		renderer.changed(events);
+		diary.saw(events);
+		for (const e of events) {
+			if (e.t === 'robotSays') {
+				voice.say(e.line);
+				if (e.line.includes('.mem')) wishes.recalled();
+			}
+			if (e.t === 'buildRow') sfx.plop();
+			if (e.t !== 'objectTapped') continue;
+			sfx.tap();
+			tapped.push(e.id);
+		}
+		tool.frame();
+		orders.frame();
+		syncView(world);
+		return active;
+	});
+	const tool = createObjectTool(world, renderer);
+	const orders = createOrderTool(world, renderer);
+	const wishes = createWish({
+		think: orders.thinking,
+		say: (line, who, backup) => voice.say(line, who, true, backup),
+		show: orders.show,
+		place: orders.place,
+		fetch: (...args) => fetch(...args)
+	});
+	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary));
+	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, tapped, saver);
+	const where = createMarks(world, renderer); // where the intro's pointing hand goes
+	renderer.start();
+
+	/** The AI rests: the robot says so, and 💡 shows what the robots can do without it. */
+	const notNow = (line: string) => {
+		voice.say(line, 'kopp', true);
+		orders.think();
+	};
+	const typed = view.ai && !world.intro && takeWish(); // a wish from the parent area
+	if (typed) void wishes.ask(typed.text, typed.robot).then((line) => line && notNow(line));
+	setTimeout(() => (view.thumbs = renderThumbnails()), 0); // a picture of each object for the catalogue
+
+	return {
+		renderer,
+		orders,
+		wishes,
+		where,
+		press: tool.press,
+		undo() {
+			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
+		},
+		stopRobots: () => void apply(world, { t: 'stopRobots' }),
+		/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
+		async goodnight(): Promise<string[]> {
+			view.ending = true;
+			closePanels();
+			tool.select(null);
+			apply(world, { t: 'bedtime' });
+			for (let i = 0; i < 30 && world.robots.some((r) => r.queue.length); i++)
+				await new Promise((r) => setTimeout(r, 500));
+			return renderer.photos(diary.today(world));
+		},
+		stop() {
+			stopPointer();
+			keys.dispose();
+			renderer.dispose();
+		}
+	};
+}

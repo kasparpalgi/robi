@@ -1,0 +1,60 @@
+import { sfx } from '#lib/audio/sfx.ts';
+import { shown, view } from '#lib/game.svelte.ts';
+import { palette } from '#lib/render/palette.ts';
+import type { Renderer } from '#lib/render/scene.ts';
+import { apply } from '#lib/sim/commands.ts';
+import type { createDiary } from '#lib/sim/diary.ts';
+import type { World } from '#lib/sim/world.ts';
+import { buildCommand, inReach, targetCell } from './build.ts';
+import type { createObjectTool } from './objectTool.ts';
+import type { createOrderTool } from './orderTool.ts';
+import type { PointerHandlers } from './pointer.ts';
+
+/** What a tap on the island does: it depends on the tool in the child's hand and on what was hit. */
+export function createTaps(
+	world: World,
+	renderer: Renderer,
+	tool: ReturnType<typeof createObjectTool>,
+	order: ReturnType<typeof createOrderTool>,
+	diary: ReturnType<typeof createDiary>
+): PointerHandlers {
+	/** The cell the build or erase tool works on at this point of the screen. */
+	const aimed = (x: number, y: number, erase: boolean) => {
+		const hit = renderer.aim(x, y);
+		return hit && targetCell(hit, erase);
+	};
+	const walk = (x: number, y: number) => {
+		const at = renderer.pick(x, y);
+		if (at) apply(world, { t: 'walkTo', at });
+	};
+	return {
+		tap(x, y) {
+			if (view.placing) return order.move(x, y);
+			if (view.moving) return tool.place(x, y);
+			const robot = view.tool === 'walk' && shown('robots') && renderer.pickRobot(x, y);
+			if (robot) return (tool.select(null), order.open(robot));
+			const building = view.tool === 'build' || view.tool === 'erase';
+			if (!building && tool.tryTap(x, y)) return;
+			if (view.tool === 'object') return tool.place(x, y);
+			tool.select(null);
+			if (view.tool === 'walk') return walk(x, y);
+			const erase = view.tool === 'erase';
+			const cell = aimed(x, y, erase);
+			if (!cell) return;
+			if (!inReach(world, cell)) return walk(x, y); // too far: walk closer first
+			if (!apply(world, buildCommand(cell, erase, view.color, view.material)).ok) return;
+			if (!erase) diary.placed(cell);
+			renderer.puff(cell);
+			if (erase) sfx.pop();
+			else sfx.plop();
+			renderer.ghost(null);
+		},
+		hover(x, y) {
+			if (view.moving || view.tool === 'object') return tool.hover(x, y);
+			const erase = view.tool === 'erase';
+			const cell = view.tool === 'walk' ? null : aimed(x, y, erase);
+			renderer.ghost(cell, erase ? 0xff5050 : palette.blocks[view.color]);
+		},
+		drag: (dx, dy) => renderer.camera.orbit(dx, dy)
+	};
+}

@@ -99,7 +99,7 @@ robi/
 │  │     ├─ speech/            tts.ts, stt.ts
 │  │     └─ store/             worlds.ts, settings.ts, log.ts
 │  └─ routes/
-│     ├─ +page.svelte          the game
+│     ├─ +page.svelte          the game: the canvas and the UI (lib/session.ts starts and ends it, lib/play.ts runs it)
 │     ├─ vanem/                the parent area (PIN)
 │     └─ api/                  world, ai, tts, stt, parent
 ├─ scripts/gen-voices.ts       record the fixed lines into static/voice/
