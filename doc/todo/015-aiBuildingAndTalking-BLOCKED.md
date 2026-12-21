@@ -123,3 +123,19 @@ Mida me täna teeme?"), about 3 s each, the second one read from the prompt cach
    014 should register `claude-code` as a third provider. It works as it is, against the documented interface.
 2. On the machine that runs this game's tests (karel), install Node ≥ 25 (`toBase64`); Node 22 fails the suite.
 3. After that, the M3 playtest with the child (`doc/playtests/M3.md`).
+
+## Notes from 014 (the gateway)
+
+- `/api/ai/plan` exists: POST `{ text, robot }` → `{ plan, source }`, `{ offline, plan | null, line }` or
+  `{ blocked, line }` (`src/lib/server/ai/gateway.ts`). The `Plan` shape is in `src/lib/shared/plan.ts` and
+  `doc/plan/05-data-models.md`. Objects come as `{ def, count }`: `planToJobs` places them round the build.
+- The offline matcher is `src/lib/sim/robots/offlineMatch.ts`; the client can call it directly when the
+  server is unreachable.
+- Step 7 ("Olen siin") is done: the parent area's button sets `ai.hereUntil` for 3 hours.
+- `/api/ai/talk` can reuse `call()` and `suitable()` in the gateway: add a `talk()` next to `plan()`.
+- Two shapes to join (found by 023 when 014 landed): 014's `Plan` part (`shared/plan.ts`: `params` as a
+  name–value list, `x`/`z`, `side: 'none' | …`) is not the `PlanPart` that `planTask` takes
+  (`sim/robots/planToJobs.ts`: `params` record, `at` or `attach`). The rerun needs a small converter
+  (`paramsOf()` in `plan.ts` already turns the list into a record). The `claude-code` provider also has its own
+  `GenerateRequest`/`Generated` types: registering it means an adapter to `providers/types.ts`, a third
+  `provider` value in `shared/settings.ts` and an option in `AiPanel.svelte`.

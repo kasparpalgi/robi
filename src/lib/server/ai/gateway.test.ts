@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Settings } from '#lib/shared/settings.ts';
+import type { AiLogEntry } from '../store/log.ts';
+import { createGateway, defaultProvider } from './gateway.ts';
+import { ProviderError, type LlmProvider } from './providers/types.ts';
+
+// Recorded replies stand in for the model, so no call leaves the machine.
+const recorded = (name: string) => readFileSync(`tests/fixtures/ai/${name}`, 'utf8');
+const usage = { input: 2000, cachedInput: 5000, output: 600 };
+const WISH = 'Ehita mulle suur puumaja, kus on bassein ja kolm liumäge';
+const FREE = 'Ehita mulle lendav loss pilvede peale'; // not every word is known offline
+
+function setup(replies: string[], ai: object = {}, check = true) {
+	let s = Settings.parse({ ai: { mode: 'solo', check, ...ai } });
+	const log: Omit<AiLogEntry, 't'>[] = [];
+	const asked: string[] = [];
+	const provider: LlmProvider = {
+		id: 'anthropic',
+		async generate({ model, messages }) {
+			asked.push(model);
+			if (model === 'claude-haiku-5-5')
+				return { data: { suitable: !messages[0].content.includes('loll'), reason: '' }, usage };
+			const text = replies.shift() ?? '';
+			try {
+				return { data: JSON.parse(text), usage };
+			} catch {
+				throw new ProviderError('not JSON', usage);
+			}
+		}
+	};
+	const gateway = createGateway({
+		settings: {
+			load: async () => structuredClone(s),
+			update: async (f) => (f(s), (s = structuredClone(s)))
+		},
+		log: { append: async (e) => void log.push(e) },
+		env: {},
+		provider: () => provider,
+		now: () => new Date('2026-12-21T12:00:00Z')
+	});
+	return { gateway, log, asked, settings: () => s };
+}
+
+describe('the AI gateway', () => {
+	it('answers a wish with a checked plan, and counts its cost', async () => {
+		const t = setup([recorded('treehouse.json')]);
+		const r = await t.gateway.plan(FREE);
+		expect(r).toMatchObject({ source: 'ai' });
+		expect(t.asked).toEqual(['claude-sonnet-5-5', 'claude-haiku-5-5']);
+		expect(t.log.map((e) => [e.kind, e.blocked])).toEqual([
+			['check', undefined],
+			['plan', undefined]
+		]);
+		expect(t.settings().ai.calls.count).toBe(2);
+		expect(t.settings().ai.spentThisMonthUsd).toBeGreaterThan(0.009);
+	});
+
+	it('never passes on an unknown template or broken JSON: one retry, then offline', async () => {
+		const t = setup([recorded('unknown-template.json'), recorded('broken.txt')]);
+		const r = await t.gateway.plan(FREE);
+		expect(r).toMatchObject({ offline: true, line: 'kopp.ok1' });
+		expect('plan' in r && r.plan?.build.parts[0].template).toBe('castle'); // the offline matcher's
+		expect(t.log.map((e) => e.blocked)).toEqual(['invalid', 'invalid']);
+		expect(t.settings().ai.calls.count).toBe(2); // both cost money
+	});
+
+	it('retries once and takes a good second answer', async () => {
+		const t = setup([recorded('broken.txt'), recorded('treehouse.json')], {}, false);
+		expect(await t.gateway.plan(FREE)).toMatchObject({ source: 'ai' });
+	});
+
+	it('answers an exact wish offline, at no cost', async () => {
+		const t = setup([]);
+		expect(await t.gateway.plan(WISH)).toMatchObject({ source: 'offline', line: 'kopp.ok1' });
+		expect(t.asked).toEqual([]);
+		expect(t.log[0].model).toBe('offline');
+	});
+
+	it('blocks an unsafe wish before the model, and an unsafe answer after it', async () => {
+		const t = setup([]);
+		expect(await t.gateway.plan('ehita mulle püss', 'piilu')).toEqual({
+			blocked: true,
+			line: 'piilu.notThat'
+		});
+		expect(t.asked).toEqual([]);
+		const rude = JSON.parse(recorded('treehouse.json'));
+		const u = setup([JSON.stringify({ ...rude, say: 'See on üks loll ja igav maja.' })], {}, false);
+		expect(await u.gateway.plan(FREE)).toEqual({ blocked: true, line: 'kopp.notThat' });
+		const v = setup([JSON.stringify({ ...rude, say: 'Ehitan sulle lolli maja.' })]); // the second opinion says no
+		expect(await v.gateway.plan(FREE)).toMatchObject({ blocked: true });
+		expect(v.log.at(-1)!.blocked).toBe('output');
+	});
+
+	it('is offline when AI is off, over the budget, or has no key', async () => {
+		for (const ai of [{ mode: 'off' }, { monthlyBudgetUsd: 0 }, { dailyCalls: 0 }]) {
+			const t = setup([recorded('treehouse.json')], ai);
+			expect(await t.gateway.plan(FREE, 'tilk')).toMatchObject({ offline: true });
+			expect(t.asked).toEqual([]);
+		}
+		const t = setup([]);
+		expect(await t.gateway.plan('räägi mulle lugu', 'tilk')).toEqual({
+			offline: true,
+			plan: null,
+			line: 'tilk.aiOff'
+		});
+		expect(defaultProvider(Settings.parse({}).ai.planner, {})).toBeNull();
+		expect(defaultProvider(Settings.parse({}).ai.planner, { ANTHROPIC_API_KEY: 'k' })?.id).toBe(
+			'anthropic'
+		);
+	});
+});

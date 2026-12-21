@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AiPanel from './AiPanel.svelte';
+
 	let { data, form } = $props();
 	let confirming = $state('');
 	const left = (s: {
@@ -94,6 +96,8 @@
 		</form>
 		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
 		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
+
+		<AiPanel ai={s.ai} info={data.ai} />
 
 		<h2>Maailmad</h2>
 		<ul>

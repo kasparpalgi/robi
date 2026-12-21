@@ -1,0 +1,11 @@
+{
+	"robot": "kopp",
+	"intent": "build",
+	"say": "Ehitan sulle lendava auto!",
+	"build": {
+		"name": "Lendav auto",
+		"parts": [{ "template": "flyingCar", "params": [], "x": 0, "z": 0, "attach": "none", "to": 0 }]
+	},
+	"objects": [],
+	"helpers": []
+}
