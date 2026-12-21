@@ -70,7 +70,7 @@ test wishes. It is switched off until a person adds a key, records the child and
 - Replies to the child now go before the robots' chatter with each other (`voice.say(…, answer)`).
 
 **`npm run eval:stt`** — No provider key and no recording of a person was available. What was measured is the open
-model that UT HPC serves (TalTech `whisper-large-v3-turbo-et-verbatim-2604`), run on this laptop's CPU through the
+model that UT HPC serves (TalTech `whisper-large-v3-turbo-et-verbatim-2604`), run on the CPU of tservo (an HP desktop) through the
 `uthpc` adapter. The samples are **synthetic**: 10 Neurokõne voices, and the same ones pitched up 30 %. They are not
 a child, so expect worse from a real one. Azure and OpenAI have only been tested against fake replies.
 
@@ -81,7 +81,7 @@ a child, so expect worse from a real one. Azure and OpenAI have only been tested
 | voices | 10 s window, greedy | 15.2 % | 9/10 | 2.7 s |
 | pitched up | 10 s window, greedy | 30.3 % | 9/10 | 2.7 s |
 
-The first two rows are from before glued words ("Uurikoobast") were handled. The times are this laptop's, not UT HPC's.
+The first two rows are from before glued words ("Uurikoobast") were handled. The times are that desktop's, not UT HPC's.
 
 **Recommendation** — provisional, because only one model was measured: start with **Azure F0** (free, 5 hours a month, no research
 access needed) and let the comparison on the child's own recordings decide.
@@ -124,7 +124,7 @@ access needed) and let the comparison on the child's own recordings decide.
 **What a person needs to do**
 1. Put a key in the `.env` on the Mac (it syncs from there): `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, from
    portal.azure.com → Speech service → F0. The connected Chrome was not signed in to Azure. Restart the server.
-2. Open the game on the server's own screen (`http://localhost:3000`) or over https; a browser gives no microphone
+2. Open the game on the machine that runs it (`npm run dev` → `http://localhost:5173`, `npm start` → `:3000`) or over https; a browser gives no microphone
    to plain http from another machine. `doc/plan/08-parent-and-costs.md` has the ways round it.
 3. `/vanem` → "Salvesta lapse hääle näited…": record the 10 wishes with the child, then "Võrdle teenuseid".
 4. `/vanem` → Häälega rääkimine: choose the best service, tick the box, save.
