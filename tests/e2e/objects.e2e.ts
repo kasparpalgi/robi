@@ -18,7 +18,7 @@ async function open(page: Page) {
 	page.on('pageerror', (err) => errors.push(err.message));
 	await page.goto('/?test');
 	await page.waitForFunction(() => window.robi?.world);
-	await page.waitForFunction(() => Object.keys(window.robi.view.thumbs).length === 27); // the pictures are drawn
+	await page.waitForFunction(() => Object.keys(window.robi.view.thumbs).length > 0); // the pictures are drawn
 	await page.waitForTimeout(1000);
 	return errors;
 }

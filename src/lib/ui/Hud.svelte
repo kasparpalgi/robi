@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { view } from '#lib/game.svelte.ts';
+	import { closePanels, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 
 	let { undo, stop }: { undo: () => void; stop: () => void } = $props();
@@ -14,19 +14,15 @@
 		clearInterval(timer);
 	}
 	function toggleBuild() {
-		view.menu = !view.menu;
-		view.catalog = false;
-		view.tool = view.menu ? 'build' : 'walk';
-		view.defId = null;
+		const open = !view.menu;
+		closePanels();
+		view.menu = open;
+		if (open) view.tool = 'build';
 	}
 	function toggleCatalog() {
-		view.catalog = !view.catalog;
-		view.menu = false;
-		if (view.catalog && view.tool !== 'object') view.tool = 'walk';
-	}
-	function stopPlacing() {
-		view.tool = 'walk';
-		view.defId = null;
+		const open = !view.catalog;
+		closePanels();
+		view.catalog = open;
 	}
 </script>
 
@@ -61,7 +57,7 @@
 			aria-label={et.ui.stopPlacing}
 			data-say="ui.stopPlacing"
 			title={et.ui.stopPlacing}
-			onclick={stopPlacing}
+			onclick={closePanels}
 		>
 			✔️
 		</button>

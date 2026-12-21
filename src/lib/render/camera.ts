@@ -18,7 +18,14 @@ export interface CameraRig {
 	forward(): [number, number];
 	/** Drag by pixels: the picture follows the finger. */
 	orbit(dx: number, dy: number): void;
-	update(dt: number, feet: readonly number[], avatarYaw: number, steering: boolean): void;
+	/** `away`: how far back it stands, for something bigger than the avatar. */
+	update(
+		dt: number,
+		feet: readonly number[],
+		avatarYaw: number,
+		steering: boolean,
+		away?: number
+	): void;
 }
 
 export function createCameraRig(camera: PerspectiveCamera, world: World): CameraRig {
@@ -35,7 +42,7 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 			pitch = Math.min(1.25, Math.max(0.12, pitch + dy * 0.005));
 			idle = 0;
 		},
-		update(dt, feet, avatarYaw, steering) {
+		update(dt, feet, avatarYaw, steering, away = DISTANCE) {
 			if (steering) idle = 0;
 			else idle += dt;
 			if (idle >= IDLE) yaw += turnBy(yaw, avatarYaw + Math.PI) * damp(1.6, dt);
@@ -49,8 +56,8 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 				Math.sin(pitch),
 				Math.cos(yaw) * Math.cos(pitch)
 			] as const;
-			const hit = castRay(world, focus, dir, DISTANCE);
-			const room = hit ? Math.max(1, hit.dist - MARGIN) : DISTANCE;
+			const hit = castRay(world, focus, dir, away);
+			const room = hit ? Math.max(1, hit.dist - MARGIN) : away;
 			// Pulled in at once, so it never shows the inside of a block, and eased back out.
 			distance = room < distance ? room : distance + (room - distance) * damp(3, dt);
 			camera.position.set(

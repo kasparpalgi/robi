@@ -24,6 +24,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
+- **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. `closePanels()`
+  (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
 - **Secrets**: keys are listed in `.env.example`. The real `.env` is never committed.
 
 IMPORTANT: develop in the main branch. Commit and push changes when the task is

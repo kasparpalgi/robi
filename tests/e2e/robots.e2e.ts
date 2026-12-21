@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { build } from './order.ts';
 
-// Kopp builds a house from the `?debug` panel, Piilu brings the blocks and Tilk plants flowers.
+// Kopp builds a house from the command builder, Piilu brings the blocks and Tilk plants flowers.
 
 const blocks = (page: Page) =>
 	page.evaluate(() => window.robi.world.blocks.filter((b) => b >= 1 && b <= 48).length);
@@ -23,7 +24,7 @@ test('Kopp builds a house row by row with Piilu and Tilk, and one ↶ takes it a
 	page
 }) => {
 	test.setTimeout(900_000); // software WebGL is slow, and the pictures slow it more
-	const errors = await open(page, '/?test&debug');
+	const errors = await open(page, '/?test');
 	await page.waitForTimeout(1000);
 	// A picture every 2 seconds, for the GIF; a screenshot slows the software renderer down.
 	let frame = 0;
@@ -36,7 +37,7 @@ test('Kopp builds a house row by row with Piilu and Tilk, and one ↶ takes it a
 		});
 	};
 	await snap();
-	await page.getByTestId('debug-house').click();
+	await build(page, 'house');
 	expect(await queues(page)).toEqual(['build', 'plant', 'transport']);
 
 	// Piilu brings the blocks first; Kopp builds only after that.
@@ -72,8 +73,8 @@ test('Kopp builds a house row by row with Piilu and Tilk, and one ↶ takes it a
 test('✋ stops every robot mid-build, and a reload mid-build carries on', async ({ page }) => {
 	test.setTimeout(600_000);
 	const name = `e2e-${Math.random().toString(36).slice(2, 10)}`;
-	const errors = await open(page, `/?test&debug&world=${name}`);
-	await page.getByTestId('debug-tower').click();
+	const errors = await open(page, `/?test&world=${name}`);
+	await build(page, 'tower');
 	await expect.poll(() => blocks(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(20);
 	await page.evaluate(() => window.robi.save());
 	const saved = await blocks(page);

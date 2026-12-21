@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { RobotId } from '#lib/shared/save.ts';
 import { planOf, waiting } from '#lib/sim/robots/buildJob.ts';
+import { LOAD } from '#lib/sim/robots/jobs.ts';
 import { siteOf } from '#lib/sim/robots/site.ts';
 import type { GameEvent, Robot, World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
@@ -76,7 +77,7 @@ function model(id: RobotId) {
 	}
 	// A pile of blocks on the head while carrying one (Piilu).
 	const load = new Group();
-	[0, 4, 9].forEach((c, i) =>
+	LOAD.forEach((c, i) =>
 		part(
 			new BoxGeometry(0.3, 0.3, 0.3),
 			mat(palette.blocks[c]),
@@ -90,6 +91,9 @@ function model(id: RobotId) {
 	body.add(load);
 	return { body, tool, load };
 }
+
+/** A robot standing still, for its picture. */
+export const robotBody = (id: RobotId): Group => model(id).body;
 
 /** The pile Piilu brought: it shrinks as Kopp builds. */
 function createPile() {

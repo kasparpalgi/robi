@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { castRay, pickCell, pickObject } from './picking.ts';
+import { castRay, pickCell, pickObject, pickRobot } from './picking.ts';
 import { flatWorld } from '#lib/sim/testing.ts';
 import { ROCK, index, setObject } from '#lib/sim/world.ts';
 
@@ -32,6 +32,18 @@ describe('picking', () => {
 		expect(pickCell(w, [10.5, 5.5, 10.5], [0, -1, 0])).toEqual([10, 3, 10]);
 		expect(pickCell(w, [8.5, 2.5, 10.5], [1, 0, 0])).toEqual([9, 2, 10]);
 		expect(pickCell(w, [10.5, 5.5, 10.5], [0, 1, 0])).toBeNull();
+	});
+
+	it('picks a robot, unless a block or an object is in front of it', () => {
+		const w = flatWorld();
+		w.robots[0].pos = [12.5, 1, 10.5];
+		expect(pickRobot(w, [8.5, 1.5, 10.5], [1, 0, 0])).toBe('kopp');
+		expect(pickRobot(w, [8.5, 1.5, 12.5], [1, 0, 0])).toBeNull();
+		setObject(w, 'o1', { id: 'o1', defId: 'rock', at: [10, 1, 10], rot: 0, size: 'M', colors: [] });
+		expect(pickRobot(w, [8.5, 1.5, 10.5], [1, 0, 0])).toBeNull();
+		setObject(w, 'o1', null);
+		w.blocks[index(10, 1, 10)] = ROCK;
+		expect(pickRobot(w, [8.5, 1.5, 10.5], [1, 0, 0])).toBeNull();
 	});
 
 	it('picks the nearest object a ray hits, unless a block is in front of it', () => {

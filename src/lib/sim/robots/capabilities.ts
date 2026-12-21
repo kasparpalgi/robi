@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Vec3, type Capability, type RobotId } from '#lib/shared/save.ts';
+import { Rot, Vec3, type Capability, type RobotId } from '#lib/shared/save.ts';
 import { PLACES } from '../places.ts';
 
 // What each robot can do, and what each capability needs to know (doc/plan/04-ai-agents.md ›
@@ -24,11 +24,12 @@ export const ARGS = {
 	build: z.object({
 		blueprint: z.string(),
 		params: z.record(z.string(), z.unknown()).default({}),
-		at: Vec3
+		at: Vec3,
+		rot: Rot.default(0)
 	}),
 	transport: z.object({ what: z.literal('blocks'), to: Vec3 }),
 	plant: z.union([
-		z.object({ what: z.literal('flower'), at: Vec3 }),
+		z.object({ what: z.enum(['flower', 'tree', 'carrot']), at: Vec3 }), // carrots get a new bed
 		z.object({ what: z.literal('flower'), around: Box }), // a ring of flowers round a build
 		z.object({ what: z.literal('carrot'), bed: z.string() })
 	]),

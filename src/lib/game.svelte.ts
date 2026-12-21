@@ -1,11 +1,15 @@
 import type { Robot } from '#lib/i18n/bank.ts';
+import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
+import type { Idea } from '#lib/sim/robots/ideas.ts';
+import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { clockOf } from '#lib/sim/tick.ts';
 import type { World } from '#lib/sim/world.ts';
 
 // The few values the HUD shows, as $state copies. Never the world itself: the simulation runs
 // outside Svelte, 20 times a second (doc/plan/03-architecture.md › The shape of it).
 
+type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
 export const view = $state({
@@ -15,6 +19,16 @@ export const view = $state({
 	menu: false, // the build palette is open
 	catalog: false, // the picture catalogue is open
 	category: 'loodus' as Category, // its open tab
+	// The command builder: what is chosen so far, and where the job is (null: in front of the avatar).
+	order: null as {
+		robot: RobotId | null;
+		job: JobWord | null;
+		thing: string | null;
+		near: Vec3 | null;
+		params: Params;
+	} | null,
+	placing: null as { thing: string; params: Params; cell: Vec3; rot: Rot; ok: boolean } | null, // the build waiting for its spot
+	ideas: null as Idea[] | null, // the cards behind 💡
 	defId: null as string | null, // the object the next tap on the ground places (tool 'object')
 	selected: null as string | null, // the object with the ring of buttons around it
 	moving: false, // the next tap on the ground moves the selected object there
@@ -27,6 +41,14 @@ export const view = $state({
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 } // whole game minutes
 });
+
+/** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
+export function closePanels() {
+	view.menu = view.catalog = false;
+	view.order = view.placing = view.ideas = null;
+	view.tool = 'walk';
+	view.defId = null;
+}
 
 /** Runs every frame. Copies only when a value changes, so Svelte has little to do. */
 export function syncView(world: World) {

@@ -41,7 +41,7 @@ Each robot has a **state machine** and a **job queue**:
 ## Capabilities: the only things a robot can do
 
 ```
-move(to)                 build(blueprint | object, at)   collect(item)
+move(to)                 build(blueprint, at, rot)       collect(item)
 plant(seed, at)          harvest(bed)   water(bed)       explore(place | treasure)
 talk(lineId | text)      transport(what, from, to)       help(robot, taskId)
 create(objectDef)        ← M4, Vidin only

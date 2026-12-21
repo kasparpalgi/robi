@@ -28,7 +28,7 @@ export const waiting = (world: World, job: Job) =>
 	job.after !== undefined && world.robots.some((r) => r.queue.some((j) => j.id === job.after));
 
 /** The undo entry a job's pieces go in. None for what a robot makes by itself. */
-export const groupOf = (job: Job) => (job.source === 'schedule' ? null : job.buildId);
+export const groupOf = (job: Job) => (job.source === 'schedule' ? null : (job.buildId ?? job.id));
 
 export function runBuild(world: World, robot: Robot, job: Job): boolean {
 	const plan = planOf(job);

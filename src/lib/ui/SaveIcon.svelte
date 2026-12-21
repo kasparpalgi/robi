@@ -9,7 +9,7 @@
 	.cloud {
 		position: fixed;
 		left: max(16px, env(safe-area-inset-left));
-		top: 16px;
+		top: 108px; /* under the robots */
 		font-size: 28px;
 		opacity: 0;
 		transition: opacity 0.3s;

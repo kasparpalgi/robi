@@ -2,7 +2,7 @@ import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
-import { cellOf, findPath } from './path.ts';
+import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { assign, stopRobots } from './robots/orders.ts';
 import type { Task } from './robots/validate.ts';
@@ -129,7 +129,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			const p = world.player;
 			endRide(p); // a tap to walk gets off, at the end of the ride
-			p.path = findPath(world, cellOf(p.pos), cmd.at);
+			const from = cellOf(p.pos);
+			p.path = findPath(world, p.onGround ? from : landing(world, from), cmd.at);
 			p.target = p.path.at(-1) ?? null;
 			return null;
 		}

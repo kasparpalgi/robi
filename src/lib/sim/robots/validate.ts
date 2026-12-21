@@ -25,7 +25,8 @@ export function parseTask(task: Task): Parsed | Reason {
 	const args = ARGS[cap.data].safeParse(task.args);
 	if (!args.success) return 'badArgs';
 	if (!('blueprint' in args.data)) return { cap: cap.data, args: args.data };
-	const plan = expand(args.data.blueprint, args.data.params, args.data.at);
+	const { blueprint, params, at, rot } = args.data;
+	const plan = expand(blueprint, params, at, rot);
 	return typeof plan === 'string' ? plan : { cap: cap.data, args: args.data, plan };
 }
 

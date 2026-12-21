@@ -8,14 +8,16 @@ import {
 	Vector3,
 	WebGLRenderer
 } from 'three';
-import type { Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import type { RobotId, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { objectBox } from '#lib/sim/collide.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import { createAvatar } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createObjects } from './objects.ts';
-import { castRay, pickCell, pickObject, type Hit } from './picking.ts';
+import { castRay, pickCell, pickObject, pickRobot, type Hit } from './picking.ts';
+import { createPlanPreview } from './preview.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
@@ -35,12 +37,16 @@ export interface Renderer {
 	puff(cell: Vec3): void;
 	/** The object under a screen point, if one is nearer than the ground. */
 	pickObject(clientX: number, clientY: number): string | null;
+	/** The robot under a screen point, if nothing is in front of it. */
+	pickRobot(clientX: number, clientY: number): RobotId | null;
 	/** Where an object is on the screen (client pixels), or null when it is behind the camera. */
 	screenOf(id: string): [number, number] | null;
 	/** Rings an object on the ground (or none). */
 	select(id: string | null): void;
 	/** A see-through copy of an object about to be placed (null hides it). */
 	preview(def: ObjectDef | null, at: Vec3, rot: Rot, size: Size, ok: boolean): void;
+	/** A see-through build about to be ordered, red where it does not fit. The camera looks at it until it is null. */
+	plan(plan: Plan | null, ok: boolean): void;
 	/** The world's events from this frame: changed blocks are redrawn. */
 	changed(events: GameEvent[]): void;
 	start(): void;
@@ -70,7 +76,8 @@ export function createRenderer(
 	const objects = createObjects(world);
 	const ghost = createGhost();
 	const puffs = createPuffs();
-	scene.add(chunks.group, createSea(), ghost.mesh, objects.group);
+	const planned = createPlanPreview();
+	scene.add(chunks.group, createSea(), ghost.mesh, objects.group, planned.group);
 	const avatar = createAvatar(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
@@ -96,7 +103,9 @@ export function createRenderer(
 		animals.update(dt);
 		sparkles.update();
 		sky.update();
-		rig.update(dt, avatar.pos, avatar.yaw, steering);
+		const look = planned.look();
+		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away);
+		else rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
 		if (w !== width || h !== height) {
@@ -145,6 +154,10 @@ export function createRenderer(
 			const [o, d] = ray(clientX, clientY);
 			return pickObject(world, o, d);
 		},
+		pickRobot(clientX, clientY) {
+			const [o, d] = ray(clientX, clientY);
+			return pickRobot(world, o, d);
+		},
 		screenOf(id) {
 			const obj = world.objects.get(id);
 			if (!obj) return null;
@@ -160,6 +173,7 @@ export function createRenderer(
 		},
 		select: objects.select,
 		preview: objects.preview,
+		plan: planned.show,
 		changed(events) {
 			chunks.changed(events);
 			objects.apply(events);

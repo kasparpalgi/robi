@@ -152,13 +152,7 @@ describe('the other jobs', () => {
 		expect(robot(world, 'piilu').pos).toEqual([40.5, 1, 45.5]);
 		expect(flowers(world).map((f) => f.at)).toEqual([[25, 1, 30]]);
 		expect(said).toEqual(
-			expect.arrayContaining([
-				'kopp.greet1',
-				'piilu.hereItIs',
-				'tilk.planting',
-				'kopp.carrying',
-				'kopp.delivered'
-			])
+			expect.arrayContaining(['kopp.greet1', 'piilu.hereItIs', 'tilk.planting', 'kopp.done1'])
 		);
 	});
 

@@ -2,6 +2,7 @@ import type { et } from '#lib/i18n/et.ts';
 import type { ObjectInstance, Vec3 } from '#lib/shared/save.ts';
 import { objectBox } from '../collide.ts';
 import { SOWN, bedsAt } from '../farm.ts';
+import { layout } from '../island.ts';
 import { placesOf } from '../places.ts';
 import { locked } from '../treasure.ts';
 import { AIR, GRASS, SIZE, WATER, blockAt, isSolid, type World } from '../world.ts';
@@ -11,7 +12,7 @@ import { AIR, GRASS, SIZE, WATER, blockAt, isSolid, type World } from '../world.
 
 /** What a card does: a robot's job on a thing, or an object for the child to place. */
 export type IdeaTask =
-	| { robot: 'kopp'; job: 'build'; thing: string }
+	| { robot: 'kopp'; job: 'build'; thing: string; params?: Record<string, unknown> }
 	| { robot: 'tilk'; job: 'water' | 'plant'; thing: string }
 	| { robot: 'piilu'; job: 'explore'; thing: string }
 	| { place: string };
@@ -21,7 +22,7 @@ export interface Idea {
 	near: Vec3; // what it is about
 }
 
-const build = (thing: string): IdeaTask => ({ robot: 'kopp', job: 'build', thing });
+const build = (thing: string) => ({ robot: 'kopp', job: 'build', thing }) as const;
 const place = (def: string): IdeaTask => ({ place: def });
 const isBuilt = (b: number) => b > AIR && b < GRASS;
 
@@ -87,7 +88,14 @@ type Rule = [id: Idea['id'], task: IdeaTask, where: (w: World, s: Seen) => Vec3 
 const RULES: Rule[] = [
 	['fenceForChickens', build('fenceRing'), (w, s) => s.all('coop').find((o) => !fenced(w, o))?.at],
 	['waterCarrots', { robot: 'tilk', job: 'water', thing: 'carrot' }, (w) => bedsAt(w, SOWN)[0]?.at],
-	['bridgeOverLake', build('bridge'), (_, s) => (s.overWater < 3 ? s.spots.lake : null)],
+	[
+		'bridgeOverLake',
+		{ ...build('bridge'), params: { length: 17 } }, // from shore to shore
+		(w, s) => {
+			const { x, z } = layout(w.seed).lake;
+			return s.overWater < 3 ? [x, s.spots.lake[1], z] : null;
+		}
+	],
 	['houseForBed', build('house'), (w, s) => s.all('bed').find((o) => !covered(w, o))?.at],
 	[
 		'doorForHouse',

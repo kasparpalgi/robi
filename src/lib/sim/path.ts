@@ -28,6 +28,14 @@ export const cellOf = (pos: readonly number[]): Vec3 => [
 	Math.floor(pos[2])
 ];
 
+/** Where a body in the air comes down: a path has to start on the ground. */
+export function landing(world: World, [x, y, z]: Vec3): Vec3 {
+	const under = (h: number) =>
+		blocked(world, { min: [x + 0.2, h - 0.1, z + 0.2], max: [x + 0.8, h, z + 0.8] });
+	while (y > 1 && !under(y)) y--;
+	return [x, y, z];
+}
+
 /**
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.

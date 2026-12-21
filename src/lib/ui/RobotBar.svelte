@@ -1,0 +1,64 @@
+<script lang="ts">
+	import { view } from '#lib/game.svelte.ts';
+	import { et } from '#lib/i18n/et.ts';
+	import type { RobotId } from '#lib/shared/save.ts';
+	import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
+
+	// The robots' faces open the command builder. 💡 has three ideas. They make room for a panel, and for a build being placed.
+	let { open, think }: { open: (robot: RobotId) => void; think: () => void } = $props();
+</script>
+
+{#if !view.placing && !view.order && !view.catalog}
+	<div class="bar">
+		{#each ROBOT_IDS as r (r)}
+			<button
+				data-testid="face-{r}"
+				data-say="robots.{r}"
+				aria-label={et.robots[r]}
+				title={et.robots[r]}
+				onclick={() => open(r)}
+			>
+				{#if view.thumbs[`robot.${r}`]}
+					<img src={view.thumbs[`robot.${r}`]} alt="" width="68" height="68" />
+				{:else}
+					🤖
+				{/if}
+			</button>
+		{/each}
+		<button
+			data-testid="idea-button"
+			class={{ on: view.ideas }}
+			data-say="ui.idea"
+			aria-label={et.ui.idea}
+			title={et.ui.idea}
+			onclick={think}
+		>
+			💡
+		</button>
+	</div>
+{/if}
+
+<style>
+	.bar {
+		position: fixed;
+		top: 16px;
+		left: max(16px, env(safe-area-inset-left));
+		display: flex;
+		gap: 12px;
+	}
+	button {
+		width: 80px;
+		height: 80px;
+		padding: 0;
+		border-radius: 24px;
+		border: 3px solid rgb(255 255 255 / 0.85);
+		background: rgb(255 255 255 / 0.5);
+		font-size: 40px;
+		line-height: 1;
+		touch-action: manipulation;
+	}
+	button:active,
+	.on {
+		background: rgb(255 184 112 / 0.9);
+	}
+</style>

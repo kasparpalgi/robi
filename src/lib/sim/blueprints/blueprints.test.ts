@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
+import type { Rot } from '#lib/shared/save.ts';
 import { defOf } from '../catalog/index.ts';
 import { objectBox } from '../collide.ts';
 import { checkSite } from '../robots/validate.ts';
@@ -72,6 +73,29 @@ describe('blueprints', () => {
 	it.each(ids)('%s with its defaults fits on an empty meadow', (id) => {
 		const p = expand(id, {}, [8, 1, 8]) as Plan;
 		expect(checkSite(flatWorld(), p)).toBeNull();
+	});
+
+	it.each(ids)('%s keeps its pieces when it turns', (id) => {
+		const [start, quarter, , back] = ([0, 1, 2, 3] as Rot[]).map(
+			(rot) => expand(id, {}, [8, 1, 8], rot) as Plan
+		);
+		const size = ({ box: { min, max } }: Plan) => max.map((v, i) => v - min[i]);
+		const [w, h, d] = size(start);
+		for (const p of [quarter, back]) {
+			expect(size(p)).toEqual([d, h, w]);
+			expect(p.box.min).toEqual(start.box.min);
+			expect(p.blocks).toHaveLength(start.blocks.length);
+			expect(new Set(p.blocks.map(([c]) => c.join())).size).toBe(p.blocks.length);
+			expect(checkSite(flatWorld(), p)).toBeNull();
+		}
+	});
+
+	it('turns the way objects do: the front of a house looks west after one turn', () => {
+		const door = (rot: Rot) =>
+			(expand('house', {}, [0, 0, 0], rot) as Plan).objects.find((o) => o.defId === 'door')!;
+		expect(door(0)).toMatchObject({ at: [3, 0, 5], rot: 0 });
+		expect(door(1)).toMatchObject({ at: [0, 0, 3], rot: 1 });
+		expect(door(2)).toMatchObject({ at: [2, 0, 0], rot: 2 });
 	});
 
 	it('moves the build to where it goes', () => {

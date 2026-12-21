@@ -1,0 +1,50 @@
+import { render } from 'svelte/server';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { closePanels, view } from '#lib/game.svelte.ts';
+import CommandBuilder from './CommandBuilder.svelte';
+
+type Chosen = Partial<NonNullable<typeof view.order>>;
+/** The test ids on the page with this much chosen. */
+function shown(chosen: Chosen) {
+	view.order = { robot: null, job: null, thing: null, near: null, params: {}, ...chosen };
+	const { body } = render(CommandBuilder, { props: { start: () => {} } });
+	const ids = [...body.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]);
+	return { body, cards: ids.filter((id) => /^(robot|job|thing)-/.test(id)), ids };
+}
+
+describe('the command builder', () => {
+	beforeEach(closePanels);
+
+	it('starts with the three robots', () => {
+		expect(shown({}).cards).toEqual(['robot-kopp', 'robot-tilk', 'robot-piilu']);
+	});
+
+	it('shows only the jobs that robot can do', () => {
+		expect(shown({ robot: 'kopp' }).cards).toEqual(['job-build', 'job-transport', 'job-come']);
+		expect(shown({ robot: 'tilk' }).cards).toEqual([
+			'job-plant',
+			'job-water',
+			'job-harvest',
+			'job-come'
+		]);
+		expect(shown({ robot: 'piilu' }).cards).toEqual(['job-explore', 'job-transport', 'job-come']);
+	});
+
+	it('shows only the things that fit the job', () => {
+		expect(shown({ robot: 'kopp', job: 'build' }).cards).toContain('thing-treehouse');
+		expect(shown({ robot: 'kopp', job: 'build' }).cards).toHaveLength(10);
+		expect(shown({ robot: 'tilk', job: 'plant' }).cards).toEqual([
+			'thing-carrot',
+			'thing-flower',
+			'thing-tree'
+		]);
+	});
+
+	it('reads the finished command back above a ✔, also for a job that needs no thing', () => {
+		expect(shown({ robot: 'kopp', job: 'build' }).ids).not.toContain('builder-ok');
+		const full = shown({ robot: 'kopp', job: 'build', thing: 'treehouse' });
+		expect(full.body).toContain('Kopp ehitab puumaja.');
+		expect(full.ids).toContain('builder-ok');
+		expect(shown({ robot: 'tilk', job: 'come' }).body).toContain('Tilk tuleb siia.');
+	});
+});

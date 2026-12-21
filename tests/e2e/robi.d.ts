@@ -11,6 +11,14 @@ interface Robi {
 		tool: string;
 		locked: string[];
 		moving: boolean;
+		placing: {
+			thing: string;
+			params: object;
+			cell: number[];
+			rot: number;
+			ok: boolean;
+		} | null;
+		defId: string | null;
 		thumbs: Record<string, string>;
 		ring: { x: number; y: number } | null;
 	};
@@ -42,6 +50,7 @@ interface Robi {
 	};
 	renderer: {
 		pick(x: number, y: number): number[] | null;
+		pickRobot(x: number, y: number): string | null;
 		screenOf(id: string): [number, number] | null;
 		camera: { forward(): [number, number] };
 	};

@@ -7,6 +7,7 @@
 	import { openWorld, type Saver } from '#lib/save-client.ts';
 	import { createKeys } from '#lib/input/keys.ts';
 	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
+	import { createOrderTool } from '#lib/input/orderTool.ts';
 	import { createPointer } from '#lib/input/pointer.ts';
 	import { steerCommand } from '#lib/input/steer.ts';
 	import { isTouchDevice, touch } from '#lib/input/touch.ts';
@@ -27,7 +28,10 @@
 	import Speech from '#lib/ui/Speech.svelte';
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 	import Gear from '#lib/ui/Gear.svelte';
-	import DebugPanel from '#lib/ui/DebugPanel.svelte';
+	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
+	import IdeaCards from '#lib/ui/IdeaCards.svelte';
+	import PreviewControls from '#lib/ui/PreviewControls.svelte';
+	import RobotBar from '#lib/ui/RobotBar.svelte';
 	import TimeUp from '#lib/ui/TimeUp.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
@@ -39,7 +43,7 @@
 	let showFps = $state(false);
 	let undo = $state(() => {});
 	let stopRobots = $state(() => {});
-	let debug = $state.raw<{ world: World; forward: () => [number, number] } | null>(null); // `?debug`: a panel gives robots jobs
+	let orders = $state.raw<ReturnType<typeof createOrderTool> | null>(null);
 	let press = $state((_: RingButton) => {});
 	let timeUp = $state(false);
 
@@ -116,11 +120,12 @@
 				tapped.push(e.id);
 			}
 			tool.frame();
+			orders?.frame();
 			syncView(world);
 			return active;
 		});
 		tool = createObjectTool(world, renderer);
-		if (params.has('debug')) debug = { world, forward: () => renderer.camera.forward() };
+		const order = (orders = createOrderTool(world, renderer));
 		press = tool.press;
 		const stopPointer = createPointer(canvas, {
 			tap(x, y) {
@@ -128,7 +133,10 @@
 					const at = renderer.pick(x, y);
 					if (at) apply(world, { t: 'walkTo', at });
 				};
+				if (view.placing) return order.move(x, y);
 				if (view.moving) return tool.place(x, y);
+				const robot = view.tool === 'walk' && renderer.pickRobot(x, y);
+				if (robot) return (tool.select(null), order.open(robot));
 				const building = view.tool === 'build' || view.tool === 'erase';
 				if (!building && tool.tryTap(x, y)) return;
 				if (view.tool === 'object') return tool.place(x, y);
@@ -187,7 +195,12 @@
 {#if showFps}<Fps />{/if}
 {#if touchScreen}<Joystick />{/if}
 <Hud {undo} stop={stopRobots} />
-{#if debug}<DebugPanel {...debug} />{/if}
+{#if orders}
+	<RobotBar open={orders.open} think={orders.think} />
+	{#if view.order}<CommandBuilder start={orders.start} />{/if}
+	{#if view.ideas}<IdeaCards pick={orders.pick} />{/if}
+	{#if view.placing}<PreviewControls build={orders.build} turn={orders.turn} />{/if}
+{/if}
 <SaveIcon />
 <Speech />
 {#if view.menu}<BuildBar />{/if}

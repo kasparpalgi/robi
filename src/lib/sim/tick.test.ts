@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply } from './commands.ts';
-import { TICKS_PER_DAY, clockOf, step, timeOf } from './tick.ts';
+import { TICKS_PER_DAY, TICK_SECONDS, clockOf, step, timeOf } from './tick.ts';
 import { flatWorld } from './testing.ts';
 import { ROCK, drainEvents, index } from './world.ts';
 
@@ -109,4 +109,12 @@ describe('steering', () => {
 		expect(top).toBeLessThan(2.5);
 		expect(w.player.pos[1]).toBe(1); // landed, and did not jump again by itself
 	});
+});
+
+it('a tap to walk while the avatar is in the air works once it lands', () => {
+	const w = flatWorld();
+	w.player.pos = [32.5, 5.4, 32.5]; // falling from a trampoline
+	expect(apply(w, { t: 'walkTo', at: [36, 1, 32] }).ok).toBe(true);
+	for (let i = 0; i < 100; i++) step(w, TICK_SECONDS);
+	expect(w.player.pos).toEqual([36.5, 1, 32.5]);
 });

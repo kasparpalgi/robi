@@ -14,7 +14,7 @@ interface Entry {
 }
 
 /** Puts a body in a root at the object's place, turned and sized. Returns the root and the pivot the animations move. */
-function mount(obj: ObjectInstance, body: Group): Entry {
+export function mount(obj: ObjectInstance, body: Group): Entry {
 	const box = objectBox(obj);
 	const pivot = new Group().add(body);
 	const root = new Group().add(pivot);
