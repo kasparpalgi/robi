@@ -52,3 +52,13 @@ NOTE--&gt; 1. where possible use pone of machines claude code subscription signe
 _From Kanban card `d6879cbd-c056-4405-b856-c246f5d6b4c2`, moved to the agent list._
 
 _GitHub issue #15 — end the commit subject with `(#15)`._
+
+## Notes from 014 (the gateway)
+
+- `/api/ai/plan` exists: POST `{ text, robot }` → `{ plan, source }`, `{ offline, plan | null, line }` or
+  `{ blocked, line }` (`src/lib/server/ai/gateway.ts`). The `Plan` shape is in `src/lib/shared/plan.ts` and
+  `doc/plan/05-data-models.md`. Objects come as `{ def, count }`: `planToJobs` places them round the build.
+- The offline matcher is `src/lib/sim/robots/offlineMatch.ts`; the client can call it directly when the
+  server is unreachable.
+- Step 7 ("Olen siin") is done: the parent area's button sets `ai.hereUntil` for 3 hours.
+- `/api/ai/talk` can reuse `call()` and `suitable()` in the gateway: add a `talk()` next to `plan()`.

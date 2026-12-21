@@ -141,23 +141,35 @@ holds the last 100 entries and is not saved. What a robot does by itself (`sourc
 
 ## The AI plan (output of `/api/ai/plan`)
 
+Task 014 wrote the real one in `src/lib/shared/plan.ts`. It is also the JSON schema the model answers in, so it
+keeps to what structured outputs allow: every field is required (an empty list means none) and there are no
+maps, so `params` is a list of name–value pairs and a part's place is `x`, `z` or an `attach`.
+
 ```ts
 interface Plan {
   robot: RobotState["id"];
   intent: "build" | "plant" | "explore" | "transport" | "help" | "talk" | "approximate";
   say: string;                                       // ≤ 140 chars, Estonian
-  build?: { name: string; parts: PlanPart[] };       // ≤ 12 parts
-  objects?: { def: string; at?: Vec3; count?: number }[];
-  helpers?: { robot: RobotState["id"]; cap: Capability; what?: string; around?: "build" }[];
+  build: { name: string; parts: PlanPart[] };        // ≤ 12 parts; "" and [] when nothing is built
+  objects: { def: string; count: number }[];         // ≤ 10; placed round the build by the game
+  helpers: { robot: RobotState["id"]; cap: "plant" | "transport"; what: "flower" | "tree" | "blocks" }[];
 }
-type PlanPart = { template: string; params: Record<string, string | number> }
-  & ({ at: Vec3 } | { attach: { to: number; side: "north" | "east" | "south" | "west" | "top" } });
+interface PlanPart {
+  template: string;                                  // a blueprint id
+  params: { name: string; value: string }[];         // digits become numbers: paramsOf(part)
+  x: number; z: number;                              // blocks from the first part, when not attached
+  attach: "none" | "north" | "east" | "south" | "west" | "top"; to: number;   // to an earlier part's index
+}
 ```
 
 `template` and `def` are **enums of the catalogue ids**, generated into the JSON schema, so the model
-can't make one up. The server checks the schema. The simulation then checks the rules: the robot has the
-capability, the parameters are within each blueprint's `params`, the result fits a free spot, and the
-budgets hold (≤ 2,000 blocks, ≤ 30 objects).
+can't make one up. The server checks the schema, and each part's params against its blueprint. The simulation
+then checks the rules: the robot has the capability, the result fits a free spot, and the budgets hold
+(≤ 2,000 blocks, ≤ 30 objects).
+
+`/api/ai/plan` (POST `{ text, robot }`) answers one of: `{ plan, source: "ai" | "offline", line? }`,
+`{ offline: true, plan | null, line }` (AI off, over the budget, or the model failed twice: the offline
+matcher's plan, if any) or `{ blocked: true, line }`. `line` is the voice id of a fixed, recorded line.
 
 ## AI state (`ai.json`)
 
@@ -181,7 +193,10 @@ interface Settings {
   session: { minutes: number; perDayMinutes: number; extraToday: number };   // 15, 60, 0
   ai: { mode: "off" | "with-parent" | "solo";
         planner: ModelRef; talker: ModelRef; checker: ModelRef;
-        dailyCalls: number; monthlyBudgetUsd: number; spentThisMonthUsd: number };
+        check: boolean;                              // the second opinion on every answer
+        dailyCalls: number; monthlyBudgetUsd: number; spentThisMonthUsd: number;
+        month: string; calls: { date: string; count: number };   // what the spend and the count belong to
+        hereUntil: number };                         // "with a parent nearby": the parent's "Olen siin" lasts till then
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
   calmMode: boolean; quality: "low" | "high";
 }
@@ -197,7 +212,7 @@ API keys are **not** in `settings.json`. They are server environment variables (
 interface AiLogEntry {
   t: string; kind: "plan" | "talk" | "check" | "stt";
   robot?: string; input: string;                     // what the child said, after the input check
-  output?: unknown; blocked?: "input" | "output" | "budget" | "invalid";
+  output?: unknown; blocked?: "input" | "output" | "budget" | "off" | "invalid";
   model: string; usage: { input: number; cachedInput: number; output: number }; costUsd: number; ms: number;
 }
 ```

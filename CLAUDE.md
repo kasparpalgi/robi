@@ -15,7 +15,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   `npm run check` (svelte-check on TS 7) · `npm test` (Vitest: `src/**/*.test.ts`, `tests/*.test.ts`) ·
   `npm run test:coverage` (fails under 90 % lines in `src/lib/sim/`) ·
   `npm run test:e2e` (Playwright in `tests/e2e/`, on the installed Chrome or Chromium with SwiftShader WebGL, against a production build on port 4173;
-  `E2E_GPU=1` uses the graphics card and takes 2 minutes).
+  `E2E_GPU=1` uses the graphics card and takes 2 minutes) · `npm run eval:ai` (the live AI eval: about 60 wishes
+  through the real gateway with the key in `.env`, ~$0.12).
 - **Voices**: every Estonian string lives in `src/lib/i18n/` and has a recording in `static/voice/`. After adding or
   changing one, run `npm run voices` (needs ffmpeg and the internet; records only what changed), or `npm test` fails.
   A button says its name when it has `data-say="<voice id>"`. A robot speaks with `voice.say('kopp.done1')`.

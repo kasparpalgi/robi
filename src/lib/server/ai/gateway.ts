@@ -1,0 +1,188 @@
+import type { z } from 'zod';
+import type { RobotId } from '#lib/shared/save.ts';
+import type { ModelRef, Settings } from '#lib/shared/settings.ts';
+import { Plan } from '#lib/shared/plan.ts';
+import { offlineMatch } from '#lib/sim/robots/offlineMatch.ts';
+import type { AiLog, AiLogEntry } from '../store/log.ts';
+import { charge, refusal } from './budget.ts';
+import { CHECKER_SYSTEM, Verdict, checkMessage } from './check.ts';
+import { costOf } from './prices.ts';
+import { PLANNER_SYSTEM } from './prompts/system.ts';
+import { anthropicProvider } from './providers/anthropic.ts';
+import { openAiCompatibleProvider } from './providers/openai-compatible.ts';
+import { ProviderError, type LlmProvider, type Usage } from './providers/types.ts';
+import { checkInput, safeOutput } from './safety.ts';
+
+// The AI gateway (doc/plan/04-ai-agents.md, 06-safety.md): input check → offline matcher → budget →
+// provider → schema → output check → log → reply. The same for every provider. Anything that goes
+// wrong ends in the offline matcher or a fixed line, never in an error the child sees.
+
+export interface Env {
+	ANTHROPIC_API_KEY?: string;
+	OPENAI_BASE_URL?: string; // an OpenAI-compatible server: OpenAI, Ollama, UT HPC…
+	OPENAI_API_KEY?: string;
+}
+
+export interface GatewayDeps {
+	settings: { load(): Promise<Settings>; update(change: (s: Settings) => void): Promise<Settings> };
+	log: Pick<AiLog, 'append'>;
+	env: Env;
+	provider?: (ref: ModelRef) => LlmProvider | null; // tests pass a recorded one
+	now?: () => Date;
+	offlineFirst?: boolean; // false only in the eval, to see the model's own plan for every wish
+}
+
+/** What `/api/ai/plan` answers. `line` is the voice id of a fixed line the robot says. */
+export type PlanReply =
+	| { plan: Plan; source: 'ai' | 'offline'; line?: string }
+	| { offline: true; plan: Plan | null; line: string }
+	| { blocked: true; line: string };
+
+type Result<T> =
+	{ ok: true; data: T } | { ok: false; why: 'off' | 'budget' | 'invalid' | 'output' };
+
+const NONE: Usage = { input: 0, cachedInput: 0, output: 0 };
+
+export function defaultProvider(ref: ModelRef, env: Env): LlmProvider | null {
+	if (ref.provider === 'anthropic')
+		return env.ANTHROPIC_API_KEY ? anthropicProvider(env.ANTHROPIC_API_KEY) : null;
+	return env.OPENAI_BASE_URL
+		? openAiCompatibleProvider(env.OPENAI_BASE_URL, env.OPENAI_API_KEY)
+		: null;
+}
+
+export function createGateway({
+	settings,
+	log,
+	env,
+	provider,
+	now = () => new Date(),
+	offlineFirst = true
+}: GatewayDeps) {
+	const providerFor = provider ?? ((ref: ModelRef) => defaultProvider(ref, env));
+
+	/** One model call, within the budget, logged with its cost whatever happens. */
+	async function call<T>(o: {
+		kind: AiLogEntry['kind'];
+		model: (s: Settings) => ModelRef;
+		system: string;
+		user: string;
+		schema: z.ZodType<T>;
+		maxTokens: number;
+		robot: RobotId;
+		input: string;
+		verify?: (data: T) => Promise<boolean>;
+	}): Promise<Result<T>> {
+		const s = await settings.load();
+		const ref = o.model(s);
+		const entry = { kind: o.kind, robot: o.robot, input: o.input, model: ref.model };
+		const p = refusal(s, now()) ?? (providerFor(ref) ? null : 'off'); // no key: as if off
+		if (p) {
+			await log.append({ ...entry, blocked: p, usage: NONE, costUsd: 0, ms: 0 });
+			return { ok: false, why: p };
+		}
+		const start = performance.now();
+		let reply: { data: unknown; usage: Usage } | { error: string; usage: Usage };
+		try {
+			reply = await providerFor(ref)!.generate({
+				model: ref.model,
+				system: o.system,
+				messages: [{ role: 'user', content: o.user }],
+				schema: o.schema,
+				maxTokens: o.maxTokens
+			});
+		} catch (e) {
+			reply = {
+				error: (e as Error).message,
+				usage: (e instanceof ProviderError && e.usage) || NONE
+			};
+		}
+		const costUsd = costOf(ref, reply.usage);
+		await settings.update((x) => charge(x, costUsd, now()));
+		const done = {
+			...entry,
+			usage: reply.usage,
+			costUsd,
+			ms: Math.round(performance.now() - start)
+		};
+		const parsed = 'data' in reply ? o.schema.safeParse(reply.data) : null;
+		if (!parsed?.success) {
+			await log.append({
+				...done,
+				blocked: 'invalid',
+				output: 'data' in reply ? reply.data : reply.error
+			});
+			return { ok: false, why: 'invalid' };
+		}
+		const safe = !o.verify || (await o.verify(parsed.data));
+		await log.append({
+			...done,
+			output: parsed.data,
+			...(safe ? {} : { blocked: 'output' as const })
+		});
+		return safe ? { ok: true, data: parsed.data } : { ok: false, why: 'output' };
+	}
+
+	/** Layer 4: the blocklist, then (if the parent has it on) a small model's second opinion. */
+	async function suitable(line: string, robot: RobotId): Promise<boolean> {
+		if (!safeOutput(line)) return false;
+		if (!(await settings.load()).ai.check) return true;
+		const r = await call({
+			kind: 'check',
+			model: (s) => s.ai.checker,
+			system: CHECKER_SYSTEM,
+			user: checkMessage(line),
+			schema: Verdict,
+			maxTokens: 300,
+			robot,
+			input: line
+		});
+		return r.ok && r.data.suitable;
+	}
+
+	/** A plan for the child's wish to a robot. `world` is the short summary of the island (prompts/world.ts). */
+	async function plan(text: string, robot: RobotId = 'kopp', world = ''): Promise<PlanReply> {
+		const input = checkInput(text);
+		const base = {
+			kind: 'plan' as const,
+			robot,
+			input: input.text,
+			usage: NONE,
+			costUsd: 0,
+			ms: 0
+		};
+		if (input.blocked) {
+			await log.append({ ...base, model: '-', blocked: 'input' });
+			return { blocked: true, line: `${robot}.notThat` };
+		}
+		const match = offlineMatch(input.text);
+		if (match?.exact && offlineFirst) {
+			await log.append({ ...base, model: 'offline', output: match.plan });
+			return { plan: match.plan, source: 'offline', line: match.line };
+		}
+		const offline = (): PlanReply => ({
+			offline: true,
+			plan: match?.plan ?? null,
+			line: match?.line ?? `${robot}.aiOff`
+		});
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const r = await call({
+				kind: 'plan',
+				model: (s) => s.ai.planner,
+				system: PLANNER_SYSTEM,
+				user: `${world}\n\nThe child says to ${robot}: ${input.text}`,
+				schema: Plan,
+				maxTokens: 4000,
+				robot,
+				input: input.text,
+				verify: async (p) => safeOutput(p.build.name) && (await suitable(p.say, p.robot))
+			});
+			if (r.ok) return { plan: r.data, source: 'ai' };
+			if (r.why === 'output') return { blocked: true, line: `${robot}.notThat` };
+			if (r.why !== 'invalid') break; // off or over the budget
+		}
+		return offline();
+	}
+
+	return { plan };
+}

@@ -1,6 +1,6 @@
 {
 	"name": "robotisaar",
-	"version": "0.12.0",
+	"version": "0.13.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -17,6 +17,7 @@
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "playwright test",
 		"voices": "node scripts/gen-voices.ts",
+		"eval:ai": "node --env-file-if-exists=.env scripts/eval-ai.ts",
 		"format": "prettier --write ."
 	},
 	"devDependencies": {
@@ -37,6 +38,7 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.23.0",
 		"three": "^0.187.0",
 		"zod": "^4.6.7"
 	}

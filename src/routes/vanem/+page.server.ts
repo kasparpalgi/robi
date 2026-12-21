@@ -1,5 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
+import { canReach } from '#lib/server/ai/index.ts';
+import { aiLog } from '#lib/server/store/log.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
@@ -21,12 +23,20 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 	const asked = url.searchParams.get('world') ?? s.activeWorld;
 	const id = validId(asked) ? asked : s.activeWorld;
 	const { pinHash: _hidden, ...settings } = s;
+	const logDays = await aiLog.days();
+	const logDay = url.searchParams.get('log') ?? logDays[0] ?? '';
 	return {
 		state: 'open' as const,
 		settings,
 		id,
 		worlds: await worlds.ids(),
-		snapshots: await worlds.list(id)
+		snapshots: await worlds.list(id),
+		ai: {
+			reachable: canReach(s.ai.planner),
+			logDays,
+			logDay,
+			log: (await aiLog.read(logDay)).reverse()
+		}
 	};
 };
 
@@ -88,6 +98,34 @@ export const actions: Actions = {
 			s.quality = quality;
 		});
 	}),
+
+	/** The AI mode, the models, the caps (doc/plan/06-safety.md › The parent area). */
+	ai: parent(async ({ form }) => {
+		const mode = String(form.get('mode'));
+		const [calls, budget] = [num(form, 'dailyCalls'), num(form, 'budget')];
+		const model = (k: string) => String(form.get(k) ?? '').trim();
+		if (!['off', 'with-parent', 'solo'].includes(mode))
+			return fail(400, { error: 'Vali AI režiim.' });
+		if (!Number.isInteger(calls) || calls < 0 || calls > 1000)
+			return fail(400, { error: 'Päevas on 0–1000 küsimust.' });
+		if (!(budget >= 0 && budget <= 100)) return fail(400, { error: 'Kuu eelarve on 0–100 $.' });
+		if (![model('planner'), model('checker')].every((m) => /^[\w.:/-]{1,80}$/.test(m)))
+			return fail(400, { error: 'Vigane mudeli nimi.' });
+		await settingsStore.update((s) => {
+			s.ai.mode = mode as typeof s.ai.mode;
+			s.ai.dailyCalls = calls;
+			s.ai.monthlyBudgetUsd = budget;
+			s.ai.check = form.has('check');
+			s.ai.planner.model = model('planner');
+			s.ai.checker.model = model('checker');
+		});
+	}),
+
+	/** "Olen siin": AI for the next 3 hours in the "with a parent nearby" mode. */
+	here: parent(
+		async () =>
+			void (await settingsStore.update((s) => void (s.ai.hereUntil = Date.now() + 3 * 3600_000)))
+	),
 
 	extra: parent(
 		async () => void (await settingsStore.update((s) => void (s.session.extraToday += 5)))
