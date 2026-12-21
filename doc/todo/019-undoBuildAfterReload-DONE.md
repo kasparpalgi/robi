@@ -46,3 +46,10 @@ NOTE: Also brand the game "ROBI MÄNGUD" everywhere in the app.
 _From Kanban card `aa1628eb-8677-4880-aeae-b833899b9f1c`, moved to the agent list._
 
 _GitHub issue #19 — end the commit subject with `(#19)`._
+
+## Results
+
+**Summary** — The save now holds a `builds` list: the undo entries (group + exact before-values) of robot builds whose jobs are still in a robot queue. `load` puts them back on the undo stack, so one ↶ after a reload removes the whole build, flowers included. Entries of finished or undone builds are not saved. Older saves load with `builds: []`. The game is branded "ROBI MÄNGUD" (page title; CLAUDE.md intro) — no other visible occurrence of the old name existed.
+**Files changed** — modified `src/lib/shared/save.ts`, `src/lib/sim/serialize.ts`, `src/lib/sim/serialize.test.ts`, `src/lib/sim/robots/brain.test.ts`, `src/routes/+page.svelte`, `CLAUDE.md`.
+**Verification** — `npm run check` 0 errors; `npm test` 699/699 pass (on Node 26; the default Node 24 lacks `Uint8Array.toBase64`, which fails the existing suite regardless of this change). New test: build half a house, save, load, finish, one ↶ → no blocks, no objects.
+**Deviations** — "a day old" expiry skipped: only builds with a live job are saved, which bounds the list without a clock.

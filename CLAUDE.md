@@ -2,7 +2,7 @@
 
 ### About Project
 
-Robotisaar (working title): a 3D block-island sandbox in Estonian for a six-year-old, where
+ROBI MÄNGUD (was Robotisaar, working title): a 3D block-island sandbox in Estonian for a six-year-old, where
 robots build, farm and explore on the child's orders, and AI only plans and talks. The plan is in
 `doc/plan/` (start with `README.md`). Player-facing text is Estonian and kid-friendly (`doc/plan/02-child-experience.md`).
 

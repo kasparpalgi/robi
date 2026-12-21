@@ -73,6 +73,23 @@ describe('a build', () => {
 		expect(world.objects.size).toBe(0);
 	});
 
+	it('is still one ↶ after a reload halfway through', () => {
+		const world = flatWorld();
+		order(world);
+		run(world, (w) => built(w) >= 30);
+		const json = JSON.parse(JSON.stringify(toSave(world, '')));
+		expect(json.builds).toHaveLength(1);
+		const again = load(json);
+		run(again, (w) => !busy(w));
+		expect(built(again)).toBeGreaterThan(30);
+		expect(flowers(again).length).toBeGreaterThan(0);
+		expect(again.undo).toHaveLength(1);
+		expect(apply(again, { t: 'undo' }).ok).toBe(true);
+		expect(built(again)).toBe(0);
+		expect(again.objects.size).toBe(0);
+		expect(toSave(again, '').builds).toEqual([]);
+	});
+
 	it('puts its blocks in from the bottom row up', () => {
 		const world = flatWorld();
 		order(world, 'tower');

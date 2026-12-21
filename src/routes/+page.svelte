@@ -240,7 +240,7 @@
 </script>
 
 <svelte:head>
-	<title>Robotisaar</title>
+	<title>ROBI MÄNGUD</title>
 </svelte:head>
 
 <canvas bind:this={canvas}></canvas>

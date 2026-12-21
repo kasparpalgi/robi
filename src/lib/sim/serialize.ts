@@ -7,7 +7,8 @@ import { clockOf, timeOf } from './tick.ts';
 import { SIZE, emptyWorld, isBlock, type World } from './world.ts';
 
 // World ⇄ WorldSave. The block grid is stored as run-length pairs [count 1..255, block] in base64:
-// a fresh island's 131,072 cells take about 6 KB. The undo history is not saved.
+// a fresh island's 131,072 cells take about 6 KB. The undo history is not saved,
+// except the entries of robot builds still going on (their jobs are in a queue).
 
 export function encodeBlocks(blocks: Uint8Array): string {
 	const runs: number[] = [];
@@ -36,6 +37,7 @@ export function decodeBlocks(text: string, length: number): Uint8Array {
 
 export function toSave(world: World, savedAt: string): WorldSave {
 	const { pos, avatar } = world.player;
+	const live = new Set(world.robots.flatMap((r) => r.queue.map((j) => j.buildId ?? j.id)));
 	return {
 		version: SAVE_VERSION,
 		id: world.id,
@@ -52,6 +54,9 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			pos: [...r.pos],
 			queue: r.queue.map((j) => ({ ...j }))
 		})),
+		builds: world.undo.flatMap((e) =>
+			e.group && live.has(e.group) ? [{ group: e.group, changes: structuredClone(e.changes) }] : []
+		),
 		treasures: world.treasures.map((t) => ({ ...t })),
 		intro: world.intro && {
 			step: world.intro.step,
@@ -76,6 +81,8 @@ export function load(json: unknown): World {
 	const jobs = save.robots.flatMap((r) => r.queue.flatMap((j) => [j.id, j.buildId ?? '']));
 	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
 	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
+	const live = new Set(world.robots.flatMap((r) => r.queue.map((j) => j.buildId ?? j.id)));
+	world.undo = save.builds.filter((b) => live.has(b.group)); // ↶ still takes the whole build
 	world.treasures = save.treasures;
 	if (save.intro && isStep(save.intro.step))
 		world.intro = { ...save.intro, wait: 0, entered: false };

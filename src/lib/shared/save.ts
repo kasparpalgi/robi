@@ -67,6 +67,15 @@ export type RobotSave = z.infer<typeof RobotSave>;
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
 
+/** What an undo entry holds: the exact values from before a change (sim/world.ts). */
+export const Change = z.union([
+	z.object({ at: Vec3, block: int }),
+	z.object({ id: z.string(), obj: ObjectInstance.nullable() })
+]);
+/** The undo entry of a robot build still going on, so ↶ after a reload takes the whole build away. */
+export const BuildUndo = z.object({ group: z.string(), changes: z.array(Change) });
+export type BuildUndo = z.infer<typeof BuildUndo>;
+
 export const WorldSaveV1 = z.object({
 	version: z.literal(1),
 	id: z.string(),
@@ -83,6 +92,7 @@ export const WorldSaveV1 = z.object({
 	}),
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
 	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
+	builds: z.array(BuildUndo).default([]), // task 019; an older save has none
 	// Task 013: the step of the first five minutes the child is at (sim/onboarding.ts). Null: done.
 	intro: z
 		.object({ step: z.string(), base: int.min(0), target: z.string().optional() })
