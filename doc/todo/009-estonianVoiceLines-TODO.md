@@ -1,5 +1,4 @@
 > Run with: Opus 5.5 / medium
-> Machine: mac
 
 # Estonian voice: the line bank, pre-recorded robot voices, read-aloud labels
 
