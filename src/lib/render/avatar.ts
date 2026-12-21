@@ -17,7 +17,7 @@ import type { World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
 
 // The child's avatar: a round, friendly low-poly character built from primitives. 6 looks (what is
-// on its head) × 8 colours. The choice screen comes in task 013; until then the world's default.
+// on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
 
 const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
 	const mesh = new Mesh(g, m);
@@ -62,9 +62,8 @@ export interface Avatar {
 	update(dt: number): void;
 }
 
-/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
-export function createAvatar(world: World): Avatar & { ring: Mesh } {
-	const { look, color } = world.player.avatar;
+/** The avatar's figure: a body that bobs, and two feet. */
+export function avatarBody(look: number, color: number) {
 	const skin = new MeshStandardMaterial({ color: palette.avatar[color % 8], roughness: 0.7 });
 	const dark = new MeshStandardMaterial({ color: 0x3b3b4f, roughness: 0.6 });
 	const light = new MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.8 });
@@ -81,6 +80,13 @@ export function createAvatar(world: World): Avatar & { ring: Mesh } {
 	const feet = [-0.13, 0.13].map((x) => part(new SphereGeometry(0.12, 8, 6), skin, x, 0.12, 0.02));
 	const group = new Group();
 	group.add(body, ...feet);
+	return { group, body, feet };
+}
+
+/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
+export function createAvatar(world: World): Avatar & { ring: Mesh } {
+	const { look, color } = world.player.avatar;
+	const { group, body, feet } = avatarBody(look, color);
 
 	const ring = new Mesh(
 		new RingGeometry(0.28, 0.4, 24),

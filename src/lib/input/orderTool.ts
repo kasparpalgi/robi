@@ -54,6 +54,13 @@ export function createOrderTool(world: World, renderer: Renderer) {
 			if (typeof task === 'string') return voice.say(task);
 			voice.say(give(order.robot, task) ? answerOf(order) : `${order.robot}.failed`);
 		},
+		/** A picture card of the intro: Kopp builds it in front of the child at once. */
+		buildNow(blueprint: string) {
+			const at = findSite(world, blueprint, ahead());
+			if (at && give('kopp', { cap: 'build', args: { blueprint, params: {}, at } })) return;
+			sfx.nope();
+			voice.say('kopp.noRoom');
+		},
 		/** A tap on the ground moves the see-through build there. */
 		move(x: number, y: number) {
 			const hit = renderer.aim(x, y);

@@ -4,6 +4,7 @@ import type { Robot, World } from '../world.ts';
 import { siteOf } from './site.ts';
 import { say, tell } from './speak.ts';
 import { validate, type Task } from './validate.ts';
+import { padOf } from './walk.ts';
 
 // The job queues: a new task, ✋ for everyone, and ↶ of a build. A build is split by skill, so the
 // robots work together where the child can see it: Piilu brings a pile of blocks, Kopp builds,
@@ -94,4 +95,14 @@ export function drop(robot: Robot) {
 	robot.pause = 0;
 	robot.wait = 0;
 	robot.activity = 'idle';
+}
+
+/** The session is over: every robot leaves what it is doing and goes to its place at the station. */
+export function sendHome(world: World) {
+	world.living = false; // and stays there
+	for (const r of world.robots) {
+		r.queue = [];
+		drop(r);
+		assign(world, r.id, { cap: 'move', args: { to: padOf(world, r.id) } }, 'schedule');
+	}
 }

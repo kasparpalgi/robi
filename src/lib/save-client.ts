@@ -29,7 +29,7 @@ export interface Saver {
 	stop(): void;
 }
 
-/** The saved world, or a new one from a random seed. `busy` is told when a save starts and ends. */
+/** The saved world, or a new one from a random seed (`fresh`). `busy` is told when a save starts and ends. */
 export async function openWorld(id: string, busy: (b: boolean) => void = () => {}) {
 	const url = `/api/world?id=${encodeURIComponent(id)}`;
 	const first = await probe(url);
@@ -110,5 +110,5 @@ export async function openWorld(id: string, busy: (b: boolean) => void = () => {
 			removeEventListener('pagehide', beacon);
 		}
 	};
-	return { world, saver };
+	return { world, saver, fresh: state === 'none' };
 }

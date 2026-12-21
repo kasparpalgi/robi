@@ -7,6 +7,7 @@ interface Robi {
 	deselect(): void;
 	tapObject(id: string): void; // what a tap on an object does, without picking it on the screen
 	view: {
+		intro: { step: string; unlocked: string[] } | null;
 		selected: string | null;
 		tool: string;
 		locked: string[];
@@ -28,6 +29,7 @@ interface Robi {
 		treasures: { id: string; at: number[]; found: boolean }[];
 		animals: { kind: string; pos: number[] }[];
 		time: number;
+		intro: { step: string; wait: number; target?: string } | null;
 		objects: Map<
 			string,
 			{
@@ -40,7 +42,12 @@ interface Robi {
 				state?: Record<string, number | boolean>;
 			}
 		>;
-		player: { pos: number[]; target: number[] | null; ride: { kind: string } | null };
+		player: {
+			pos: number[];
+			target: number[] | null;
+			ride: { kind: string } | null;
+			avatar: { look: number; color: number };
+		};
 		robots: {
 			id: string;
 			pos: number[];

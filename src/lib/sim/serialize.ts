@@ -1,5 +1,6 @@
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
+import { isStep } from './onboarding.ts';
 import { parseTask } from './robots/validate.ts';
 import { robotOf, spawnRobots } from './robots/walk.ts';
 import { clockOf, timeOf } from './tick.ts';
@@ -51,7 +52,12 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			pos: [...r.pos],
 			queue: r.queue.map((j) => ({ ...j }))
 		})),
-		treasures: world.treasures.map((t) => ({ ...t }))
+		treasures: world.treasures.map((t) => ({ ...t })),
+		intro: world.intro && {
+			step: world.intro.step,
+			base: world.intro.base,
+			...(world.intro.target && { target: world.intro.target })
+		}
 	};
 }
 
@@ -71,6 +77,8 @@ export function load(json: unknown): World {
 	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
 	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
 	world.treasures = save.treasures;
+	if (save.intro && isStep(save.intro.step))
+		world.intro = { ...save.intro, wait: 0, entered: false };
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
 	world.player.pos = save.player.pos;

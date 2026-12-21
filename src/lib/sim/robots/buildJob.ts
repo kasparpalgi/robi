@@ -56,6 +56,7 @@ export function runBuild(world: World, robot: Robot, job: Job): boolean {
 	if (job.step === Math.floor(total / 2)) tell(world, robot, job, 'halfway');
 	if (job.step < total) return false;
 	tell(world, robot, job, 'done1');
+	world.events.push({ t: 'built', min: plan.box.min, max: plan.box.max });
 	const { blueprint } = job.args as Args<'build'>;
 	const { min } = plan.box;
 	const own = job.source === 'schedule';

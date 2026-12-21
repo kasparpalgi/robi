@@ -15,8 +15,7 @@ export const et = {
 		yes: 'Jah',
 		no: 'Ei',
 		close: 'Kinni',
-		other: 'Midagi muud',
-		timeUp: 'Aeg on läbi'
+		other: 'Midagi muud'
 	},
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
 	// In the order of palette.blocks.

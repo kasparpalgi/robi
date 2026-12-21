@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { view } from '#lib/game.svelte.ts';
+	import { shown, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { RobotId } from '#lib/shared/save.ts';
 	import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
@@ -8,7 +8,7 @@
 	let { open, think }: { open: (robot: RobotId) => void; think: () => void } = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.catalog}
+{#if !view.placing && !view.order && !view.catalog && shown('robots')}
 	<div class="bar">
 		{#each ROBOT_IDS as r (r)}
 			<button

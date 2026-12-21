@@ -1,5 +1,6 @@
 // How long the child may play. The server says how many seconds are left; this counts the seconds
-// the page is visible, tells the server every 15 seconds, and calls `onEnd` when time is up.
+// the page is visible, tells the server every 15 seconds, calls `dusk` 2 minutes before the end and
+// `end` when time is up.
 // `speed` is for the end-to-end tests only (`?clock=60`: a minute passes in a second).
 
 export interface PlayInfo {
@@ -19,8 +20,15 @@ export async function getPlay(): Promise<PlayInfo | null> {
 	}
 }
 
-export function startClock(left: number, onEnd: () => void, speed = 1) {
+const DUSK = 120; // seconds before the end
+
+export function startClock(
+	left: number,
+	{ dusk, end }: { dusk: () => void; end: () => void },
+	speed = 1
+) {
 	let sent = 0; // seconds not yet told to the server
+	let dark = false;
 	let timer: ReturnType<typeof setInterval>;
 	const report = async () => {
 		const seconds = Math.floor(sent);
@@ -41,10 +49,14 @@ export function startClock(left: number, onEnd: () => void, speed = 1) {
 		if (document.visibilityState !== 'visible') return;
 		sent += speed / 4;
 		left -= speed / 4;
+		if (left <= DUSK && !dark) {
+			dark = true;
+			dusk();
+		}
 		if (left <= 0) {
 			stop();
 			void report();
-			onEnd();
+			end();
 		} else if (sent >= 15) void report();
 	};
 	function stop() {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { closePanels, view } from '#lib/game.svelte.ts';
+	import { closePanels, shown, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 
 	let { undo, stop }: { undo: () => void; stop: () => void } = $props();
@@ -27,30 +27,34 @@
 </script>
 
 <div class="hud">
-	<button
-		data-testid="catalog-button"
-		class={{ on: view.catalog || view.tool === 'object' }}
-		aria-label={et.ui.catalog}
-		data-say="ui.catalog"
-		title={et.ui.catalog}
-		onclick={toggleCatalog}
-	>
-		{#if view.tool === 'object' && view.defId && view.thumbs[view.defId]}
-			<img src={view.thumbs[view.defId]} alt="" width="64" height="64" />
-		{:else}
-			🎠
-		{/if}
-	</button>
-	<button
-		data-testid="build-button"
-		class={{ on: view.menu }}
-		aria-label={et.ui.build}
-		data-say="ui.build"
-		title={et.ui.build}
-		onclick={toggleBuild}
-	>
-		🧱
-	</button>
+	{#if shown('catalog')}
+		<button
+			data-testid="catalog-button"
+			class={{ on: view.catalog || view.tool === 'object' }}
+			aria-label={et.ui.catalog}
+			data-say="ui.catalog"
+			title={et.ui.catalog}
+			onclick={toggleCatalog}
+		>
+			{#if view.tool === 'object' && view.defId && view.thumbs[view.defId]}
+				<img src={view.thumbs[view.defId]} alt="" width="64" height="64" />
+			{:else}
+				🎠
+			{/if}
+		</button>
+	{/if}
+	{#if shown('build')}
+		<button
+			data-testid="build-button"
+			class={{ on: view.menu }}
+			aria-label={et.ui.build}
+			data-say="ui.build"
+			title={et.ui.build}
+			onclick={toggleBuild}
+		>
+			🧱
+		</button>
+	{/if}
 	{#if view.tool === 'object'}
 		<button
 			data-testid="stop-placing"
@@ -62,27 +66,31 @@
 			✔️
 		</button>
 	{/if}
-	<button
-		data-testid="undo-button"
-		aria-label={et.ui.undo}
-		data-say="ui.undo"
-		title={et.ui.undo}
-		onpointerdown={press}
-		onpointerup={release}
-		onpointerleave={release}
-		onpointercancel={release}
-	>
-		↶
-	</button>
-	<button
-		data-testid="stop-button"
-		aria-label={et.ui.stop}
-		data-say="ui.stop"
-		title={et.ui.stop}
-		onclick={stop}
-	>
-		✋
-	</button>
+	{#if shown('undo')}
+		<button
+			data-testid="undo-button"
+			aria-label={et.ui.undo}
+			data-say="ui.undo"
+			title={et.ui.undo}
+			onpointerdown={press}
+			onpointerup={release}
+			onpointerleave={release}
+			onpointercancel={release}
+		>
+			↶
+		</button>
+	{/if}
+	{#if shown('stop')}
+		<button
+			data-testid="stop-button"
+			aria-label={et.ui.stop}
+			data-say="ui.stop"
+			title={et.ui.stop}
+			onclick={stop}
+		>
+			✋
+		</button>
+	{/if}
 </div>
 
 <style>

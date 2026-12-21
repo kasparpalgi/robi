@@ -1,6 +1,7 @@
 import type { Robot } from '#lib/i18n/bank.ts';
 import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
+import { introScreen, type Control } from '#lib/sim/onboarding.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { clockOf } from '#lib/sim/tick.ts';
@@ -39,8 +40,14 @@ export const view = $state({
 	speech: null as { who: Robot; text: string; icons: string } | null, // what a robot is saying
 	locked: [] as string[], // objects still in a treasure chest
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
-	clock: { day: 1, minute: 8 * 60 } // whole game minutes
+	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
+	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
+	ending: false // the session is over: the robots go home, and the buttons are gone
 });
+
+/** Is a control on screen? The intro shows them one at a time (sim/onboarding.ts). */
+export const shown = (control: Control) =>
+	!view.ending && (!view.intro || view.intro.unlocked.includes(control));
 
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
@@ -57,4 +64,6 @@ export function syncView(world: World) {
 	const locked = world.treasures.flatMap((t) => (t.found ? [] : [t.id]));
 	if (locked.join() !== view.locked.join()) view.locked = locked;
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
+	const step = world.intro?.step ?? null;
+	if (step !== (view.intro?.step ?? null)) view.intro = step ? introScreen(step) : null;
 }

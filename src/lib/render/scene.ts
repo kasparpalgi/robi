@@ -11,10 +11,12 @@ import {
 import type { RobotId, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
-import { objectBox } from '#lib/sim/collide.ts';
+import { objectBox, type Box } from '#lib/sim/collide.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import { createAvatar } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
+import { createFlyIn } from './flyIn.ts';
+import { createPhotographer } from './photo.ts';
 import { createObjects } from './objects.ts';
 import { castRay, pickCell, pickObject, pickRobot, type Hit } from './picking.ts';
 import { createPlanPreview } from './preview.ts';
@@ -41,6 +43,14 @@ export interface Renderer {
 	pickRobot(clientX: number, clientY: number): RobotId | null;
 	/** Where an object is on the screen (client pixels), or null when it is behind the camera. */
 	screenOf(id: string): [number, number] | null;
+	/** Where a point of the world is on the screen, or null when it is behind the camera. */
+	screenAt(at: readonly number[]): [number, number] | null;
+	/** The camera's flight over the island (the first five minutes). */
+	flyIn(): void;
+	/** The sun goes down over 20 seconds, whatever the clock says (the end of a session). */
+	sunset(): void;
+	/** Pictures of boxes in the world, as data URLs, taken in the next frame. */
+	photos(boxes: Box[]): Promise<string[]>;
 	/** Rings an object on the ground (or none). */
 	select(id: string | null): void;
 	/** A see-through copy of an object about to be placed (null hides it). */
@@ -87,6 +97,10 @@ export function createRenderer(
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
 	const raycaster = new Raycaster();
+	const fly = createFlyIn();
+	const photo = createPhotographer(renderer, scene);
+	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
+	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
 	let width = 0;
 	let height = 0;
@@ -102,10 +116,12 @@ export function createRenderer(
 		robots.update(dt);
 		animals.update(dt);
 		sparkles.update();
-		sky.update();
+		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
+		sky.update(Math.max(evening, 0));
 		const look = planned.look();
 		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);
+		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
 		if (w !== width || h !== height) {
@@ -115,7 +131,15 @@ export function createRenderer(
 			camera.aspect = w / Math.max(h, 1);
 			camera.updateProjectionMatrix();
 		}
+		for (const { boxes, done } of shots.splice(0)) done(boxes.map(photo));
 		renderer.render(scene, camera);
+	}
+
+	function screenAt(at: readonly number[]): [number, number] | null {
+		const p = new Vector3(at[0], at[1], at[2]).project(camera);
+		if (p.z > 1) return null;
+		const box = canvas.getBoundingClientRect();
+		return [box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height];
 	}
 
 	function ray(
@@ -162,15 +186,16 @@ export function createRenderer(
 			const obj = world.objects.get(id);
 			if (!obj) return null;
 			const { min, max } = objectBox(obj);
-			const p = new Vector3(
+			return screenAt([
 				(min[0] + max[0]) / 2,
 				min[1] + Math.min(max[1] - min[1], 3) / 2,
 				(min[2] + max[2]) / 2
-			).project(camera);
-			if (p.z > 1) return null;
-			const box = canvas.getBoundingClientRect();
-			return [box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height];
+			]);
 		},
+		screenAt,
+		flyIn: fly.start,
+		sunset: () => void (evening = Math.max(evening, 0)),
+		photos: (boxes) => new Promise((done) => shots.push({ boxes, done })),
 		select: objects.select,
 		preview: objects.preview,
 		plan: planned.show,

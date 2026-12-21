@@ -105,6 +105,10 @@
 			{/each}
 		</ul>
 		<form method="POST" action="?/newWorld"><button>Uus maailm</button></form>
+		<form method="POST" action="?/intro">
+			<button>Alusta tutvustust uuesti</button>
+			{#if form?.intro}<span role="status">Tutvustus algab järgmises mängus.</span>{/if}
+		</form>
 
 		<h3>{data.id}</h3>
 		<a href="/api/parent/export?id={data.id}" download>Lae alla (JSON)</a>

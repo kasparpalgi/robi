@@ -82,7 +82,12 @@ export const WorldSaveV1 = z.object({
 		avatar: z.object({ look: int, color: int })
 	}),
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
-	treasures: z.array(Treasure).default([]) // task 011; an older save gets them hidden (sim/life.ts)
+	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
+	// Task 013: the step of the first five minutes the child is at (sim/onboarding.ts). Null: done.
+	intro: z
+		.object({ step: z.string(), base: int.min(0), target: z.string().optional() })
+		.nullable()
+		.default(null)
 });
 export type WorldSave = z.infer<typeof WorldSaveV1>;
 

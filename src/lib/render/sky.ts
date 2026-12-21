@@ -14,13 +14,14 @@ import {
 	ShaderMaterial,
 	SphereGeometry
 } from 'three';
-import { SIZE, hourOf, type World } from '#lib/sim/world.ts';
+import { DAWN, SIZE, hourOf, type World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
 
 // The sky, the sun and the stars, from the world's clock. The night is calm: blue, never black, so
 // that a child still sees everything.
 
 const CENTER = SIZE[0] / 2;
+const SUNSET = 19.4; // o'clock
 
 /** The look of an hour. Between two of these the colours blend. */
 interface Look {
@@ -144,9 +145,10 @@ export function createSky(world: World) {
 	return {
 		group,
 		fog,
-		/** Once a frame. */
-		update() {
-			const hour = hourOf(world);
+		/** Once a frame. `evening`, 0..1: how far a day hour is drawn towards the sunset (the end of a session). */
+		update(evening = 0) {
+			const now = hourOf(world);
+			const hour = now >= DAWN && now < SUNSET ? now + (SUNSET - now) * evening : now;
 			const [a, b, k] = between(hour);
 			const mix = (x: number, y: number) => x + (y - x) * k;
 			blend(uniforms.top.value, a.top, b.top, k);

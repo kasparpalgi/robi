@@ -39,6 +39,7 @@
 		font-size: 22px;
 		opacity: 0.5;
 		touch-action: none;
+		z-index: 20; /* above the end of a session */
 		user-select: none;
 		-webkit-user-select: none;
 	}

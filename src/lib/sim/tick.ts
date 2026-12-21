@@ -3,6 +3,7 @@ import { endRide, rideAt } from './ride.ts';
 import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
+import { tickIntro } from './onboarding.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
@@ -33,13 +34,18 @@ export function step(world: World, dt: number): number {
 }
 
 function tick(world: World) {
+	if (world.intro) tickIntro(world);
+	else clock(world); // the sun waits for the intro
+	walk(world);
+	tickRobots(world);
+	if (world.living) tickAnimals(world);
+}
+
+function clock(world: World) {
 	world.time++;
 	const t = world.time % TICKS_PER_DAY;
 	if (t === DAWN * TICKS_PER_HOUR) newDay(world);
 	if (t === DUSK * TICKS_PER_HOUR) nightFall(world);
-	walk(world);
-	tickRobots(world);
-	if (world.living) tickAnimals(world);
 }
 
 /** The player walks along the path from walkTo, or where the keys and the stick point. */

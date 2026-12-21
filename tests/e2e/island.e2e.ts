@@ -23,6 +23,9 @@ test('the island renders and the console stays clean', async ({ page }) => {
 	page.on('pageerror', (err) => errors.push(err.message));
 
 	await page.goto('/');
+	// A new world starts with the avatar picker (the first five minutes).
+	await page.getByTestId('avatar-look-0').click();
+	await expect(page.getByTestId('avatar-picker')).toHaveCount(0);
 	await expect(page.locator('canvas')).toBeVisible();
 	await expect.poll(() => canvasColours(page), { timeout: 20_000 }).toBeGreaterThan(50);
 	await page.screenshot({ path: 'test-results/island.png' });

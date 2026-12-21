@@ -1,5 +1,6 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
 import type { Job, ObjectInstance, RobotId, Treasure, Vec3 } from '#lib/shared/save.ts';
+import type { Intro } from './onboarding.ts';
 import type { Ride } from './ride.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
@@ -33,7 +34,8 @@ export type GameEvent =
 	| { t: 'blockChanged'; at: Vec3 }
 	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
 	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
-	| { t: 'buildRow'; robot: RobotId }; // a robot starts a new row of a build
+	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
+	| { t: 'built'; min: Vec3; max: Vec3 }; // a robot has finished a build: its box
 
 /** The exact value something had before a command changed it. Undo writes it back. */
 export type Change = { at: Vec3; block: number } | { id: string; obj: ObjectInstance | null };
@@ -95,6 +97,7 @@ export interface World {
 	chatAt: number; // when a robot last said something nobody asked for
 	reactAt: number; // when a robot last came to look at something new
 	did: Record<string, number>; // the day something that happens once a day last happened
+	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
 	events: GameEvent[];
 	undo: UndoEntry[]; // not saved
 	redo: UndoEntry[];
@@ -180,6 +183,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		chatAt: -Infinity,
 		reactAt: -Infinity,
 		did: {},
+		intro: null,
 		events: [],
 		undo: [],
 		redo: []

@@ -170,3 +170,36 @@ describe('the other jobs', () => {
 		]);
 	});
 });
+
+describe('the end of a session', () => {
+	it('sends every robot home from what it was doing, and they stay there', () => {
+		const w = flatWorld();
+		w.living = true;
+		order(w);
+		ticks(w, 40);
+		const events: GameEvent[] = [];
+		expect(apply(w, { t: 'bedtime' }).ok).toBe(true);
+		for (let i = 0; i < 2000 && busy(w); i++) {
+			step(w, TICK_SECONDS);
+			events.push(...drainEvents(w));
+		}
+		expect(busy(w)).toBe(false);
+		expect(events.some((e) => e.t === 'built')).toBe(false); // the house was left
+		ticks(w, 200);
+		expect(busy(w)).toBe(false); // no new day of their own
+		const home = { kopp: [37, 31], tilk: [28, 35], piilu: [34, 37] };
+		for (const r of w.robots)
+			expect([Math.floor(r.pos[0]), Math.floor(r.pos[2])]).toEqual(home[r.id]);
+	});
+
+	it('tells when a build is finished, with its box', () => {
+		const w = flatWorld();
+		order(w, 'tower');
+		const events: GameEvent[] = [];
+		for (let i = 0; i < 3000 && !events.some((e) => e.t === 'built'); i++) {
+			step(w, TICK_SECONDS);
+			events.push(...drainEvents(w));
+		}
+		expect(events.find((e) => e.t === 'built')).toMatchObject({ min: AT });
+	});
+});

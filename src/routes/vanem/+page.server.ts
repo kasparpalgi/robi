@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
+import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -106,6 +107,15 @@ export const actions: Actions = {
 	play: parent(async ({ form }) => {
 		const id = String(form.get('id'));
 		if (validId(id)) await settingsStore.update((s) => void (s.activeWorld = id));
+	}),
+
+	/** The first five minutes again, on the world the game opens, from the avatar on. */
+	intro: parent(async () => {
+		const { activeWorld: id } = await settingsStore.load();
+		const save = await worlds.load(id);
+		if (save)
+			await worlds.save(id, JSON.stringify({ ...save, intro: { step: STEPS[0].id, base: 0 } }));
+		return { ok: true, intro: true };
 	}),
 
 	newWorld: parent(async () => {

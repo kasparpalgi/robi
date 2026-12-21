@@ -11,6 +11,7 @@ import {
 import { catalog } from '#lib/sim/catalog/index.ts';
 import { blueprints, expand, type Plan } from '#lib/sim/blueprints/index.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
+import { avatarBody } from './avatar.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';
 import { robotBody } from './robots.ts';
@@ -20,11 +21,8 @@ const SIZE = 192;
 // What each object looks like in its picture: carrots grown, and the things with a light on.
 const LIT = new Set(['flower', 'lamp', 'window', 'sandbox', 'coop']);
 
-/**
- * One picture of every object in 🎠, every blueprint (`build.<id>`) and every robot (`robot.<id>`), as
- * data URLs: each is drawn once on an offscreen canvas.
- */
-export function renderThumbnails(): Record<string, string> {
+/** An offscreen canvas that takes pictures of single bodies, front-left and from above. */
+function createStudio() {
 	const canvas = document.createElement('canvas');
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 	renderer.setSize(SIZE, SIZE, false);
@@ -33,21 +31,36 @@ export function renderThumbnails(): Record<string, string> {
 	sun.position.set(-3, 6, 4);
 	scene.add(sun, new HemisphereLight(palette.hemiSky, palette.hemiGround, 1.2));
 	const camera = new PerspectiveCamera(30, 1, 0.1, 100);
+	return {
+		/** Looks at the middle of a body, far enough to see all of it. */
+		shoot(body: Object3D, size: readonly number[]): string {
+			scene.add(body);
+			const middle = new Vector3(0, size[1] / 2, 0);
+			const radius = Math.hypot(...size) / 2;
+			camera.position
+				.copy(middle)
+				.add(new Vector3(0.8, 0.7, 1.1).normalize().multiplyScalar(radius * 3.6));
+			camera.lookAt(middle);
+			renderer.render(scene, camera);
+			scene.remove(body);
+			return canvas.toDataURL('image/png'); // right after the render, while the pixels are there
+		},
+		dispose() {
+			renderer.dispose();
+			renderer.forceContextLoss();
+		}
+	};
+}
 
+/**
+ * One picture of every object in 🎠, every blueprint (`build.<id>`) and every robot (`robot.<id>`), as
+ * data URLs: each is drawn once on an offscreen canvas.
+ */
+export function renderThumbnails(): Record<string, string> {
+	const studio = createStudio();
 	const pictures: Record<string, string> = {};
-	/** Looks at the middle of a body from the front-left and above, far enough to see all of it. */
-	function shoot(id: string, body: Object3D, size: readonly number[]) {
-		scene.add(body);
-		const middle = new Vector3(0, size[1] / 2, 0);
-		const radius = Math.hypot(...size) / 2;
-		camera.position
-			.copy(middle)
-			.add(new Vector3(0.8, 0.7, 1.1).normalize().multiplyScalar(radius * 3.6));
-		camera.lookAt(middle);
-		renderer.render(scene, camera);
-		pictures[id] = canvas.toDataURL('image/png'); // right after the render, while the pixels are there
-		scene.remove(body);
-	}
+	const shoot = (id: string, body: Object3D, size: readonly number[]) =>
+		(pictures[id] = studio.shoot(body, size));
 	for (const def of Object.values(catalog).filter((d) => !d.hidden)) {
 		const body = buildBody(def, [], { stage: 3, on: LIT.has(def.id) });
 		shoot(def.id, new Group().add(body), def.footprint);
@@ -60,7 +73,20 @@ export function renderThumbnails(): Record<string, string> {
 		shoot(`build.${id}`, new Group().add(body), [w, h, d]);
 	}
 	for (const id of ROBOT_IDS) shoot(`robot.${id}`, robotBody(id), [1, 1.6, 1]);
-	renderer.dispose();
-	renderer.forceContextLoss();
+	studio.dispose();
+	return pictures;
+}
+
+/** The 6 looks of the avatar in each of its 8 colours: [color][look]. */
+export function renderAvatars(): string[][] {
+	const studio = createStudio();
+	const pictures = palette.avatar.map((_, color) =>
+		[0, 1, 2, 3, 4, 5].map((look) => {
+			const { group } = avatarBody(look, color);
+			group.rotation.y = 0.6; // facing the camera
+			return studio.shoot(group, [0.8, 1.7, 0.8]);
+		})
+	);
+	studio.dispose();
 	return pictures;
 }

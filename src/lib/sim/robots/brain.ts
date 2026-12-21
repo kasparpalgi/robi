@@ -34,7 +34,7 @@ function think(world: World, robot: Robot) {
 	if (!job) {
 		robot.activity = 'idle';
 		robot.aim = null;
-		if (world.living) live(world, robot); // nothing to do: on with its own day
+		if (world.living && !world.intro) live(world, robot); // nothing to do: on with its own day
 		return;
 	}
 	if (!runners[job.cap as keyof typeof ARGS](world, robot, job)) return;

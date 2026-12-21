@@ -4,7 +4,8 @@ import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
-import { assign, stopRobots } from './robots/orders.ts';
+import { chooseAvatar } from './onboarding.ts';
+import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import type { Task } from './robots/validate.ts';
 import { locked } from './treasure.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
@@ -36,6 +37,8 @@ export type Command =
 	| { t: 'steer'; x: number; z: number; jump: boolean }
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
 	| { t: 'stopRobots' } // ✋
+	| { t: 'chooseAvatar'; look: number; color: number }
+	| { t: 'bedtime' } // the session is over: the robots go home
 	| { t: 'undo' }
 	| { t: 'redo' };
 
@@ -52,6 +55,7 @@ export type Reason =
 	| 'locked' // still in a treasure chest
 	| 'fixed' // part of the island
 	| 'badSteer'
+	| 'badAvatar'
 	| 'unknownRobot'
 	| 'unknownCap'
 	| 'cannot' // the robot does not have that capability
@@ -149,6 +153,11 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return assign(world, cmd.robot, cmd.task);
 		case 'stopRobots':
 			stopRobots(world);
+			return null;
+		case 'chooseAvatar':
+			return chooseAvatar(world, cmd.look, cmd.color) ? null : 'badAvatar';
+		case 'bedtime':
+			sendHome(world);
 			return null;
 	}
 }

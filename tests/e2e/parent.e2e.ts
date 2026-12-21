@@ -54,22 +54,67 @@ test('a 3-second press on the gear opens the parent area', async ({ page }) => {
 	await page.waitForURL('**/vanem', { timeout: 6000 });
 });
 
-test('a 1-minute session ends play after a minute', async ({ page }) => {
+test('a 1-minute session ends with a sunset, a save and pictures of what was built', async ({
+	page
+}) => {
+	test.setTimeout(180_000);
 	await login(page);
 	await page.getByLabel('Üks mäng (min)').fill('1');
 	await page.getByRole('button', { name: 'Salvesta' }).click();
 	await page.reload();
 	await expect(page.getByLabel('Üks mäng (min)')).toHaveValue('1');
-	await page.goto('/?test&clock=60&world=e2e-timer'); // 60 times faster
+	const name = `e2e-${Math.random().toString(36).slice(2, 8)}`;
+	await page.goto(`/?test&clock=3&world=${name}`); // the minute takes 20 seconds
 	await page.waitForFunction(() => window.robi?.world);
-	await expect(page.getByTestId('time-up')).toBeVisible({ timeout: 10_000 });
-	await expect(page.getByTestId('time-up')).toContainText('Aeg on läbi');
+	// 2 minutes before the end, which is now: the sun sets and Kopp says so.
+	await expect(page.getByTestId('bubble')).toContainText('Päike läheb looja');
+	await page.getByTestId('build-button').click();
+	const { width, height } = page.viewportSize()!;
+	for (let spot = 0; (await blocks(page)) === 0; spot++) {
+		expect(spot).toBeLessThan(20);
+		await page.mouse.click(width * 0.5 + (spot % 5) * 40 - 80, height * 0.62);
+		await page.waitForTimeout(150);
+	}
+	await expect(page.getByTestId('session-end')).toBeVisible({ timeout: 60_000 });
+	await page.waitForTimeout(1500);
+	await page.screenshot({ path: 'test-results/session-end.png' });
+	await expect(page.getByTestId('photo')).not.toHaveCount(0);
+	await expect(page.getByTestId('session-end')).toContainText('Head ööd, saar!');
+	await expect(page.getByTestId('session-end')).not.toContainText(/\d/); // no countdown numbers
+	await expect(page.getByRole('button')).toHaveCount(1); // only the gear
+	expect(await page.evaluate(() => window.robi.world.robots.every((r) => !r.queue.length))).toBe(
+		true
+	); // home
 	await login(page);
 	await page.getByLabel('Üks mäng (min)').fill('15');
 	await page.getByRole('button', { name: 'Salvesta' }).click();
+	await page.goto(`/?test&world=${name}`); // saved before the pictures came
+	await page.waitForFunction(() => window.robi?.world);
+	expect(await blocks(page)).toBe(1);
+});
+
+test('"Alusta tutvustust uuesti" plays the intro again on the world the game opens', async ({
+	page
+}) => {
+	test.setTimeout(120_000);
+	const root = join(process.env.ROBI_E2E_DIR!, 'worlds', 'main', 'world.json');
+	const intro = () =>
+		readFile(root, 'utf8').then(
+			(t) => JSON.stringify(JSON.parse(t).intro),
+			() => 'none'
+		);
+	await page.goto('/'); // the game stores a new world at once
+	await expect.poll(intro, { timeout: 30_000 }).not.toBe('none');
+	await login(page);
+	await page.getByRole('button', { name: 'Alusta tutvustust uuesti' }).click();
+	await expect(page.getByRole('status')).toBeVisible();
+	expect(await intro()).toBe(JSON.stringify({ step: 'avatar', base: 0 }));
+	await page.goto('/');
+	await expect(page.getByTestId('avatar-picker')).toBeVisible({ timeout: 30_000 });
 });
 
 test("restoring yesterday's snapshot brings that world back", async ({ page }) => {
+	test.setTimeout(120_000); // three page loads and four saves
 	const name = `e2e-${Math.random().toString(36).slice(2, 8)}`;
 	const build = (x: number) =>
 		page.evaluate((dx) => {

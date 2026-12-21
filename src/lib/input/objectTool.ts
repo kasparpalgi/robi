@@ -1,5 +1,5 @@
 import { sfx } from '#lib/audio/sfx.ts';
-import { view } from '#lib/game.svelte.ts';
+import { shown, view } from '#lib/game.svelte.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Hit } from '#lib/render/picking.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
@@ -48,7 +48,8 @@ export function createObjectTool(world: World, renderer: Renderer) {
 	function tapObject(id: string) {
 		const obj = world.objects.get(id);
 		if (!obj) return;
-		select(isFixed(obj) ? null : id); // no buttons round what belongs to the island
+		// No buttons round what belongs to the island, nor before the intro has shown 🎠.
+		select(isFixed(obj) || !shown('catalog') ? null : id);
 		if (apply(world, { t: 'tapObject', id }).ok) return;
 		walk(approach(obj)); // a ride needs the avatar close: walk there, then it starts
 		pending = id;

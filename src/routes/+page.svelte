@@ -2,7 +2,7 @@
 	import { sfx } from '#lib/audio/sfx.ts';
 	import { voice } from '#lib/audio/voice.ts';
 	import { buildCommand, inReach, targetCell } from '#lib/input/build.ts';
-	import { syncView, view } from '#lib/game.svelte.ts';
+	import { closePanels, shown, syncView, view } from '#lib/game.svelte.ts';
 	import { getPlay, startClock } from '#lib/play-clock.ts';
 	import { openWorld, type Saver } from '#lib/save-client.ts';
 	import { createKeys } from '#lib/input/keys.ts';
@@ -12,11 +12,14 @@
 	import { steerCommand } from '#lib/input/steer.ts';
 	import { isTouchDevice, touch } from '#lib/input/touch.ts';
 	import { palette } from '#lib/render/palette.ts';
+	import { createMarks } from '#lib/render/marks.ts';
 	import { createRenderer } from '#lib/render/scene.ts';
 	import { renderThumbnails } from '#lib/render/thumbnails.ts';
 	import { apply, type Command } from '#lib/sim/commands.ts';
+	import { createDiary } from '#lib/sim/diary.ts';
 	import { createWorld } from '#lib/sim/island.ts';
 	import { wake } from '#lib/sim/life.ts';
+	import { beginIntro } from '#lib/sim/onboarding.ts';
 	import { step } from '#lib/sim/tick.ts';
 	import { drainEvents, type World } from '#lib/sim/world.ts';
 	import BuildBar from '#lib/ui/BuildBar.svelte';
@@ -32,10 +35,12 @@
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
 	import PreviewControls from '#lib/ui/PreviewControls.svelte';
 	import RobotBar from '#lib/ui/RobotBar.svelte';
-	import TimeUp from '#lib/ui/TimeUp.svelte';
+	import AvatarPicker from '#lib/ui/AvatarPicker.svelte';
+	import Onboarding from '#lib/ui/Onboarding.svelte';
+	import SessionEnd from '#lib/ui/SessionEnd.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
-	// Nothing moves there by itself unless it says `life`.
+	// Nothing moves there by itself unless it says `life`, and the intro plays only with `intro`.
 	const TEST_SEED = 2026;
 
 	let canvas: HTMLCanvasElement;
@@ -45,7 +50,9 @@
 	let stopRobots = $state(() => {});
 	let orders = $state.raw<ReturnType<typeof createOrderTool> | null>(null);
 	let press = $state((_: RingButton) => {});
-	let timeUp = $state(false);
+	let photos = $state<string[] | null>(null); // the end of the session: today's builds
+	let picking = $state<((look: number, color: number) => void) | null>(null); // the avatar picker is up
+	let where = $state((_: string): [number, number] | null => null);
 
 	$effect(() => {
 		touchScreen = isTouchDevice();
@@ -60,33 +67,47 @@
 			const play = fixed || (params.has('test') && !params.has('clock')) ? null : await getPlay();
 			if (gone) return;
 			voice.enable(play?.tts ?? true);
-			const ended = async (saver?: Saver) => {
-				await saver?.flush();
-				stop();
-				stop = () => {};
-				timeUp = true;
-			};
 			if (play && play.left <= 0) {
-				timeUp = true;
+				photos = [];
 				return;
 			}
+			const intro = !params.has('test') || params.has('intro');
 			if (fixed) {
 				const world = createWorld(TEST_SEED);
-				if (params.has('life')) wake(world);
-				stop = start(world, params);
+				if (params.has('life') || intro) wake(world);
+				if (intro) beginIntro(world);
+				const game = await begin(world, params);
+				stop = game.stop;
+				if (gone) stop();
 				return;
 			}
-			const { world, saver } = await openWorld(
+			const { world, saver, fresh } = await openWorld(
 				name ?? play?.world ?? 'main',
 				(b) => (view.saving = b)
 			);
 			if (gone) return saver.stop();
-			if (!params.has('test') || params.has('life')) wake(world, play?.calm);
-			const stopGame = start(world, params, saver);
+			if (!params.has('test') || params.has('life') || intro) wake(world, play?.calm);
+			if (!intro) world.intro = null;
+			else if (fresh) beginIntro(world);
+			const game = await begin(world, params, saver);
+			if (gone) return (game.stop(), saver.stop());
 			const stopClock = play
-				? startClock(play.left, () => ended(saver), Number(params.get('clock')) || 1)
+				? startClock(
+						play.left,
+						{
+							dusk: () => (game.renderer.sunset(), voice.say('kopp.sunset')),
+							end: async () => {
+								const pictures = await game.goodnight();
+								await saver.flush();
+								stop();
+								stop = () => {};
+								photos = pictures;
+							}
+						},
+						Number(params.get('clock')) || 1
+					)
 				: () => {};
-			stop = () => (stopGame(), stopClock(), saver.stop());
+			stop = () => (game.stop(), stopClock(), saver.stop());
 		})();
 		return () => {
 			gone = true;
@@ -94,8 +115,23 @@
 		};
 	});
 
+	/** The avatar first, when the intro starts with it, then the game. */
+	async function begin(world: World, params: URLSearchParams, saver?: Saver) {
+		if (world.intro?.step === 'avatar') {
+			const [look, color] = await new Promise<[number, number]>(
+				(done) => (picking = (look, color) => done([look, color]))
+			);
+			picking = null;
+			apply(world, { t: 'chooseAvatar', look, color });
+		}
+		const game = start(world, params, saver);
+		if (world.intro?.step === 'hello') game.renderer.flyIn();
+		return game;
+	}
+
 	function start(world: World, params: URLSearchParams, saver?: Saver) {
 		const keys = createKeys();
+		const diary = createDiary();
 		undo = () => {
 			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
 		};
@@ -112,6 +148,7 @@
 			step(world, dt);
 			const events = drainEvents(world);
 			renderer.changed(events);
+			diary.saw(events);
 			for (const e of events) {
 				if (e.t === 'robotSays') voice.say(e.line);
 				if (e.t === 'buildRow') sfx.plop();
@@ -135,7 +172,7 @@
 				};
 				if (view.placing) return order.move(x, y);
 				if (view.moving) return tool.place(x, y);
-				const robot = view.tool === 'walk' && renderer.pickRobot(x, y);
+				const robot = view.tool === 'walk' && shown('robots') && renderer.pickRobot(x, y);
 				if (robot) return (tool.select(null), order.open(robot));
 				const building = view.tool === 'build' || view.tool === 'erase';
 				if (!building && tool.tryTap(x, y)) return;
@@ -148,6 +185,7 @@
 				if (!cell) return;
 				if (!inReach(world, cell)) return walk(); // too far: walk closer first
 				if (!apply(world, buildCommand(cell, erase, view.color, view.material)).ok) return;
+				if (!erase) diary.placed(cell);
 				renderer.puff(cell);
 				if (erase) sfx.pop();
 				else sfx.plop();
@@ -177,12 +215,26 @@
 					save: () => saver?.flush()
 				}
 			});
+		where = createMarks(world, renderer); // where the intro's pointing hand goes
 		renderer.start();
 		setTimeout(() => (view.thumbs = renderThumbnails()), 0); // a picture of each object for the catalogue
-		return () => {
-			stopPointer();
-			keys.dispose();
-			renderer.dispose();
+		return {
+			renderer,
+			/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
+			async goodnight(): Promise<string[]> {
+				view.ending = true;
+				closePanels();
+				tool.select(null);
+				apply(world, { t: 'bedtime' });
+				for (let i = 0; i < 30 && world.robots.some((r) => r.queue.length); i++)
+					await new Promise((r) => setTimeout(r, 500));
+				return renderer.photos(diary.today(world));
+			},
+			stop() {
+				stopPointer();
+				keys.dispose();
+				renderer.dispose();
+			}
 		};
 	}
 </script>
@@ -207,7 +259,9 @@
 {#if view.catalog}<Catalog />{/if}
 <ObjectRing {press} />
 <Gear />
-{#if timeUp}<TimeUp />{/if}
+{#if orders && view.intro}<Onboarding {where} open={orders.open} buildNow={orders.buildNow} />{/if}
+{#if picking}<AvatarPicker pick={picking} />{/if}
+{#if photos}<SessionEnd {photos} />{/if}
 
 <style>
 	canvas {
