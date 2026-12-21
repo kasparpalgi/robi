@@ -49,18 +49,18 @@ interface ObjectInstance {
   state?: Record<string, number | boolean>;          // door open, lamp on, …
 }
 
-interface RobotState {
-  id: "kopp" | "tilk" | "piilu" | "vidin";
-  at: Vec3; facing: Rot;
-  activity: "idle" | "walking" | "working" | "talking" | "charging";
-  queue: Job[];                                      // the current job is first
+interface RobotState {                               // task 010 wrote the real one (RobotSave in shared/save.ts)
+  id: "kopp" | "tilk" | "piilu";                     // "vidin" comes in M4
+  pos: [number, number, number];                     // feet, in blocks (robots walk smoothly)
+  queue: Job[];                                      // the current job is first. Activity, path and aim are not saved
 }
 
 interface Job {
   id: string; source: "schedule" | "child" | "help" | "ai";
-  cap: Capability; args: Record<string, unknown>;
-  progress: number;                                  // 0..1, so a build resumes after a reload
-  buildId?: string;
+  cap: Capability; args: Record<string, unknown>;    // args are checked per capability (sim/robots/capabilities.ts)
+  step: number;                                      // pieces done, so a build resumes after a reload
+  buildId?: string;                                  // the build it belongs to: one undo entry
+  after?: string;                                    // waits until no robot has this job left (Piilu → Kopp → Tilk)
 }
 
 type Capability = "move" | "build" | "collect" | "plant" | "harvest"
@@ -105,12 +105,13 @@ type TapAction = "toggle" | "grow" | "slideAvatar" | "swingAvatar" | "trampoline
 A tap changes `state` (`on`, `stage`) directly and is not undoable. A ride (`slideAvatar`, `swingAvatar`, `nap`) is a
 short path in `world.player.ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise).
 
-interface Blueprint<P> {                             // a structure with parameters: house, treehouse, slide…
-  id: string; nameEt: string; voiceId: string;
-  params: z.ZodType<P>;                              // e.g. { w: 4..10, d: 4..10, floors: 1..3, color }
-  generate(p: P, rng: Rng): { blocks: [Vec3, number][]; objects: Omit<ObjectInstance, "id">[] };
-  anchors(p: P): Record<"north" | "east" | "south" | "west" | "top", Vec3>;  // where attachments go
+interface Blueprint {                                // sim/blueprints/ (task 010): house, treehouse, tower…
+  id: string;                                        // its name is the voice id `things.<id>`
+  params: z.ZodObject;                               // e.g. { w: 4..10, d: 4..10, floors: 1..3, color }, all with defaults
+  generate(p): { blocks: [Vec3, number][]; objects: Omit<ObjectInstance, "id">[] };   // no randomness, so a reload rebuilds the same
 }
+// expand(id, params, at) places it in the world (blocks bottom row first, then objects) and gives its box;
+// anchors(box) gives where attachments go: the middle of each side, and of the top.
 ```
 
 ## Commands: the only way to change the world
@@ -121,7 +122,7 @@ type Command =
   | { t: "placeObject"; def: string; at: Vec3; rot: Rot; size: "S" | "M" | "L"; colors: number[] }
   | { t: "editObject"; id: string; patch: Partial<Pick<ObjectInstance, "at" | "rot" | "size" | "colors">> }
   | { t: "removeObject"; id: string } | { t: "tapObject"; id: string }
-  | { t: "assignTask"; robot: RobotState["id"]; plan: Plan }  | { t: "stopRobots" }
+  | { t: "assignTask"; robot: RobotState["id"]; task: { cap: Capability; args } }  | { t: "stopRobots" }
   | { t: "walkTo"; at: Vec3 } | { t: "undo" } | { t: "redo" };
 ```
 

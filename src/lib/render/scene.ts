@@ -26,6 +26,7 @@ import { castRay, pickCell, pickObject, type Hit } from './picking.ts';
 import { palette } from './palette.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
+import { createRobots } from './robots.ts';
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -128,7 +129,8 @@ export function createRenderer(
 	const puffs = createPuffs();
 	scene.add(chunks.group, createSea(), ghost.mesh, objects.group);
 	const avatar = createAvatar(world);
-	scene.add(avatar.group, avatar.ring);
+	const robots = createRobots(world);
+	scene.add(avatar.group, avatar.ring, robots.group);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -145,6 +147,7 @@ export function createRenderer(
 		puffs.update(dt);
 		objects.update(dt);
 		avatar.update(dt);
+		robots.update(dt);
 		rig.update(dt, avatar.pos, avatar.yaw, steering);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
@@ -212,6 +215,7 @@ export function createRenderer(
 		changed(events) {
 			chunks.changed(events);
 			objects.apply(events);
+			robots.changed(events);
 		},
 		start: () => renderer.setAnimationLoop(frame),
 		stop,

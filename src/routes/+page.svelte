@@ -26,6 +26,7 @@
 	import Speech from '#lib/ui/Speech.svelte';
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 	import Gear from '#lib/ui/Gear.svelte';
+	import DebugPanel from '#lib/ui/DebugPanel.svelte';
 	import TimeUp from '#lib/ui/TimeUp.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
@@ -35,6 +36,8 @@
 	let touchScreen = $state(false);
 	let showFps = $state(false);
 	let undo = $state(() => {});
+	let stopRobots = $state(() => {});
+	let debug = $state.raw<{ world: World; forward: () => [number, number] } | null>(null); // `?debug`: a panel gives robots jobs
 	let press = $state((_: RingButton) => {});
 	let timeUp = $state(false);
 
@@ -87,6 +90,7 @@
 		undo = () => {
 			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
 		};
+		stopRobots = () => apply(world, { t: 'stopRobots' });
 		let steering = false;
 		const tapped: string[] = []; // for the end-to-end tests
 		let tool: ReturnType<typeof createObjectTool>;
@@ -97,9 +101,11 @@
 			if (active || steering) apply(world, cmd);
 			steering = active;
 			step(world, dt);
-			const events = drainEvents(world); // the robots read them too, once they exist (task 010)
+			const events = drainEvents(world);
 			renderer.changed(events);
 			for (const e of events) {
+				if (e.t === 'robotSays') voice.say(e.line);
+				if (e.t === 'buildRow') sfx.plop();
 				if (e.t !== 'objectTapped') continue;
 				sfx.tap();
 				tapped.push(e.id);
@@ -109,6 +115,7 @@
 			return active;
 		});
 		tool = createObjectTool(world, renderer);
+		if (params.has('debug')) debug = { world, forward: () => renderer.camera.forward() };
 		press = tool.press;
 		const stopPointer = createPointer(canvas, {
 			tap(x, y) {
@@ -174,7 +181,8 @@
 <canvas bind:this={canvas}></canvas>
 {#if showFps}<Fps />{/if}
 {#if touchScreen}<Joystick />{/if}
-<Hud {undo} />
+<Hud {undo} stop={stopRobots} />
+{#if debug}<DebugPanel {...debug} />{/if}
 <SaveIcon />
 <Speech />
 {#if view.menu}<BuildBar />{/if}

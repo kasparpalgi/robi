@@ -1,0 +1,34 @@
+> Run with: Sonnet 5.5 / medium
+
+# ↶ removes a whole robot build even after a reload
+
+## Original Requirement
+
+Follow-up of #10 (`doc/todo/010-robotsAndBuilds-DONE.md`). From the plan (`doc/plan/04-ai-agents.md` › The planning flow, step 6):
+
+> The build is ordinary blocks and objects tagged with a `buildId`. ↶ removes it in one step.
+
+## Analysis
+
+The undo stack is not saved (`05-data-models.md` › Commands). A robot build that was half done when the
+page reloaded goes on after the reload, but only the part built *after* the reload is in the new undo
+entry: one ↶ leaves the first half standing. Objects carry `buildId`, blocks do not.
+
+- Affected files: `src/lib/sim/serialize.ts`, `src/lib/shared/save.ts`, `src/lib/sim/commands.ts`.
+
+## Implementation Plan
+
+1. Save the undo entries of builds that are still going on (their `group` and changes), or keep a small
+   `builds: { id, cells }[]` record in the save, at most a few, dropped when the build is undone or a day old.
+2. On load, put those entries back on the undo stack, so ↶ after a reload removes the whole build.
+3. Test: build half a house, save, load, finish it, one ↶ → no blocks and no flowers left.
+
+## Acceptance criteria
+
+- [ ] One ↶ removes a build that was resumed after a reload, flowers included (sim test).
+- [ ] An older save still loads.
+
+## Verification
+
+- [ ] `npm run check`
+- [ ] `npm test`

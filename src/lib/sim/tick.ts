@@ -1,12 +1,13 @@
 import { moveBody } from './collide.ts';
 import { endRide, rideAt } from './ride.ts';
-import type { World } from './world.ts';
+import { tickRobots } from './robots/brain.ts';
+import { TICKS_PER_DAY, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
 // give the same world. One game day is 10 real minutes.
 
 export const TICK_SECONDS = 1 / 20;
-export const TICKS_PER_DAY = 10 * 60 * 20;
+export { TICKS_PER_DAY };
 const HOUR = TICKS_PER_DAY / 24; // 500 ticks
 const DAWN = 6 * HOUR;
 const DUSK = 20 * HOUR;
@@ -39,6 +40,7 @@ function tick(world: World) {
 	if (t === DAWN) world.events.push({ t: 'dayBroke', day });
 	if (t === DUSK) world.events.push({ t: 'nightFell', day });
 	walk(world);
+	tickRobots(world);
 }
 
 /** The player walks along the path from walkTo, or where the keys and the stick point. */

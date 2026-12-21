@@ -1,6 +1,7 @@
 import type { ObjectInstance, Size } from '#lib/shared/save.ts';
 import { fits } from './collide.ts';
 import { createRng, type Rng } from './rng.ts';
+import { spawnRobots } from './robots/walk.ts';
 import {
 	AIR,
 	DIRT,
@@ -36,6 +37,7 @@ export function createWorld(seed: number, meta: { id?: string; createdAt?: strin
 	carveCave(world, hill);
 	for (const wood of woods) plantWood(world, rng, wood);
 	world.player.pos = [SX / 2 + 0.5, MEADOW, SZ / 2 + 0.5];
+	spawnRobots(world);
 	return world;
 }
 

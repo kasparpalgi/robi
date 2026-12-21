@@ -1,5 +1,6 @@
 import type { Change, UndoEntry, World } from './world.ts';
 import { blockAt, setBlock, setObject } from './world.ts';
+import { cancelBuild } from './robots/orders.ts';
 import { perform, type Command, type Edit, type Reason } from './rules.ts';
 
 // Commands are the only way to change the world (doc/plan/03-architecture.md). `apply` runs one
@@ -20,11 +21,15 @@ export function apply(world: World, cmd: Command, group?: string): Result {
 	return { ok: true, undo: before };
 }
 
+/** A build still going on is the newest thing: its entry moves to the top as it grows. */
 function remember(world: World, changes: Change[], group?: string) {
 	world.redo.length = 0;
-	const top = world.undo.at(-1);
-	if (group && top?.group === group) top.changes.push(...changes);
-	else {
+	const i = group ? world.undo.findLastIndex((e) => e.group === group) : -1;
+	if (i >= 0) {
+		const [entry] = world.undo.splice(i, 1);
+		entry.changes.push(...changes);
+		world.undo.push(entry);
+	} else {
 		world.undo.push({ group, changes });
 		if (world.undo.length > UNDO_LIMIT) world.undo.shift();
 	}
@@ -35,6 +40,7 @@ function travel(world: World, way: 'undo' | 'redo'): Result {
 	const [from, to] = way === 'undo' ? [world.undo, world.redo] : [world.redo, world.undo];
 	const entry = from.pop();
 	if (!entry) return { ok: false, reason: way === 'undo' ? 'nothingToUndo' : 'nothingToRedo' };
+	if (way === 'undo' && entry.group) cancelBuild(world, entry.group); // and nobody goes on with it
 	to.push({ group: entry.group, changes: restore(world, entry) });
 	return { ok: true, undo: [] };
 }

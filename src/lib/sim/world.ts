@@ -1,10 +1,12 @@
-import type { ObjectInstance, Vec3 } from '#lib/shared/save.ts';
+import type { Job, ObjectInstance, RobotId, Vec3 } from '#lib/shared/save.ts';
 import type { Ride } from './ride.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
 
 export const SIZE = [64, 32, 64] as const;
+/** One game day is 10 real minutes of 20 ticks a second (tick.ts). Here, so that nothing has to import the tick for it. */
+export const TICKS_PER_DAY = 10 * 60 * 20;
 const [SX, SY, SZ] = SIZE;
 
 // Block ids: 0 is air, 1..48 are building blocks (12 colours × 4 materials), then the island's own.
@@ -25,7 +27,9 @@ export const isSolid = (b: number) => b !== AIR && b !== WATER;
 export type GameEvent =
 	| { t: 'dayBroke' | 'nightFell'; day: number }
 	| { t: 'blockChanged'; at: Vec3 }
-	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string };
+	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
+	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
+	| { t: 'buildRow'; robot: RobotId }; // a robot starts a new row of a build
 
 /** The exact value something had before a command changed it. Undo writes it back. */
 export type Change = { at: Vec3; block: number } | { id: string; obj: ObjectInstance | null };
@@ -45,6 +49,18 @@ export interface Player {
 	avatar: { look: number; color: number };
 }
 
+/** A robot (sim/robots/). Only `pos` and `queue` are saved; the rest is worked out again. */
+export interface Robot {
+	id: RobotId;
+	pos: [number, number, number]; // feet
+	queue: Job[]; // the current job first
+	activity: 'idle' | 'walking' | 'working';
+	goal: Vec3 | null; // where `path` leads
+	path: Vec3[]; // the cells left to walk through
+	aim: Vec3 | null; // the cell it is working on, for the renderer
+	pause: number; // ticks left of a short piece of work
+}
+
 export interface World {
 	id: string;
 	seed: number;
@@ -55,6 +71,7 @@ export interface World {
 	time: number; // ticks since day 1 began (tick.ts)
 	acc: number; // real seconds not yet ticked
 	player: Player;
+	robots: Robot[];
 	events: GameEvent[];
 	undo: UndoEntry[]; // not saved
 	redo: UndoEntry[];
@@ -119,6 +136,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			ride: null,
 			avatar: { look: 0, color: 0 }
 		},
+		robots: [],
 		events: [],
 		undo: [],
 		redo: []

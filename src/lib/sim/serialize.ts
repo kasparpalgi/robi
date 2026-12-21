@@ -1,4 +1,6 @@
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
+import { parseTask } from './robots/validate.ts';
+import { robotOf, spawnRobots } from './robots/walk.ts';
 import { clockOf, timeOf } from './tick.ts';
 import { SIZE, emptyWorld, isBlock, type World } from './world.ts';
 
@@ -42,7 +44,12 @@ export function toSave(world: World, savedAt: string): WorldSave {
 		size: [...SIZE],
 		blocks: encodeBlocks(world.blocks),
 		objects: [...world.objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
-		player: { pos: [...pos], avatar: { ...avatar } }
+		player: { pos: [...pos], avatar: { ...avatar } },
+		robots: world.robots.map((r) => ({
+			id: r.id,
+			pos: [...r.pos],
+			queue: r.queue.map((j) => ({ ...j }))
+		}))
 	};
 }
 
@@ -53,8 +60,14 @@ export function load(json: unknown): World {
 	const world = emptyWorld(save.seed, save);
 	world.blocks = decodeBlocks(save.blocks, world.blocks.length);
 	for (const obj of save.objects) world.objects.set(obj.id, obj);
-	const ids = save.objects.map((o) => Number(o.id.slice(1))).filter(Number.isInteger);
-	world.nextId = Math.max(0, ...ids) + 1;
+	// A job that no longer makes sense (say, a blueprint that was renamed) is dropped.
+	world.robots = save.robots.map((r) =>
+		robotOf({ ...r, queue: r.queue.filter((j) => typeof parseTask(j) !== 'string') })
+	);
+	if (!world.robots.length) spawnRobots(world); // a save from before the robots
+	const jobs = save.robots.flatMap((r) => r.queue.flatMap((j) => [j.id, j.buildId ?? '']));
+	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
+	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
 	world.time = timeOf(save.clock);
 	world.player.pos = save.player.pos;
 	world.player.avatar = save.player.avatar;

@@ -2,7 +2,7 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 
-	let { undo }: { undo: () => void } = $props();
+	let { undo, stop }: { undo: () => void; stop: () => void } = $props();
 
 	let timer: ReturnType<typeof setInterval> | undefined;
 	// A press undoes one step; holding it rewinds one step a second.
@@ -77,6 +77,15 @@
 		onpointercancel={release}
 	>
 		↶
+	</button>
+	<button
+		data-testid="stop-button"
+		aria-label={et.ui.stop}
+		data-say="ui.stop"
+		title={et.ui.stop}
+		onclick={stop}
+	>
+		✋
 	</button>
 </div>
 

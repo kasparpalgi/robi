@@ -1,0 +1,89 @@
+import type { Job } from '#lib/shared/save.ts';
+import type { Reason } from '../rules.ts';
+import type { Robot, World } from '../world.ts';
+import { siteOf } from './site.ts';
+import { validate, type Task } from './validate.ts';
+
+// The job queues: a new task, ✋ for everyone, and ↶ of a build. A build is split by skill, so the
+// robots work together where the child can see it: Piilu brings a pile of blocks, Kopp builds,
+// and Tilk plants flowers round it afterwards (doc/plan/04-ai-agents.md › Cooperation).
+
+/** Gives a robot a task, or says why it cannot have it. */
+export function assign(
+	world: World,
+	robotId: string,
+	task: Task,
+	source: Job['source'] = 'child'
+): Reason | null {
+	const parsed = validate(world, robotId, task);
+	if (typeof parsed === 'string') return parsed;
+	const robot = world.robots.find((r) => r.id === robotId)!;
+	const job = (cap: Job['cap'], args: Record<string, unknown>, extra: Partial<Job> = {}): Job => ({
+		id: `j${world.nextId++}`,
+		source,
+		cap,
+		args,
+		step: 0,
+		...extra
+	});
+	if (!parsed.plan) {
+		enqueue(robot, job(parsed.cap, parsed.args));
+		return null;
+	}
+	// A job waits until no robot has its `after` job left, so a missing helper holds nobody up.
+	const buildId = `b${world.nextId++}`;
+	const carry = job('transport', { what: 'blocks', to: siteOf(parsed.plan.box).pile }, { buildId });
+	const build = job('build', parsed.args, { buildId, after: carry.id });
+	const plant = job(
+		'plant',
+		{ what: 'flower', around: parsed.plan.box },
+		{ buildId, after: build.id }
+	);
+	const helper = (id: string, j: Job) => {
+		const r = world.robots.find((r) => r.id === id);
+		if (r) enqueue(r, j);
+	};
+	helper('piilu', carry);
+	enqueue(robot, build);
+	helper('tilk', plant);
+	say(world, robot, 'askPiilu');
+	return null;
+}
+
+/** A child's job goes ahead of everything but other child jobs. */
+function enqueue(robot: Robot, job: Job) {
+	const i = job.source === 'child' ? robot.queue.findIndex((j) => j.source !== 'child') : -1;
+	const at = i < 0 ? robot.queue.length : i;
+	robot.queue.splice(at, 0, job);
+	if (at === 0) drop(robot);
+}
+
+/** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it). */
+export function stopRobots(world: World) {
+	for (const r of world.robots) {
+		if (r.queue.length) say(world, r, 'stopped');
+		r.queue = [];
+		drop(r);
+	}
+}
+
+/** ↶ took a build away: nobody goes on with it. */
+export function cancelBuild(world: World, buildId: string) {
+	for (const r of world.robots) {
+		const first = r.queue[0];
+		r.queue = r.queue.filter((j) => j.buildId !== buildId);
+		if (r.queue[0] !== first) drop(r);
+	}
+}
+
+/** Forgets the way and the work in hand, so the next job starts afresh. */
+export function drop(robot: Robot) {
+	robot.goal = null;
+	robot.path = [];
+	robot.aim = null;
+	robot.pause = 0;
+	robot.activity = 'idle';
+}
+
+export const say = (world: World, robot: Robot, line: string) =>
+	world.events.push({ t: 'robotSays', robot: robot.id, line: `${robot.id}.${line}` });

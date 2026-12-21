@@ -68,7 +68,13 @@ describe('save and load', () => {
 		expect(w.nextId).toBe(3);
 		expect(w.player.pos).toEqual([4.5, 2, 4.5]);
 		expect(w.player.avatar).toEqual({ look: 2, color: 5 });
-		expect(toSave(w, json.savedAt)).toEqual(json);
+		const { robots, ...rest } = toSave(w, json.savedAt);
+		expect(rest).toEqual(json);
+		expect(robots.map((r) => [r.id, r.queue])).toEqual([
+			['kopp', []],
+			['tilk', []],
+			['piilu', []]
+		]); // a save from before the robots gets them at home
 	});
 
 	it('refuses what is not a world save', () => {

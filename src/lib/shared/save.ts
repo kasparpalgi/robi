@@ -26,6 +26,42 @@ export const ObjectInstance = z.object({
 });
 export type ObjectInstance = z.infer<typeof ObjectInstance>;
 
+export const RobotId = z.enum(['kopp', 'tilk', 'piilu']);
+export type RobotId = z.infer<typeof RobotId>;
+/** What a robot can do (doc/plan/04-ai-agents.md › Capabilities). */
+export const Capability = z.enum([
+	'move',
+	'build',
+	'collect',
+	'plant',
+	'harvest',
+	'explore',
+	'talk',
+	'transport',
+	'help',
+	'create'
+]);
+export type Capability = z.infer<typeof Capability>;
+
+/** One job in a robot's queue. `args` are checked against the capability (sim/robots/capabilities.ts). */
+export const Job = z.object({
+	id: z.string(),
+	source: z.enum(['child', 'schedule', 'help', 'ai']),
+	cap: Capability,
+	args: z.record(z.string(), z.unknown()),
+	step: int.min(0), // how far it got, so a build resumes after a reload
+	buildId: z.string().optional(), // the build it belongs to: its blocks share one undo entry
+	after: z.string().optional() // waits until no robot has this job left
+});
+export type Job = z.infer<typeof Job>;
+
+export const RobotSave = z.object({
+	id: RobotId,
+	pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
+	queue: z.array(Job) // the current job first
+});
+export type RobotSave = z.infer<typeof RobotSave>;
+
 export const WorldSaveV1 = z.object({
 	version: z.literal(1),
 	id: z.string(),
@@ -39,7 +75,8 @@ export const WorldSaveV1 = z.object({
 	player: z.object({
 		pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
 		avatar: z.object({ look: int, color: int })
-	})
+	}),
+	robots: z.array(RobotSave).default([]) // task 010; an older save gets the robots at home
 });
 export type WorldSave = z.infer<typeof WorldSaveV1>;
 

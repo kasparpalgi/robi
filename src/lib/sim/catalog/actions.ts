@@ -1,8 +1,7 @@
 import type { ObjectInstance } from '#lib/shared/save.ts';
 import { objectBox, toWorld } from '../collide.ts';
 import { RIDE_TICKS, type Ride } from '../ride.ts';
-import { TICKS_PER_DAY } from '../tick.ts';
-import { setObject, type World } from '../world.ts';
+import { TICKS_PER_DAY, setObject, type World } from '../world.ts';
 import type { ObjectDef } from './types.ts';
 
 // What a tap does to the world (the rest of a tap, the animation, is the renderer's). A tap is

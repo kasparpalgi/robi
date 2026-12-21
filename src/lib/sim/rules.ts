@@ -4,6 +4,8 @@ import { defOf } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
 import { cellOf, findPath } from './path.ts';
 import { endRide } from './ride.ts';
+import { assign, stopRobots } from './robots/orders.ts';
+import type { Task } from './robots/validate.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
 
 // The game rules: is a command allowed, and what does it change? A rule checks everything first
@@ -13,7 +15,15 @@ import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts'
 export type Command =
 	| { t: 'placeBlock'; at: Vec3; block: number }
 	| { t: 'removeBlock'; at: Vec3 }
-	| { t: 'placeObject'; def: string; at: Vec3; rot: Rot; size: Size; colors: number[] }
+	| {
+			t: 'placeObject';
+			def: string;
+			at: Vec3;
+			rot: Rot;
+			size: Size;
+			colors: number[];
+			buildId?: string; // part of a robot build
+	  }
 	| {
 			t: 'editObject';
 			id: string;
@@ -23,6 +33,8 @@ export type Command =
 	| { t: 'tapObject'; id: string }
 	| { t: 'walkTo'; at: Vec3 }
 	| { t: 'steer'; x: number; z: number; jump: boolean }
+	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
+	| { t: 'stopRobots' } // ✋
 	| { t: 'undo' }
 	| { t: 'redo' };
 
@@ -37,6 +49,14 @@ export type Reason =
 	| 'unknownObject'
 	| 'tooFar'
 	| 'badSteer'
+	| 'unknownRobot'
+	| 'unknownCap'
+	| 'cannot' // the robot does not have that capability
+	| 'notYet' // a capability that comes in a later task
+	| 'badArgs'
+	| 'unknownTemplate'
+	| 'badParams' // a blueprint's parameters are out of range
+	| 'noRoom'
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
@@ -66,8 +86,9 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return null;
 		}
 		case 'placeObject': {
-			const { def, at, rot, size, colors } = cmd;
+			const { def, at, rot, size, colors, buildId } = cmd;
 			const obj: ObjectInstance = { id: `o${world.nextId}`, defId: def, at, rot, size, colors };
+			if (buildId) obj.buildId = buildId;
 			const reason = checkObject(world, obj);
 			if (reason) return reason;
 			world.nextId++;
@@ -115,6 +136,12 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			world.player.steer = { x: x * scale, z: z * scale, jump };
 			return null;
 		}
+		case 'assignTask':
+			// Not undoable itself: what the robot builds is (one entry per build).
+			return assign(world, cmd.robot, cmd.task);
+		case 'stopRobots':
+			stopRobots(world);
+			return null;
 	}
 }
 

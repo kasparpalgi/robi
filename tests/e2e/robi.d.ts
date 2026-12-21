@@ -30,6 +30,12 @@ interface Robi {
 			}
 		>;
 		player: { pos: number[]; target: number[] | null; ride: { kind: string } | null };
+		robots: {
+			id: string;
+			pos: number[];
+			activity: string;
+			queue: { cap: string; step: number; buildId?: string }[];
+		}[];
 	};
 	renderer: {
 		pick(x: number, y: number): number[] | null;
