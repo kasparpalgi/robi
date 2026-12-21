@@ -53,6 +53,6 @@ test('no key or provider address is in the browser bundle', () => {
 		'sk-ant-',
 		'@anthropic-ai'
 	])
-		expect(text, secret).not.toContain(secret);
+		expect(text.includes(secret), secret).toBe(false); // not toContain: that prints the whole bundle
 	expect(text.length).toBeGreaterThan(1000); // the bundle is there
 });

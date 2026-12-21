@@ -1,0 +1,8 @@
+{
+	"robot": "kopp",
+	"intent": "approximate",
+	"say": "Lendavat autot ma veel teha ei oska. Kas ehitan sulle raketi?",
+	"build": { "name": "Rakett", "parts": [] },
+	"objects": [{ "def": "rocket", "count": 1 }],
+	"helpers": []
+}

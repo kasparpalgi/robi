@@ -2,22 +2,18 @@
 	import { voice } from '#lib/audio/voice.ts';
 	import { closePanels, view } from '#lib/game.svelte.ts';
 	import { createTalk } from '#lib/input/talk.ts';
-	import { sentenceOf } from '#lib/sim/robots/menu.ts';
+	import type { RobotId } from '#lib/shared/save.ts';
 	import HoldToTalk from './HoldToTalk.svelte';
 
-	// 🎤 Räägi, only when the parent has turned voice input on. What was heard fills the command builder:
-	// the pictures, the sentence read aloud, and ✔ or ✖.
+	// 🎤 Räägi, only when the parent has turned voice input on. `ask` (input/wish.ts) answers what was
+	// heard: an order read back in pictures, a see-through build, or words.
+	let { ask }: { ask: (text: string, robot?: RobotId) => Promise<string | null> } = $props();
 	let busy = $state(false);
 
 	const empty = { robot: null, job: null, thing: null, near: null, params: {} };
 	const talk = createTalk({
-		show(order) {
-			closePanels();
-			view.order = { ...order, near: null };
-			voice.say(sentenceOf(order));
-			voice.say('kopp.gotIt', 'kopp', true);
-		},
-		say: (line, who) => voice.say(line, who, true),
+		ask: (text) => ask(text, view.wish ?? undefined),
+		say: (line) => voice.say(line, 'kopp', true),
 		pictures() {
 			closePanels();
 			view.order = { ...empty };

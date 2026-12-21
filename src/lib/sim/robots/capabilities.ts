@@ -27,7 +27,14 @@ export const ARGS = {
 		.object({ to: Vec3, place: z.enum(PLACES).optional() })
 		.or(z.object({ treasure: z.string() })), // leads the child to it
 	talk: z.object({ line: z.string().regex(/^(kopp|tilk|piilu)\.\w+$/) }),
-	build: Part.extend({ more: z.array(Part).max(11).default([]) }), // more: the rest of an AI plan's parts
+	// `more` and `objects`: the rest of an AI plan. A plan of objects only (a rocket) has no blueprint.
+	build: Part.partial({ blueprint: true, at: true }).extend({
+		more: z.array(Part).max(11).default([]),
+		objects: z
+			.array(z.object({ def: z.string(), at: Vec3 }))
+			.max(24)
+			.default([])
+	}),
 	transport: z.object({ what: z.literal('blocks'), to: Vec3 }),
 	plant: z.union([
 		z.object({ what: z.enum(['flower', 'tree', 'carrot']), at: Vec3 }), // carrots get a new bed

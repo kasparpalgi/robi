@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
 import type { Plan } from '#lib/sim/blueprints/index.ts';
+import type { Box } from '#lib/sim/collide.ts';
 import { COLORS, WATER } from '#lib/sim/world.ts';
 import { mount } from './objects.ts';
 import { palette } from './palette.ts';
@@ -38,10 +39,20 @@ export function planBody(plan: Plan, look?: { ok: boolean }): Group {
 	return group;
 }
 
+/** Where the camera looks to see a whole box, and from how far. */
+export function viewOf({ min, max }: Box): { at: number[]; away: number; inside: number } {
+	const size = Math.hypot(...max.map((v, i) => v - min[i]));
+	return {
+		at: [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * 0.45, (min[2] + max[2]) / 2],
+		away: Math.max(9, size * 1.7), // room for the buttons above it
+		inside: size / 2
+	};
+}
+
 /** The build a child is choosing a spot for, and where the camera should look meanwhile. */
 export function createPlanPreview() {
 	const group = new Group();
-	let look: { at: number[]; away: number } | null = null;
+	let look: ReturnType<typeof viewOf> | null = null;
 	return {
 		group,
 		look: () => look,
@@ -51,12 +62,7 @@ export function createPlanPreview() {
 			look = null;
 			if (!plan) return;
 			group.add(planBody(plan, { ok }));
-			const { min, max } = plan.box;
-			const size = Math.hypot(...max.map((v, i) => v - min[i]));
-			look = {
-				at: [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * 0.45, (min[2] + max[2]) / 2],
-				away: Math.max(9, size * 1.7) // room for the buttons above it
-			};
+			look = viewOf(plan.box);
 		}
 	};
 }

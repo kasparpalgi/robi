@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { closePanels, view } from '#lib/game.svelte.ts';
+	import { WISH, closePanels, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 
 	// Under the see-through build: build it here, turn it, or leave it.
@@ -7,14 +7,16 @@
 </script>
 
 <div class="row">
-	<button
-		data-testid="preview-turn"
-		data-say="ring.rotate"
-		aria-label={et.ring.rotate}
-		onclick={turn}
-	>
-		🔄
-	</button>
+	{#if view.placing?.thing !== WISH}
+		<button
+			data-testid="preview-turn"
+			data-say="ring.rotate"
+			aria-label={et.ring.rotate}
+			onclick={turn}
+		>
+			🔄
+		</button>
+	{/if}
 	<button
 		data-testid="preview-ok"
 		class={{ go: true, red: !view.placing?.ok }}

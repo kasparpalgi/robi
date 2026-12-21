@@ -58,7 +58,7 @@ describe('a day on the island', () => {
 		expect(w.robots.map((r) => r.pos)).toEqual(asleep);
 		until(w, 2, 7);
 		expect(w.robots.some((r) => r.activity !== 'charging')).toBe(true);
-	});
+	}, 20_000); // a day and a half, step by step
 
 	it('is the same every time, and goes on after a reload', () => {
 		const [a, b] = [island(7), island(7)];

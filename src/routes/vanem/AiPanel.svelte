@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { et } from '#lib/i18n/et.ts';
+	import { leaveWish } from '#lib/input/wish.ts';
+	import type { RobotId } from '#lib/shared/save.ts';
 	import type { Settings } from '#lib/shared/settings.ts';
 	import type { AiLogEntry } from '#lib/server/store/log.ts';
 
@@ -8,8 +11,18 @@
 		info
 	}: {
 		ai: Settings['ai'];
-		info: { reachable: boolean; logDays: string[]; logDay: string; log: AiLogEntry[] };
+		info: {
+			reachable: boolean;
+			claude: boolean;
+			on: boolean;
+			logDays: string[];
+			logDay: string;
+			log: AiLogEntry[];
+		};
 	} = $props();
+
+	let wish = $state('');
+	let robot = $state<RobotId>('kopp');
 
 	const month = new Date().toISOString().slice(0, 7);
 	const spent = $derived(ai.month === month ? ai.spentThisMonthUsd : 0);
@@ -28,7 +41,11 @@
 
 <h2>Tehisaru (AI)</h2>
 {#if !info.reachable}
-	<p class="note">Serveris pole AI võtit (vaata .env.example). Robotid töötavad ilma.</p>
+	<p class="note">
+		Serveris pole AI-d, kellelt küsida (vaata .env.example). Robotid töötavad ilma.
+	</p>
+{:else if ai.planner.provider === 'claude-code' && !info.claude}
+	<p class="note">Selles arvutis pole Claude'i tellimust. Vastab API võti, mis on tasuline.</p>
 {/if}
 <form method="POST" action="?/ai">
 	<label>
@@ -37,6 +54,14 @@
 			<option value="off">Väljas</option>
 			<option value="with-parent">Ainult kui vanem on kõrval</option>
 			<option value="solo">Sees</option>
+		</select>
+	</label>
+	<label>
+		Kes vastab
+		<select name="provider" value={ai.planner.provider}>
+			<option value="claude-code">Selle arvuti Claude'i tellimus (lisatasuta)</option>
+			<option value="anthropic">Claude'i API võti (tasuline)</option>
+			<option value="openai-compatible">Muu server (.env)</option>
 		</select>
 	</label>
 	<label>
@@ -59,6 +84,7 @@
 		/>
 	</label>
 	<label>Plaanide mudel <input name="planner" value={ai.planner.model} /></label>
+	<label>Vestluse mudel <input name="talker" value={ai.talker.model} /></label>
 	<label>Kontrolli mudel <input name="checker" value={ai.checker.model} /></label>
 	<label>
 		<input name="check" type="checkbox" checked={ai.check} /> Teine arvamus igale vastusele
@@ -75,6 +101,35 @@
 		{#if here}<span role="status">
 				AI on sees kuni {new Date(ai.hereUntil).toLocaleTimeString('et')}.
 			</span>{/if}
+	</form>
+{/if}
+
+{#if info.on}
+	<h3>Kirjuta lapse soov robotile</h3>
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			leaveWish(wish, robot);
+			location.href = '/';
+		}}
+	>
+		<label>
+			Robot
+			<select bind:value={robot}>
+				{#each Object.entries(et.robots) as [id, name] (id)}<option value={id}>
+						{name}
+					</option>{/each}
+			</select>
+		</label>
+		<label>
+			Soov <input
+				bind:value={wish}
+				maxlength="300"
+				placeholder="Ma tahan lendavat autot"
+				required
+			/>
+		</label>
+		<button>Saada mängu</button>
 	</form>
 {/if}
 

@@ -11,6 +11,7 @@ import type { World } from '#lib/sim/world.ts';
 // outside Svelte, 20 times a second (doc/plan/03-architecture.md › The shape of it).
 
 type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
+export const WISH = 'wish';
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
 export const view = $state({
@@ -27,8 +28,11 @@ export const view = $state({
 		thing: string | null;
 		near: Vec3 | null;
 		params: Params;
+		count?: number; // how many to plant
 	} | null,
-	placing: null as { thing: string; params: Params; cell: Vec3; rot: Rot; ok: boolean } | null, // the build waiting for its spot
+	wish: null as RobotId | null, // ✨: the robot that waits to hear a wish
+	thinking: null as RobotId | null, // the robot that waits for the AI's answer
+	placing: null as { thing: string; params: Params; cell: Vec3; rot: Rot; ok: boolean } | null, // the build waiting for its spot. `thing` is WISH for an AI plan
 	ideas: null as Idea[] | null, // the cards behind 💡
 	defId: null as string | null, // the object the next tap on the ground places (tool 'object')
 	selected: null as string | null, // the object with the ring of buttons around it
@@ -42,6 +46,7 @@ export const view = $state({
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
+	ai: false, // the parent has turned the AI on: the ✨ card is there
 	mic: false, // the parent has turned 🎤 on, and this browser can record
 	ending: false // the session is over: the robots go home, and the buttons are gone
 });
@@ -53,7 +58,7 @@ export const shown = (control: Control) =>
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
 	view.menu = view.catalog = false;
-	view.order = view.placing = view.ideas = null;
+	view.order = view.placing = view.ideas = view.wish = null;
 	view.tool = 'walk';
 	view.defId = null;
 }

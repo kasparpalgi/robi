@@ -24,6 +24,13 @@
 		robot && job && (thing || !things.length) ? { robot, job, thing } : null
 	);
 
+	/** ✨: anything else, in the child's own words. */
+	function wish() {
+		const asked = robot;
+		closePanels();
+		view.wish = asked;
+	}
+
 	const thingName = (id: string) => ({ ...et.things, ...et.places })[id as 'house'];
 
 	/** What a tap says: the name, or the whole sentence when the card finishes it. */
@@ -119,6 +126,9 @@
 						onclick={() => (order.job = j)}
 					/>
 				{/each}
+				{#if view.ai && !view.intro}
+					<PictureCard id="wish" say="ui.other" label={et.ui.other} icon="✨" onclick={wish} />
+				{/if}
 			{:else}
 				{#each things as t (t)}
 					<PictureCard

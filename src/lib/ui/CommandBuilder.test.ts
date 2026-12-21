@@ -47,4 +47,12 @@ describe('the command builder', () => {
 		expect(full.ids).toContain('builder-ok');
 		expect(shown({ robot: 'tilk', job: 'come' }).body).toContain('Tilk tuleb siia.');
 	});
+
+	it('has ✨ for anything else after the jobs of a robot, only when the AI is on', () => {
+		expect(shown({ robot: 'tilk' }).ids).not.toContain('wish');
+		view.ai = true;
+		expect(shown({ robot: 'tilk' }).ids).toContain('wish');
+		expect(shown({}).ids).not.toContain('wish');
+		view.ai = false;
+	});
 });

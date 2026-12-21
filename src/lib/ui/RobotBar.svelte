@@ -8,7 +8,7 @@
 	let { open, think }: { open: (robot: RobotId) => void; think: () => void } = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.catalog && shown('robots')}
+{#if !view.placing && !view.order && !view.wish && !view.catalog && shown('robots')}
 	<div class="bar">
 		{#each ROBOT_IDS as r (r)}
 			<button

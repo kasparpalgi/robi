@@ -1,9 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
-import { canReach } from '#lib/server/ai/index.ts';
+import { aiOn, canReach } from '#lib/server/ai/index.ts';
+import { hasClaude } from '#lib/server/ai/providers/claude-code.ts';
 import { KEYS, configured } from '#lib/server/speech/stt.ts';
 import { aiLog } from '#lib/server/store/log.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
+import { Provider } from '#lib/shared/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -34,6 +36,8 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 		snapshots: await worlds.list(id),
 		ai: {
 			reachable: canReach(s.ai.planner),
+			claude: hasClaude(),
+			on: aiOn(s),
 			logDays,
 			logDay,
 			log: (await aiLog.read(logDay)).reverse()
@@ -122,18 +126,20 @@ export const actions: Actions = {
 		const model = (k: string) => String(form.get(k) ?? '').trim();
 		if (!['off', 'with-parent', 'solo'].includes(mode))
 			return fail(400, { error: 'Vali AI režiim.' });
+		const provider = Provider.safeParse(form.get('provider'));
+		if (!provider.success) return fail(400, { error: 'Vali, kes vastab.' });
 		if (!Number.isInteger(calls) || calls < 0 || calls > 1000)
 			return fail(400, { error: 'Päevas on 0–1000 küsimust.' });
 		if (!(budget >= 0 && budget <= 100)) return fail(400, { error: 'Kuu eelarve on 0–100 $.' });
-		if (![model('planner'), model('checker')].every((m) => /^[\w.:/-]{1,80}$/.test(m)))
+		const roles = ['planner', 'talker', 'checker'] as const;
+		if (!roles.every((r) => /^[\w.:/-]{1,80}$/.test(model(r))))
 			return fail(400, { error: 'Vigane mudeli nimi.' });
 		await settingsStore.update((s) => {
 			s.ai.mode = mode as typeof s.ai.mode;
 			s.ai.dailyCalls = calls;
 			s.ai.monthlyBudgetUsd = budget;
 			s.ai.check = form.has('check');
-			s.ai.planner.model = model('planner');
-			s.ai.checker.model = model('checker');
+			for (const r of roles) Object.assign(s.ai[r], { provider: provider.data, model: model(r) });
 		});
 	}),
 

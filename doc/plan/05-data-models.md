@@ -171,6 +171,9 @@ then checks the rules: the robot has the capability, the result fits a free spot
 `{ offline: true, plan | null, line }` (AI off, over the budget, or the model failed twice: the offline
 matcher's plan, if any) or `{ blocked: true, line }`. `line` is the voice id of a fixed, recorded line.
 
+`/api/ai/talk` (POST `{ text, robot, remember }`) answers one of: `{ say }` (≤ 140 characters), `{ wish: true }`
+(it needs a plan), `{ offline: true, line }` or `{ blocked: true, line }`.
+
 ## AI state (`ai.json`)
 
 ```ts
@@ -200,7 +203,7 @@ interface Settings {
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
   calmMode: boolean; quality: "low" | "high";
 }
-interface ModelRef { provider: "anthropic" | "openai-compatible"; model: string;
+interface ModelRef { provider: "claude-code" | "anthropic" | "openai-compatible"; model: string;
                      inPerMTok: number; outPerMTok: number; cachedPerMTok: number }
 ```
 

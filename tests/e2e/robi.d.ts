@@ -2,6 +2,7 @@
 interface Robi {
 	apply(cmd: object): { ok: boolean; reason?: string };
 	say(what: string, who?: string): void; // a robot says a line
+	wish(text: string, robot?: string): Promise<string | null>; // what the child says or the parent types
 	save(): Promise<void> | undefined; // saves the world now (only when the address names a `world`)
 	tapped: string[]; // the ids of objects that were tapped, in order
 	deselect(): void;

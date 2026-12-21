@@ -15,12 +15,14 @@ const LIST: Record<string, [inPerMTok: number, outPerMTok: number]> = {
 export function priceOf(
 	ref: ModelRef
 ): Pick<ModelRef, 'inPerMTok' | 'outPerMTok' | 'cachedPerMTok'> {
-	if (ref.provider !== 'anthropic' || ref.inPerMTok > 0 || ref.outPerMTok > 0) return ref;
+	if (ref.provider === 'openai-compatible' || ref.inPerMTok > 0 || ref.outPerMTok > 0) return ref;
 	const [inPerMTok, outPerMTok] = LIST[ref.model] ?? LIST['claude-opus-5-5'];
 	return { inPerMTok, outPerMTok, cachedPerMTok: inPerMTok / 10 };
 }
 
+/** In USD. `ref.provider` is who really answered: the subscription costs nothing more. */
 export function costOf(ref: ModelRef, u: Usage): number {
+	if (ref.provider === 'claude-code') return 0;
 	const p = priceOf(ref);
 	return (u.input * p.inPerMTok + u.cachedInput * p.cachedPerMTok + u.output * p.outPerMTok) / 1e6;
 }

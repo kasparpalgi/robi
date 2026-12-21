@@ -1,7 +1,7 @@
 import { paramsOf, type Plan } from '#lib/shared/plan.ts';
 import type { RobotId } from '#lib/shared/save.ts';
 import { MENU, PLANTS, type JobWord, type Order } from './menu.ts';
-import { BIG, FILLER, SMALL, TEMPLATES, sized } from './offlineMatch.ts';
+import { BIG, FILLER, SMALL, TEMPLATES, offlineMatch, sized } from './offlineMatch.ts';
 
 // What the child said → an order of the command builder, with no AI. Speech recognition gets about 1 word
 // in 6 of a child's wrong, so a word may differ by a letter or two ("ehida torm" is "ehita torn"). The
@@ -9,6 +9,7 @@ import { BIG, FILLER, SMALL, TEMPLATES, sized } from './offlineMatch.ts';
 
 export interface HeardOrder extends Order {
 	params: Record<string, string | number>; // of the blueprint: "suur" and "väike"
+	count?: number; // how many to plant
 }
 
 /** The start of a word → what it means. */
@@ -133,11 +134,34 @@ export function hearOrder(text: string): HeardOrder | null {
 	return { ...order, params: build ? paramsOf({ params: sized(build, size) }) : {} };
 }
 
-/** An AI plan as an order: its first structure or plant. Null when it has none. */
-export function orderOf(plan: Plan): HeardOrder | null {
-	const part = plan.build.parts[0];
-	if (part) return { robot: 'kopp', job: 'build', thing: part.template, params: paramsOf(part) };
-	const plants = Object.entries(PLANTS);
-	const plant = plan.objects.flatMap((o) => plants.find(([, def]) => def === o.def) ?? [])[0];
-	return plant ? { robot: 'tilk', job: 'plant', thing: plant, params: {} } : null;
+// The start of a word that asks for something to be made, for what no list has ("Ma tahan lendavat autot").
+const ASKS = ['ehita', 'taha', 'soovi', 'istuta', 'pane', 'panna', 'too', 'meisterda', 'valmista'];
+const MAKES = new Set(['tee', 'teeme', 'teha', 'teeks', 'teed']);
+
+/** Does the child want something made? If not, it is talk, and a robot answers it. */
+export const isWish = (text: string) =>
+	offlineMatch(text) !== null ||
+	wordsOf(text).some((w) => MAKES.has(w) || ASKS.some((s) => w.startsWith(s)));
+
+/** Did the child ask for more than the order says: "puumaja, bassein ja kolm liumäge"? */
+export function wantsMore(text: string, order: Order): boolean {
+	const plan = offlineMatch(text)?.plan;
+	if (!plan) return false;
+	const count = plan.build.parts.length + plan.objects.reduce((n, o) => n + o.count, 0);
+	return count > (order.thing === 'slideTower' ? 2 : 1); // "liumäega torn" is one thing
+}
+
+/**
+ * An AI plan as an order of the command builder, when nothing is built: planting, a look round, a
+ * pile of blocks. An empty `thing` is for the child to choose. Null: it is a build, or only talk.
+ */
+export function orderOf({ intent, build, objects }: Plan): HeardOrder | null {
+	if (build.parts.length) return null;
+	if (intent === 'explore') return { robot: 'piilu', job: 'explore', thing: null, params: {} };
+	if (intent === 'transport')
+		return { robot: 'kopp', job: 'transport', thing: 'blocks', params: {} };
+	if (intent !== 'plant' || objects.length !== 1) return null;
+	const [thing] = Object.entries(PLANTS).find(([, def]) => def === objects[0].def) ?? [];
+	const { count } = objects[0];
+	return thing ? { robot: 'tilk', job: 'plant', thing, params: {}, count } : null;
 }

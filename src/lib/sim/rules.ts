@@ -98,7 +98,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			const obj: ObjectInstance = { id: `o${world.nextId}`, defId: def, at, rot, size, colors };
 			if (buildId) obj.buildId = buildId;
 			if (defOf(def)?.hidden) return 'unknownDef';
-			const reason = locked(world, def) ? 'locked' : checkObject(world, obj);
+			// A robot may build what is still in a chest: only the child's own catalogue waits for it.
+			const reason = !buildId && locked(world, def) ? 'locked' : checkObject(world, obj);
 			if (reason) return reason;
 			world.nextId++;
 			edit.object(obj.id, obj);

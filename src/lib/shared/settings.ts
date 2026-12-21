@@ -4,9 +4,14 @@ import { z } from 'zod';
 // missing or older file still loads. Prices are USD per million tokens (list prices, 20 Dec 2026), so a
 // new model is a setting, not a code change.
 
+// Who answers: the Claude subscription signed in on the server (where there is none, the API key), the API
+// key, or a server with OpenAI's API.
+export const Provider = z.enum(['claude-code', 'anthropic', 'openai-compatible']);
+export type Provider = z.infer<typeof Provider>;
+
 const ModelRef = (model: string, inPerMTok: number, outPerMTok: number) =>
 	z.object({
-		provider: z.enum(['anthropic', 'openai-compatible']).default('anthropic'),
+		provider: Provider.default('claude-code'),
 		model: z.string().min(1).default(model),
 		inPerMTok: z.number().min(0).default(inPerMTok),
 		outPerMTok: z.number().min(0).default(outPerMTok),

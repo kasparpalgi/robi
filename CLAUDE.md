@@ -15,8 +15,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   `npm run check` (svelte-check on TS 7) · `npm test` (Vitest: `src/**/*.test.ts`, `tests/*.test.ts`) ·
   `npm run test:coverage` (fails under 90 % lines in `src/lib/sim/`) ·
   `npm run test:e2e` (Playwright in `tests/e2e/`, on the installed Chrome or Chromium with SwiftShader WebGL, against a production build on port 4173;
-  `E2E_GPU=1` uses the graphics card and takes 2 minutes) · `npm run eval:ai` (the live AI eval: about 60 wishes
-  through the real gateway with the key in `.env`, ~$0.12).
+  `E2E_GPU=1` uses the graphics card and takes about 5 minutes) · `npm run eval:ai` (the live AI eval: about 60 wishes
+  and talk lines through the real gateway, on this machine's Claude subscription; `-- --key` uses the key in `.env`, ~$0.12).
 - **Voices**: every Estonian string lives in `src/lib/i18n/` and has a recording in `static/voice/`. After adding or
   changing one, run `npm run voices` (needs ffmpeg and the internet; records only what changed), or `npm test` fails.
   A button says its name when it has `data-say="<voice id>"`. A robot speaks with `voice.say('kopp.done1')`.
@@ -30,9 +30,13 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   it only when the address has `intro`. The session ends with a sunset, the robots going home and pictures (`sim/diary.ts`).
 - **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. `closePanels()`
   (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
+- **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
+  → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
+  The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only
+  with `ai` in the address; e2e uses the fake `claude` in `tests/fixtures/bin/`.
 - **Voice input**: 🎤 (`ui/TalkButton.svelte`) → `/api/stt` (`server/speech/stt.ts`, never stores sound) → `hearOrder()` in
-  `sim/robots/hear.ts` (fuzzy, no AI) → `/api/ai/plan` only when that finds nothing → the command builder shows the order,
-  and ✔ starts it. The child records test wishes (`et.wishes`) at `/vanem/haal`; `npm run eval:stt` compares the
+  `sim/robots/hear.ts` (fuzzy, no AI) → the command builder shows the order, and ✔ starts it. What it can't make an order of
+  is a wish. The child records test wishes (`et.wishes`) at `/vanem/haal`; `npm run eval:stt` compares the
   providers on them. The e2e microphone is `tests/fixtures/speech/tower.wav`. Browsers allow a microphone only on localhost or https.
 - **Secrets**: keys are listed in `.env.example`. The real `.env` is never committed.
 

@@ -11,12 +11,19 @@ const usage = { input: 2000, cachedInput: 5000, output: 600 };
 const WISH = 'Ehita mulle suur puumaja, kus on bassein ja kolm liumäge';
 const FREE = 'Ehita mulle lendav loss pilvede peale'; // not every word is known offline
 
-function setup(replies: string[], ai: object = {}, check = true) {
+const TALKER = { talker: { model: 'talker' } }; // a name of its own: the checker is Haiku too
+
+function setup(
+	replies: string[],
+	ai: object = {},
+	check = true,
+	id: LlmProvider['id'] = 'anthropic'
+) {
 	let s = Settings.parse({ ai: { mode: 'solo', check, ...ai } });
 	const log: Omit<AiLogEntry, 't'>[] = [];
 	const asked: string[] = [];
 	const provider: LlmProvider = {
-		id: 'anthropic',
+		id,
 		async generate({ model, messages }) {
 			asked.push(model);
 			if (model === 'claude-haiku-5-5')
@@ -104,9 +111,48 @@ describe('the AI gateway', () => {
 			plan: null,
 			line: 'tilk.aiOff'
 		});
-		expect(defaultProvider(Settings.parse({}).ai.planner, {})).toBeNull();
-		expect(defaultProvider(Settings.parse({}).ai.planner, { ANTHROPIC_API_KEY: 'k' })?.id).toBe(
-			'anthropic'
-		);
+	});
+
+	it('talks: one safe line, or a wish for the planner', async () => {
+		const say = 'Tere! Mis värvi torni ehitame?';
+		const t = setup([JSON.stringify({ say, wish: false })], TALKER);
+		expect(await t.gateway.talk('Tere, Kopp!', 'kopp', 'Game day 2.')).toEqual({ say });
+		expect(t.log.map((e) => [e.kind, e.blocked])).toEqual([
+			['check', undefined],
+			['talk', undefined]
+		]);
+		const w = setup([JSON.stringify({ say: 'Olgu.', wish: true })], TALKER);
+		expect(await w.gateway.talk('lennuk oleks tore')).toEqual({ wish: true });
+		expect(w.log.map((e) => e.kind)).toEqual(['talk']); // nothing to check: it is not said
+	});
+
+	it('never says a line that is too long, unsafe or asked for with bad words', async () => {
+		const long = JSON.stringify({ say: 'a'.repeat(141), wish: false });
+		const t = setup([long, long], TALKER);
+		expect(await t.gateway.talk('Tere!', 'tilk')).toEqual({ offline: true, line: 'tilk.aiOff' });
+		const love = setup([JSON.stringify({ say: 'Ma armastan sind!', wish: false })], TALKER);
+		expect(await love.gateway.talk('Tere!')).toEqual({ blocked: true, line: 'kopp.notThat' });
+		const bad = setup([], TALKER);
+		expect(await bad.gateway.talk('sa oled loll')).toEqual({ blocked: true, line: 'kopp.notThat' });
+		expect(bad.asked).toEqual([]);
+	});
+
+	it('counts no money for the subscription, but still the calls a day', async () => {
+		const free = { monthlyBudgetUsd: 0 };
+		const t = setup([recorded('flying-car.json')], free, true, 'claude-code');
+		expect(await t.gateway.plan(FREE)).toMatchObject({ source: 'ai' });
+		expect(t.settings().ai).toMatchObject({ spentThisMonthUsd: 0, calls: { count: 2 } });
+		const u = setup([], { dailyCalls: 0 }, true, 'claude-code');
+		expect(await u.gateway.plan(FREE)).toMatchObject({ offline: true });
+	});
+
+	it('asks the subscription where there is one, else the API key', () => {
+		const ref = Settings.parse({}).ai.planner;
+		expect(ref.provider).toBe('claude-code');
+		expect(defaultProvider(ref, {}, true)?.id).toBe('claude-code');
+		expect(defaultProvider(ref, { ANTHROPIC_API_KEY: 'k' }, false)?.id).toBe('anthropic');
+		expect(defaultProvider(ref, {}, false)).toBeNull();
+		const key = { ...ref, provider: 'anthropic' as const };
+		expect(defaultProvider(key, { ANTHROPIC_API_KEY: 'k' }, true)?.id).toBe('anthropic');
 	});
 });

@@ -94,7 +94,9 @@ export function runPlant(world: World, robot: Robot, job: Job): boolean {
 	if (!arrive(world, robot, 'at' in args ? beside(world, at) : at)) return false;
 	robot.activity = 'idle';
 	if (waiting(world, job)) return false; // at the first spot, until Kopp is done
-	if (job.step === 0) tell(world, robot, job, 'planting');
+	const next = robot.queue[1]; // of several plants, only the last is talked about
+	const quiet = next?.cap === 'plant' && next.source === 'child' && !next.buildId;
+	if (job.step === 0 && !quiet) tell(world, robot, job, 'planting');
 	const def = PLANTS[args.what];
 	const colors = def === 'flower' ? [FLOWERS[job.step % FLOWERS.length]] : [];
 	const { buildId } = job;
@@ -106,7 +108,7 @@ export function runPlant(world: World, robot: Robot, job: Job): boolean {
 	robot.aim = at;
 	robot.pause = WORK;
 	if (++job.step < spots.length) return false;
-	tell(world, robot, job, 'done1');
+	if (!quiet) tell(world, robot, job, 'done1');
 	if (job.source !== 'schedule' && !bed)
 		remember(world, robot.id, { kind: 'planted', what: args.what, with: 'child' });
 	return true;

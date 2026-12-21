@@ -1,11 +1,11 @@
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // The production server (`npm start`) on a spare port, driven by the installed Google Chrome, or by
 // Chromium where there is no Chrome. SwiftShader gives it a software WebGL, so three.js renders
-// without a GPU. With one, `E2E_GPU=1 npm run test:e2e` takes 2 minutes.
+// without a GPU. With one, `E2E_GPU=1 npm run test:e2e` takes about 5 minutes.
 // The data folder is also read by the tests (workers inherit the variable).
 process.env.ROBI_E2E_DIR ??= mkdtempSync(join(tmpdir(), 'robi-e2e-'));
 const gpu = Boolean(process.env.E2E_GPU);
@@ -28,9 +28,10 @@ export default defineConfig({
 	fullyParallel: gpu,
 	webServer: {
 		command: 'npm run build && npm start',
-		// Saves go to a folder of their own.
+		// Saves go to a folder of their own, and `claude` is a script that answers what was recorded.
 		env: {
 			PORT: '4173',
+			PATH: `${join(import.meta.dirname, 'tests/fixtures/bin')}${delimiter}${process.env.PATH}`,
 			DATA_DIR: process.env.ROBI_E2E_DIR,
 			UTHPC_BASE_URL: 'http://127.0.0.1:4174/v1'
 		},

@@ -1,31 +1,26 @@
-import type { RobotId } from '#lib/shared/save.ts';
-import type { PlanReply } from '#lib/server/ai/gateway.ts';
-import { hearOrder, orderOf, type HeardOrder } from '#lib/sim/robots/hear.ts';
-
-// From the child's recording to an order: speech recognition, then the known words, then the AI (when the
-// parent has it on). The order is only shown; the ✔ of the command builder starts it. After two misses
-// in a row the picture builder opens instead.
+// From the child's recording to an answer: speech recognition, then `ask` (wish.ts). After two misses in
+// a row the picture builder opens instead.
 
 export interface Talk {
-	show(order: HeardOrder): void; // read it back
-	say(line: string, who?: RobotId): void;
+	/** Answers the words. Gives back a line when nobody understood them. */
+	ask(text: string): Promise<string | null>;
+	say(line: string): void;
 	pictures(): void; // open the builder with nothing chosen
 	fetch: typeof fetch;
 }
 
-export function createTalk({ show, say, pictures, fetch }: Talk) {
+export function createTalk({ ask, say, pictures, fetch }: Talk) {
 	let misses = 0;
 
-	async function ask<T>(url: string, body: BodyInit, type: string): Promise<T> {
-		const signal = AbortSignal.timeout(30_000);
-		const res = await fetch(url, {
+	async function transcribe(wav: Blob): Promise<string> {
+		const res = await fetch('/api/stt', {
 			method: 'POST',
-			body,
-			headers: { 'content-type': type },
-			signal
+			body: wav,
+			headers: { 'content-type': 'audio/wav' },
+			signal: AbortSignal.timeout(30_000)
 		});
-		if (!res.ok) throw new Error(`${url}: ${res.status}`);
-		return res.json();
+		if (!res.ok) throw new Error(`/api/stt: ${res.status}`);
+		return ((await res.json()) as { text: string }).text;
 	}
 
 	function miss(line: string) {
@@ -35,27 +30,15 @@ export function createTalk({ show, say, pictures, fetch }: Talk) {
 		pictures();
 	}
 
-	function got(order: HeardOrder) {
-		misses = 0;
-		show(order);
-	}
-
 	return async function heard(wav: Blob | null) {
 		if (!wav) return say('kopp.holdToTalk');
+		let text: string;
 		try {
-			const { text } = await ask<{ text: string }>('/api/stt', wav, 'audio/wav');
-			if (!text) return miss('kopp.notUnderstood');
-			const order = hearOrder(text);
-			if (order) return got(order);
-			const json = JSON.stringify({ text });
-			const reply = await ask<PlanReply>('/api/ai/plan', json, 'application/json');
-			if ('blocked' in reply) return say(reply.line);
-			const planned = reply.plan && orderOf(reply.plan);
-			if (planned) return got(planned);
-			if (reply.plan?.intent === 'talk') return say(reply.plan.say, reply.plan.robot);
-			miss('kopp.notUnderstood');
+			text = await transcribe(wav);
 		} catch {
-			miss('kopp.failed');
+			return miss('kopp.failed');
 		}
+		if (!text || (await ask(text))) return miss('kopp.notUnderstood');
+		misses = 0;
 	};
 }

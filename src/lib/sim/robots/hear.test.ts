@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { et } from '#lib/i18n/et.ts';
 import { offlineMatch } from './offlineMatch.ts';
-import { hearOrder, orderOf } from './hear.ts';
+import { hearOrder, isWish, orderOf, wantsMore } from './hear.ts';
 import { sentenceOf } from './menu.ts';
 
 /** "kopp build tower", as short as the tests need. */
@@ -70,16 +70,35 @@ describe('hearing an order', () => {
 	});
 });
 
-it('an AI plan becomes the order of its first structure or plant', () => {
-	expect(orderOf(offlineMatch('suur puumaja ja bassein')!.plan)).toEqual({
-		robot: 'kopp',
-		job: 'build',
-		thing: 'treehouse',
-		params: { size: 'L' }
-	});
-	expect(orderOf(offlineMatch('istuta kolm lille')!.plan)).toMatchObject({
-		robot: 'tilk',
-		thing: 'flower'
-	});
+it('an AI plan is an order when nothing is built', () => {
+	const { plan } = offlineMatch('istuta kolm lille')!;
+	expect(orderOf(plan)).toMatchObject({ robot: 'tilk', job: 'plant', thing: 'flower', count: 3 });
+	const none = { ...plan, objects: [] };
+	expect(orderOf({ ...none, intent: 'explore' })).toMatchObject({ job: 'explore', thing: null });
+	expect(orderOf({ ...none, intent: 'transport' })).toMatchObject({ thing: 'blocks' });
+	expect(orderOf({ ...none, intent: 'talk' })).toBeNull();
+	expect(orderOf({ ...plan, intent: 'approximate' })).toBeNull(); // flowers for a rainbow: a build to say ✔ to
+	expect(orderOf(offlineMatch('suur puumaja ja bassein')!.plan)).toBeNull();
 	expect(orderOf(offlineMatch('ehita auto')!.plan)).toBeNull();
+});
+
+it('knows when the child asks for more than one order can hold', () => {
+	const more = (text: string) => wantsMore(text, hearOrder(text)!);
+	expect(more('Ehita mulle suur puumaja, kus on bassein ja kolm liumäge')).toBe(true);
+	expect(more('ehita kaks torni')).toBe(true);
+	expect(more('istuta kolm puud')).toBe(true);
+	for (const text of [...Object.values(et.wishes), 'ehita liumäega torn', 'ehita liumägi'])
+		expect(more(text), text).toBe(false);
+});
+
+it('tells a wish from talk', () => {
+	for (const text of ['Ma tahan lendavat autot', 'tee midagi ilusat', 'raketti', 'Ehita draakon'])
+		expect(isWish(text), text).toBe(true);
+	for (const text of [
+		'Tere, Kopp!',
+		'Mis su lemmikvärv on?',
+		'räägi mulle lugu',
+		'miks taevas on sinine'
+	])
+		expect(isWish(text), text).toBe(false);
 });

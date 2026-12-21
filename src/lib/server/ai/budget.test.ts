@@ -29,7 +29,9 @@ describe('the budget', () => {
 
 	it('prices a call, also when an older settings file stored 0', () => {
 		const usage = { input: 1_000_000, cachedInput: 1_000_000, output: 100_000 };
-		const sonnet = Settings.parse({}).ai.planner;
+		const free = Settings.parse({}).ai.planner; // the subscription
+		expect(costOf(free, usage)).toBe(0);
+		const sonnet = { ...free, provider: 'anthropic' as const };
 		expect(costOf(sonnet, usage)).toBeCloseTo(2 + 0.2 + 1);
 		expect(costOf({ ...sonnet, inPerMTok: 0, outPerMTok: 0, cachedPerMTok: 0 }, usage)).toBeCloseTo(
 			3.2

@@ -35,7 +35,7 @@ export type GameEvent =
 	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
 	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
-	| { t: 'built'; min: Vec3; max: Vec3 }; // a robot has finished a build: its box
+	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
 /** The exact value something had before a command changed it. Undo writes it back. */
 export type Change = { at: Vec3; block: number } | { id: string; obj: ObjectInstance | null };

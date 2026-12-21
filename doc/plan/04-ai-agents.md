@@ -76,13 +76,16 @@ The child says: *"Ehita mulle suur puumaja, kus on bassein ja kolm liumäge."*
    Piilu still carries a block pile over, because that's fun to watch.
 4. **Build.** A preview (see-through) → the child taps ✔ → robots work, animated (about 20 blocks a
    second, with a sound per row). ✋ Stopp at any time.
+   The game finds the place itself: each part stands on its own ground, moves aside when something is in
+   the way, and the loose objects go round the first part (`planToJobs.ts`, `findPlanSite`). When it does
+   not all fit, a smaller part of the plan is shown instead.
 5. **Show.** The camera turns to the build. "Valmis! Vaata!"
 6. **Change it.** The build is ordinary blocks and objects tagged with a `buildId`. ↶ removes it in
    one step, and any piece can be recoloured, moved or removed by hand.
 
 **When it isn't supported**, the plan has `intent: "approximate"`, and `say` offers the closest thing
-from the catalogue: "Lendavat autot ma veel teha ei oska. Kas ehitan sulle raketi?" The prompt lists
-what exists. The schema allows only catalogue ids (an `enum`), so the model *cannot* name an object that doesn't exist.
+from the catalogue: "Lendavat autot ma veel teha ei oska. Kas ehitan sulle raketi?" The offered thing is in the plan, so the
+preview shows it and ✔ builds it, even when it is still locked in a treasure chest. The prompt lists what exists. The schema allows only catalogue ids (an `enum`), so the model *cannot* name an object that doesn't exist.
 
 **When AI is off, over budget or offline,** the **offline matcher** runs instead: Estonian keyword
 stems ("puumaja", "torn", "sild", "liumä…") are mapped to templates, and the command builder always
@@ -99,6 +102,9 @@ works. Simple requests still work. Complex ones get "Mu mõttemootor puhkab tän
   are fine"). Sadness or a secret → "Räägi sellest kodus täiskasvanule." Short everyday Estonian, the
   informal "sina".
 - Every LLM sentence passes the output check (06) before it is spoken.
+- **Talk or wish?** (`input/wish.ts`) Words that sound like a wish go to `/api/ai/plan`, the rest to
+  `/api/ai/talk`. The talker answers `{ wish: true }` when it was a wish after all, and the game asks for a plan.
+- The child speaks (🎤), or a parent types the wish at `/vanem` ("Kirjuta lapse soov robotile").
 
 ## Memory: what robots remember
 
@@ -107,13 +113,14 @@ works. Simple requests still work. Complex ones get "Mu mõttemootor puhkab tän
   becomes short Estonian lines: "3. päeval ehitasime koos järve äärde puumaja."
 - At most 30 facts per robot. Old ones fold into "favourites" counts (for example, built 5 towers).
 - Robots never store the child's own words. Those exist only in the parent's AI log (06).
+- The robot spoken to gets its own memory in the prompt, until it has mentioned an earlier build once in the session.
 - That is enough for "Eile ehitasime koos puumaja! Kas paneme sellele katuse?", and it is private by design.
 
 ## Provider adapter
 
 ```ts
 interface LlmProvider {
-  id: string;                                   // "anthropic" | "openai-compatible"
+  id: string;                                   // "claude-code" | "anthropic" | "openai-compatible"
   generate<T>(req: {
     model: string; system: string; messages: { role: "user" | "assistant"; content: string }[];
     schema: z.ZodType<T>; maxTokens: number;
@@ -125,7 +132,8 @@ interface LlmProvider {
   block, and a timeout of 12 s. `openai-compatible.ts`: `response_format: json_schema`, for OpenAI,
   Ollama or UT HPC.
 - `claude-code.ts`: runs `claude -p --json-schema` on the server machine, so the AI is paid by the Claude
-  subscription signed in there (about 3 s a line, no API key). Only for the family's own server: a game
+  subscription signed in there (about 3 s a line, no API key). It is the default. Without the `claude`
+  program the gateway uses the API key, if there is one. Only for the family's own server: a game
   that others play over the internet uses `anthropic.ts` with an API key.
 - The gateway does the rest the same way for every provider: input check → budget → call → `zod.parse`
   → output check → log → reply. A provider error or invalid JSON → one retry → the offline matcher.

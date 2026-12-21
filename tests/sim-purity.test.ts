@@ -45,13 +45,15 @@ describe('src/lib/sim stays pure', () => {
 	// the production bundle then sees NaN where the tests saw a number.
 	it('has no import cycles', () => {
 		const cycles: string[] = [];
+		const done = new Set<string>(); // files whose imports have all been followed
 		const visit = (file: string, path: string[]) => {
 			for (const next of imports(file)) {
 				if (path.includes(next)) cycles.push([...path.slice(path.indexOf(next)), next].join(' → '));
-				else if (path.length < 30) visit(next, [...path, next]);
+				else if (!done.has(next)) visit(next, [...path, next]);
 			}
+			done.add(file);
 		};
-		for (const f of files.filter((f) => !f.endsWith('.test.ts'))) visit(f, [f]);
+		for (const f of files.filter((f) => !f.endsWith('.test.ts'))) if (!done.has(f)) visit(f, [f]);
 		expect(cycles).toEqual([]);
 	});
 });

@@ -18,7 +18,7 @@ export interface GenerateRequest<T> {
 }
 
 export interface LlmProvider {
-	id: 'anthropic' | 'openai-compatible';
+	id: 'anthropic' | 'openai-compatible' | 'claude-code';
 	/** The answer as parsed JSON, not yet checked against the schema: the gateway does that. Throws on any failure. */
 	generate<T>(req: GenerateRequest<T>): Promise<{ data: unknown; usage: Usage }>;
 }

@@ -1,6 +1,7 @@
 import { Capability, type Rot, type Vec3 } from '#lib/shared/save.ts';
 import { expand, type Plan } from '../blueprints/index.ts';
-import { blocked, fits } from '../collide.ts';
+import { defOf } from '../catalog/index.ts';
+import { blocked, fits, objectBox } from '../collide.ts';
 import type { Reason } from '../rules.ts';
 import { SIZE, inBounds, type World } from '../world.ts';
 import { ARGS, CAPS, isReady } from './capabilities.ts';
@@ -24,8 +25,10 @@ export function parseTask(task: Task): Parsed | Reason {
 	if (!isReady(cap.data)) return 'notYet';
 	const args = ARGS[cap.data].safeParse(task.args);
 	if (!args.success) return 'badArgs';
-	if (!('blueprint' in args.data)) return { cap: cap.data, args: args.data };
-	const plan = expandAll([args.data, ...args.data.more]);
+	if (!('more' in args.data)) return { cap: cap.data, args: args.data };
+	const { blueprint, at, params, rot, more, objects } = args.data;
+	const first = blueprint && at ? [{ blueprint, at, params, rot }] : [];
+	const plan = expandAll([...first, ...more], objects);
 	return typeof plan === 'string' ? plan : { cap: cap.data, args: args.data, plan };
 }
 
@@ -33,14 +36,21 @@ export const MAX_BLOCKS = 2000;
 export const MAX_OBJECTS = 30;
 
 type Part = { blueprint: string; params: unknown; at: Vec3; rot: Rot };
-/** Several blueprints as one build, from the bottom row up. Parts must not share a cell. */
-function expandAll(parts: Part[]): Plan | Reason {
+/** Blueprints and objects as one build, from the bottom row up. Parts must not share a cell. */
+function expandAll(parts: Part[], things: { def: string; at: Vec3 }[]): Plan | Reason {
 	const plans: Plan[] = [];
+	for (const { def: defId, at } of things) {
+		const def = defOf(defId);
+		if (!def || def.hidden) return 'unknownDef';
+		const piece = { defId, at, rot: 0 as const, size: 'M' as const, colors: [] };
+		plans.push({ blocks: [], objects: [piece], box: objectBox({ ...piece, id: '' }) });
+	}
 	for (const { blueprint, params, at, rot } of parts) {
 		const plan = expand(blueprint, params, at, rot);
 		if (typeof plan === 'string') return plan;
 		plans.push(plan);
 	}
+	if (!plans.length) return 'badArgs';
 	if (plans.length === 1) return plans[0];
 	const blocks = plans.flatMap((p) => p.blocks);
 	const objects = plans.flatMap((p) => p.objects);
@@ -69,12 +79,16 @@ export function validate(world: World, robotId: string, task: Task): Reason | Pa
 	return at && !inBounds(at) ? 'outOfBounds' : parsed;
 }
 
-/** Is the whole build inside the world, on free cells? */
-export function checkSite(world: World, plan: Plan): Reason | null {
+/** Is the whole build, moved by `by`, inside the world, on free cells? */
+export function checkSite(world: World, plan: Plan, by: Vec3 = [0, 0, 0]): Reason | null {
 	const { min, max } = plan.box;
-	if (min.some((v) => v < 0) || max.some((v, i) => v > SIZE[i])) return 'outOfBounds';
-	for (const [[x, y, z]] of plan.blocks)
+	if (min.some((v, i) => v + by[i] < 0) || max.some((v, i) => v + by[i] > SIZE[i]))
+		return 'outOfBounds';
+	const move = (at: Vec3): Vec3 => [at[0] + by[0], at[1] + by[1], at[2] + by[2]];
+	for (const [cell] of plan.blocks) {
+		const [x, y, z] = move(cell);
 		if (blocked(world, { min: [x, y, z], max: [x + 1, y + 1, z + 1] })) return 'noRoom';
-	for (const o of plan.objects) if (!fits(world, { ...o, id: '' })) return 'noRoom';
+	}
+	for (const o of plan.objects) if (!fits(world, { ...o, at: move(o.at), id: '' })) return 'noRoom';
 	return null;
 }

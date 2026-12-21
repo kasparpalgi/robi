@@ -10,5 +10,6 @@ const Body = z.object({ text: z.string().min(1).max(1000), robot: RobotId.defaul
 export const POST: RequestHandler = async ({ request }) => {
 	const body = Body.safeParse(await request.json().catch(() => null));
 	if (!body.success) error(400, 'text and robot');
-	return json(await gateway.plan(body.data.text, body.data.robot, await activeWorldSummary()));
+	const { text, robot } = body.data;
+	return json(await gateway.plan(text, robot, await activeWorldSummary(robot)));
 };

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { flatWorld } from '../testing.ts';
 import { TICK_SECONDS, step } from '../tick.ts';
-import { DAWN, TICKS_PER_DAY, TICKS_PER_HOUR, drainEvents } from '../world.ts';
+import { DAWN, TICKS_PER_DAY, TICKS_PER_HOUR, dayOf, drainEvents } from '../world.ts';
 import { MAX_FACTS, memoryLines, recall, remember } from './memory.ts';
 
 describe('memory', () => {
@@ -40,12 +40,12 @@ describe('memory', () => {
 		remember(w, 'kopp', { kind: 'built', what: 'treehouse', near: 'lake', with: 'child' });
 		w.time += TICKS_PER_DAY;
 		remember(w, 'kopp', { kind: 'helped', what: 'tilk', with: 'child' });
-		expect(memoryLines(w, 'kopp')).toEqual([
+		expect(memoryLines(w.ai, dayOf(w), 'kopp')).toEqual([
 			'Täna aitasime koos.',
 			'Eile ehitasime koos järve äärde puumaja.',
 			'1. päeval ehitasime koos torni.'
 		]);
-		expect(memoryLines(w, 'kopp', 1)).toHaveLength(1);
-		expect(memoryLines(w, 'tilk')).toEqual([]);
+		expect(memoryLines(w.ai, dayOf(w), 'kopp', 1)).toHaveLength(1);
+		expect(memoryLines(w.ai, dayOf(w), 'tilk')).toEqual([]);
 	});
 });

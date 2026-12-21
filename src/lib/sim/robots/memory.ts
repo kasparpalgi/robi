@@ -1,6 +1,7 @@
-import type { MemoryFact } from '#lib/shared/ai-state.ts';
+import type { AiState, MemoryFact } from '#lib/shared/ai-state.ts';
 import type { RobotId } from '#lib/shared/save.ts';
 import { BUILT, NEAR, PLANTED } from '#lib/i18n/memory.ts';
+import { defOf } from '../catalog/index.ts';
 import { dayOf, type World } from '../world.ts';
 
 // What the robots remember: facts from game events (doc/plan/04-ai-agents.md › Memory).
@@ -40,27 +41,30 @@ export function recall(world: World): { robot: RobotId; line: string } | null {
 }
 
 /** "Eile", "Täna" or "3. päeval": when a fact happened, as seen from today. */
-function when(world: World, day: number): string {
-	const ago = dayOf(world) - day;
+function when(today: number, day: number): string {
+	const ago = today - day;
 	return ago === 0 ? 'Täna' : ago === 1 ? 'Eile' : `${day}. päeval`;
 }
 
 /** One fact as a short Estonian sentence for a prompt: "Eile ehitasime koos järve äärde puumaja." */
-export function memoryLine(world: World, f: MemoryFact): string {
+function memoryLine(today: number, f: MemoryFact): string {
 	const near = f.near && NEAR[f.near] ? ` ${NEAR[f.near]}` : '';
 	const done = {
-		built: [f.with ? 'ehitasime koos' : 'ehitasin', BUILT[f.what] ?? f.what],
+		built: [
+			f.with ? 'ehitasime koos' : 'ehitasin',
+			BUILT[f.what] ?? defOf(f.what)?.nameEt.toLowerCase() ?? f.what
+		],
 		planted: [f.with ? 'istutasime koos' : 'istutasin', PLANTED[f.what] ?? f.what],
 		found: [f.with ? 'leidsime koos' : 'leidsin', 'aarde'],
 		helped: [f.with ? 'aitasime koos' : 'aitasin', '']
 	}[f.kind];
-	return `${when(world, f.day)} ${done[0]}${near} ${done[1]}`.trimEnd() + '.';
+	return `${when(today, f.day)} ${done[0]}${near} ${done[1]}`.trimEnd() + '.';
 }
 
 /** What a robot remembers, newest first, for the prompts. Only what was done with the child. */
-export const memoryLines = (world: World, robot: RobotId, max = 5): string[] =>
-	world.ai.memory[robot]
+export const memoryLines = (ai: AiState, today: number, robot: RobotId, max = 5): string[] =>
+	ai.memory[robot]
 		.filter((f) => f.with)
 		.toReversed()
 		.slice(0, max)
-		.map((f) => memoryLine(world, f));
+		.map((f) => memoryLine(today, f));

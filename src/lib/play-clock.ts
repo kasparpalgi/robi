@@ -9,6 +9,7 @@ export interface PlayInfo {
 	session: number;
 	tts: boolean; // the parent's switch for the voices
 	stt: boolean; // 🎤 is on, and the server can turn speech into text
+	ai: boolean; // the child may ask for anything: the ✨ card is there
 	calm: boolean; // the robots work, but do not interrupt
 }
 

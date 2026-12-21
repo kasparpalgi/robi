@@ -26,6 +26,10 @@ describe('the AI plan', () => {
 		});
 		expect(Plan.safeParse(part({ params: [{ name: 'size', value: 'XL' }] })).success).toBe(false);
 		expect(Plan.safeParse(part({ attach: 'east', to: 0 })).success).toBe(false);
+		const empty = { ...ok, build: { name: '', parts: [] }, objects: [], intent: 'approximate' };
+		expect(Plan.safeParse(empty).success).toBe(false); // an offer of nothing
+		expect(Plan.safeParse({ ...empty, intent: 'talk' }).success).toBe(true);
+		expect(Plan.safeParse(fixture('flying-car.json')).success).toBe(true);
 		expect(Plan.safeParse({ ...ok, say: 'a'.repeat(141) }).success).toBe(false);
 		expect(Plan.safeParse({ ...ok, objects: [{ def: 'station', count: 1 }] }).success).toBe(false);
 	});

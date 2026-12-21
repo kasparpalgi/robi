@@ -10,11 +10,13 @@ interface Speech {
 	who: Speaker;
 	text: string;
 	icons: string;
+	backup?: string; // a recording to play when this one does not
 }
 /** Plays a file and calls `done` once, at its end or when it cannot be played. */
 export type Play = (src: string, rate: number, done: (ok: boolean) => void) => void;
 
 const SILENT_MS = 3000; // how long a bubble stays when there is no sound
+const LATE_MS = 8000; // a new line that has not started by now is not worth waiting for
 
 export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 	let queue: Speech[] = [];
@@ -29,18 +31,22 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 		if (!current) return;
 		const end = () => mine === turn && next();
 		if (!on) return void setTimeout(end, SILENT_MS);
-		play(current.src, voices[current.who].rate, (ok) => {
-			if (ok || current?.who === 'narrator') end();
+		const { who, src, backup } = current;
+		const last = (ok: boolean) => {
+			if (ok || who === 'narrator') end();
 			else setTimeout(end, SILENT_MS); // no sound: leave the bubble up for a while
-		});
+		};
+		const { rate } = voices[who];
+		play(src, rate, (ok) => (ok || !backup ? last(ok) : play(backup, rate, last)));
 	}
 
 	return {
 		/**
 		 * Says a line of the bank by its id, or any other text in a robot's voice (through /api/tts). An
-		 * `answer` to the child goes before what the robots still have to say to each other.
+		 * `answer` to the child goes before what the robots still have to say to each other. `backup` is
+		 * the bank line it plays when the server cannot make the new one in time.
 		 */
-		say(what: string, who: Robot = 'kopp', answer = false) {
+		say(what: string, who: Robot = 'kopp', answer = false, backup?: string) {
 			const line = Object.hasOwn(bank, what) ? bank[what] : undefined;
 			const speech: Speech = line
 				? { src: `/voice/${what}.ogg`, icons: '', ...line }
@@ -48,7 +54,8 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 						src: `/api/tts?${new URLSearchParams({ who, text: what })}`,
 						who,
 						text: what,
-						icons: '💬'
+						icons: '💬',
+						...(backup && { backup: `/voice/${backup}.ogg` })
 					};
 			if (speech.who === 'narrator') {
 				if (!on || current?.src === speech.src) return;
@@ -71,13 +78,16 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 let audio: HTMLAudioElement | undefined;
 const playFile: Play = (src, rate, done) => {
 	audio ??= document.querySelector<HTMLAudioElement>('audio#voice') ?? new Audio();
+	const late = setTimeout(() => done(false), LATE_MS);
+	audio.onplaying = () => clearTimeout(late);
 	audio.onended = () => done(true);
-	audio.onerror = () => done(false);
+	audio.onerror = () => (clearTimeout(late), done(false));
 	audio.src = src;
 	audio.preservesPitch = false; // so that the rate moves the pitch too
 	audio.playbackRate = rate;
 	audio.play().catch((e) => {
 		// Not allowed before the first tap. (An AbortError only means that a newer line took over.)
+		clearTimeout(late);
 		if (e.name === 'NotAllowedError') done(false);
 	});
 };

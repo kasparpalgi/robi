@@ -9,6 +9,7 @@
 	import { canListen } from '#lib/input/mic.ts';
 	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
 	import { createOrderTool } from '#lib/input/orderTool.ts';
+	import { createWish, takeWish } from '#lib/input/wish.ts';
 	import { createPointer } from '#lib/input/pointer.ts';
 	import { steerCommand } from '#lib/input/steer.ts';
 	import { isTouchDevice, touch } from '#lib/input/touch.ts';
@@ -39,6 +40,8 @@
 	import AvatarPicker from '#lib/ui/AvatarPicker.svelte';
 	import Onboarding from '#lib/ui/Onboarding.svelte';
 	import TalkButton from '#lib/ui/TalkButton.svelte';
+	import ThinkingBubble from '#lib/ui/ThinkingBubble.svelte';
+	import WishCard from '#lib/ui/WishCard.svelte';
 	import SessionEnd from '#lib/ui/SessionEnd.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
@@ -51,6 +54,7 @@
 	let undo = $state(() => {});
 	let stopRobots = $state(() => {});
 	let orders = $state.raw<ReturnType<typeof createOrderTool> | null>(null);
+	let wishes = $state.raw<ReturnType<typeof createWish> | null>(null);
 	let press = $state((_: RingButton) => {});
 	let photos = $state<string[] | null>(null); // the end of the session: today's builds
 	let picking = $state<((look: number, color: number) => void) | null>(null); // the avatar picker is up
@@ -70,6 +74,7 @@
 			if (gone) return;
 			voice.enable(play?.tts ?? true);
 			view.mic = Boolean(play?.stt) && canListen();
+			view.ai = play?.ai ?? params.has('ai'); // a test answers for the AI itself
 			if (play && play.left <= 0) {
 				photos = [];
 				return;
@@ -118,6 +123,12 @@
 		};
 	});
 
+	/** The AI rests: the robot says so, and 💡 shows what the robots can do without it. */
+	function notNow(line: string) {
+		voice.say(line, 'kopp', true);
+		orders?.think();
+	}
+
 	/** The avatar first, when the intro starts with it, then the game. */
 	async function begin(world: World, params: URLSearchParams, saver?: Saver) {
 		if (world.intro?.step === 'avatar') {
@@ -153,7 +164,10 @@
 			renderer.changed(events);
 			diary.saw(events);
 			for (const e of events) {
-				if (e.t === 'robotSays') voice.say(e.line);
+				if (e.t === 'robotSays') {
+					voice.say(e.line);
+					if (e.line.includes('.mem')) wishes?.recalled();
+				}
 				if (e.t === 'buildRow') sfx.plop();
 				if (e.t !== 'objectTapped') continue;
 				sfx.tap();
@@ -167,6 +181,14 @@
 		tool = createObjectTool(world, renderer);
 		const order = (orders = createOrderTool(world, renderer));
 		press = tool.press;
+		const answers = createWish({
+			think: order.thinking,
+			say: (line, who, backup) => voice.say(line, who, true, backup),
+			show: order.show,
+			place: order.place,
+			fetch: (...args) => fetch(...args)
+		});
+		wishes = answers;
 		const stopPointer = createPointer(canvas, {
 			tap(x, y) {
 				const walk = () => {
@@ -215,11 +237,14 @@
 					tapObject: (id: string) => tool.tapObject(id),
 					apply: (cmd: Command) => apply(world, cmd),
 					say: voice.say,
+					wish: answers.ask,
 					save: () => saver?.flush()
 				}
 			});
 		where = createMarks(world, renderer); // where the intro's pointing hand goes
 		renderer.start();
+		const typed = view.ai && !world.intro && takeWish(); // a wish from the parent area
+		if (typed) void answers.ask(typed.text, typed.robot).then((line) => line && notNow(line));
 		setTimeout(() => (view.thumbs = renderThumbnails()), 0); // a picture of each object for the catalogue
 		return {
 			renderer,
@@ -256,7 +281,9 @@
 	{#if view.ideas}<IdeaCards pick={orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={orders.build} turn={orders.turn} />{/if}
 {/if}
-<TalkButton />
+{#if wishes}<TalkButton ask={wishes.ask} />{/if}
+{#if view.wish}<WishCard />{/if}
+{#if view.thinking}<ThinkingBubble {where} />{/if}
 <SaveIcon />
 <Speech />
 {#if view.menu}<BuildBar />{/if}

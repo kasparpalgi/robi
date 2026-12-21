@@ -30,8 +30,8 @@ describe("today's builds", () => {
 		diary.placed([40, 1, 20]);
 		diary.placed([50, 1, 50]); // erased since
 		diary.saw([
-			{ t: 'built', min: [20, 1, 20], max: [22, 2, 21] },
-			{ t: 'built', min: [5, 1, 5], max: [7, 3, 7] }, // taken away again
+			{ t: 'built', min: [20, 1, 20], max: [22, 2, 21], asked: true },
+			{ t: 'built', min: [5, 1, 5], max: [7, 3, 7], asked: true }, // taken away again
 			{ t: 'blockChanged', at: [1, 1, 1] }
 		]);
 		apply(w, {

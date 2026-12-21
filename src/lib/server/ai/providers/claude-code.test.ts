@@ -1,6 +1,7 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { claudeCode, type Run } from './claude-code.ts';
+import { claudeCodeProvider, hasClaude, type Run } from './claude-code.ts';
 
 const Say = z.object({ say: z.string().max(140) });
 const request = { model: 'haiku', system: 'Sa oled Kopp.', schema: Say, maxTokens: 200 };
@@ -17,10 +18,10 @@ const reply = (structured_output: unknown, is_error = false) =>
 	});
 
 describe('the claude-code provider', () => {
-	it('asks for the schema with no tools, and gives back the checked answer and its usage', async () => {
+	it('asks for the schema with no tools, and gives back the answer and its usage', async () => {
 		let seen: { args: string[]; input: string } | undefined;
 		const run: Run = async (args, input) => ((seen = { args, input }), reply({ say: 'Tere!' }));
-		const out = await claudeCode(15_000, run).generate({
+		const out = await claudeCodeProvider(run).generate({
 			...request,
 			messages: [{ role: 'user', content: 'Mis su lemmikvärv on?' }]
 		});
@@ -39,7 +40,7 @@ describe('the claude-code provider', () => {
 	it('turns a conversation into one prompt', async () => {
 		let input = '';
 		const run: Run = async (_, i) => ((input = i), reply({ say: 'Jah!' }));
-		await claudeCode(15_000, run).generate({
+		await claudeCodeProvider(run).generate({
 			...request,
 			messages: [
 				{ role: 'user', content: 'Tere' },
@@ -52,13 +53,19 @@ describe('the claude-code provider', () => {
 
 	it.each([
 		['an error', reply({ say: 'x' }, true)],
-		['an answer outside the schema', reply({ say: 'x'.repeat(141) })],
+		['no answer', reply(undefined)],
+		['another shape', '{}'],
 		['something that is not JSON', 'oops']
 	])('throws on %s, so the gateway can retry or go offline', async (_, out) => {
-		const p = claudeCode(15_000, async () => out).generate({
+		const p = claudeCodeProvider(async () => out).generate({
 			...request,
 			messages: [{ role: 'user', content: 'Tere' }]
 		});
 		await expect(p).rejects.toThrow();
+	});
+
+	it('is there only when the command line is installed', () => {
+		expect(hasClaude('/nowhere::/tmp')).toBe(false);
+		expect(hasClaude(join(import.meta.dirname, '../../../../../tests/fixtures/bin'))).toBe(true);
 	});
 });

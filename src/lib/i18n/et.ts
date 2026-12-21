@@ -85,6 +85,11 @@ export const et = {
 		hill: 'Mägi',
 		home: 'Robotite kodu'
 	},
+	// ✨ Midagi muud: how to tell a robot a wish of one's own.
+	wish: {
+		speak: 'Hoia mikrofoni all ja ütle, mida sa soovid!',
+		adult: 'Ütle suurele inimesele, mida sa soovid. Tema kirjutab selle robotile.'
+	},
 	// The finished command, read back before ✔.
 	sentences: {
 		kopp: {

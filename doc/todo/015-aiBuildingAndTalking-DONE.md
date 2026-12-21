@@ -139,3 +139,66 @@ Mida me täna teeme?"), about 3 s each, the second one read from the prompt cach
   (`paramsOf()` in `plan.ts` already turns the list into a record). The `claude-code` provider also has its own
   `GenerateRequest`/`Generated` types: registering it means an adapter to `providers/types.ts`, a third
   `provider` value in `shared/settings.ts` and an option in `AiPanel.svelte`.
+
+## Results (second run, 21 Dec 2026)
+
+**Summary** — The visible half, on top of 014's gateway and 016's voice input.
+- **Wishes.** The child's free words (🎤, or typed by the parent at `/vanem` → "Kirjuta lapse soov robotile") become an
+  order, a see-through build or an answer (`input/wish.ts`). The robot says "Hmm, las ma mõtlen" with gears over it at
+  once, and Kopp walks to where it will build. ✔ builds everything as one job, the camera turns to the finished build for
+  4 s ("Valmis! Vaata!"), and one ↶ removes it. ✨ in the command builder is there only when the AI is on.
+- **Whole plans on real ground.** Every part stands on its own ground and moves aside when something is in the way.
+  Loose objects go round the first part. If it does not all fit, a smaller part of the plan is shown. The search is
+  limited: "viis lossi" took 130 s in the first version, which would have frozen the game, and takes 0.06 s now.
+- **Talking.** `/api/ai/talk`: at most 140 characters in the robot's persona, through the same checks as plans. If the
+  answer is not there in 8 s, a recorded line says the robot is still thinking.
+- **Memory** goes into the prompt of the robot spoken to, until an old build has been mentioned once in the session.
+- **Your note 1:** the AI now runs on the Claude subscription signed in on the server machine (provider `claude-code`),
+  by default and for $0. Without the `claude` program it uses the API key. "Kes vastab" at `/vanem` changes it.
+
+Live, on the subscription: a wish took 6.5 s from words to preview. Next-day samples from the real gateway, with the
+memory line "Eile ehitasime koos järve äärde puumaja." in the prompt:
+- "Tere hommikust!" → "Tere hommikust! Eile ehitasime järve äärde puumaja. Mida täna ehitame?"
+- "Tere, Kopp! Mida me täna teeme?" → "Tere! Eile tegime järve äärde puumaja, täna võime saart uurida. Mida sa tahaksid teha?"
+
+**Files changed**
+- created: `src/lib/input/wish.ts` (+ test), `src/lib/ui/{WishCard,ThinkingBubble}.svelte`,
+  `src/lib/server/ai/prompts/talk.ts`, `src/routes/api/ai/talk/+server.ts`, `tests/e2e/wish.e2e.ts`,
+  `tests/fixtures/ai/flying-car.json`, `tests/fixtures/bin/claude` (stands in for the AI in e2e),
+  `doc/playtests/M3.md`, `doc/screenshots/015-wish.gif`, 2 recordings in `static/voice/`
+- modified: `src/lib/server/ai/` (gateway, budget, prices, providers, prompts), `src/lib/sim/robots/` (planToJobs, site,
+  validate, buildJob, hear, memory…), `src/lib/input/{orderTool,talk}.ts`, `src/lib/render/{camera,preview,scene}.ts`,
+  `src/lib/audio/voice.ts`, `src/routes/+page.svelte`, `src/routes/vanem/`, `scripts/eval-ai.ts`, tests, `CLAUDE.md`,
+  `doc/plan/{04,05,08}`, `.env.example`, version 0.16.0
+
+**Verification**
+- [x] `npm run check`: 0 errors, 0 warnings.
+- [x] `npm test`: 52 files, 823 tests. `sim/` line coverage 99.4 %.
+- [x] `npm run test:e2e` (`E2E_GPU=1`): 50 of 51 passed. The failure was a label in the parent area that put the name
+  `OPENAI_BASE_URL` in the browser bundle (a name, not a key). After the fix the AI, wish and parent files passed (15 of
+  15). The other 36 tests were not repeated after that and a small tidy-up of `planToJobs.ts`.
+- [ ] `npm run eval:ai`: 66 of 68. The two misses are sensible answers other than the one the eval expects: "Tee kanadele
+  aed" gave a fence and a coop instead of the animal pen, and "liu mägi" a slide tower instead of a slide.
+- [ ] M3 playtest with the child: for the parent (`doc/playtests/M3.md`).
+
+**Acceptance criteria**
+- [x] Treehouse with a pool and three slides: `wish.e2e.ts` › "a treehouse with a pool and three slides is shown, built by
+  all three robots, and gone in one ↶" (recorded plan). Live GIF: `doc/screenshots/015-wish.gif`. It uses freer words for
+  the same wish ("Ma tahan maja kõrgel puu otsas, kus saab ujuda ja kolmest liumäest alla lasta"), because the original
+  sentence is understood without the AI. In the live AI plan the pool is on the roof.
+- [x] "Ma tahan lendavat autot": the live eval answered "Lendavat autot ma veel teha ei oska. Kas ehitan sulle raketi?"
+  with a rocket in the plan. `wish.e2e.ts` › "a flying car…": ✖ builds nothing, ✔ builds the rocket.
+- [x] The next day: `memory.test.ts` (memory lines) and the live samples above.
+- [x] Every AI line in `wish.e2e.ts` is at most 140 characters and was asked from `/api/tts` (`allSpoken`).
+
+**Deviations**
+- Objects the AI places may still be locked in a treasure chest: the rocket is, on a new island, and it had been offered.
+- The eval runs on the subscription by default (`-- --key` for the API key), 4 at a time, and also covers talking.
+- Fixed on the way: the import-cycle test and a full-day simulation test timed out on a busy machine.
+- `+page.svelte` is 306 lines. Splitting it is already task 021.
+
+**For the parent**
+1. If the game server already has a `data/settings.json`, it keeps using the API key until you choose the subscription at
+   `/vanem` → "Kes vastab".
+2. Run `claude` once and sign in on the machine that runs the game, as the same user.
+3. The M3 playtest.

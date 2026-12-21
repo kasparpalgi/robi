@@ -17,10 +17,16 @@
 
 **For M3 (AI), only if you choose to turn it on (README, decision 1):**
 
-- [ ] Claude Console → a new **workspace** "robotisaar" → an API key → a **monthly spend limit** (for example $10).
-- [ ] Put it in `.env` on the server: `ANTHROPIC_API_KEY=…`. Never put it in the browser or in git (`.env` is git-ignored).
-- [ ] Parent area → AI: choose "with a parent nearby" or "solo", the daily call cap and the monthly budget.
-- [ ] Run `npm run eval:ai` once and read the answers (about 2 minutes, a few cents).
+- [ ] **On the Claude subscription (the default, no extra cost):** install Claude Code on the server machine, run
+      `claude` once and sign in, as the same user that runs the game. Only for your own family.
+- [ ] **Or with an API key** (needed when others play over the internet): Claude Console → a new **workspace**
+      "robotisaar" → an API key → a **monthly spend limit** (for example $10). Put it in `.env` on the server:
+      `ANTHROPIC_API_KEY=…`. Never put it in the browser or in git (`.env` is git-ignored).
+- [ ] Parent area → AI: choose who answers ("Kes vastab"), "with a parent nearby" or "solo", the daily call cap and
+      the monthly budget. Settings saved before version 0.16 keep the API key until you change it there.
+- [ ] Run `npm run eval:ai` once and read the answers (about 2 minutes; free on the subscription, about $0.12 with
+      `-- --key`).
+- [ ] No microphone? Type the child's wish at `/vanem` → "Kirjuta lapse soov robotile", and it plays in the game.
 - [ ] Neurokõne: write a short note to `ping@tartunlp.ai` saying that a family game uses the public API, as
       they ask on neurokone.ee/api (courtesy, not required).
 - [ ] Voice input (optional): put the key of at least one service in `.env` (Azure Speech on the free F0 tier, OpenAI
@@ -56,6 +62,8 @@ The child never sees a terminal, a settings screen, an error message with code, 
 | Voice input: Azure Speech F0 | 5 hours a month free. Expected use is ≈ 40 minutes (30 requests × 4 s × 20 days). Paid: $1 an hour | **$0** (≤ $1) |
 | Hosting | the home machine. An optional small VPS instead: about €5 (not checked) | **$0** |
 | **Total** | capped by the app's budget (default $5) and the Console spend limit | **≈ $3–7** |
+
+With the subscription the two Claude lines cost **$0** extra (they use its limits).
 
 Notes: prices are the Claude API list prices on 20 Dec 2026. Estonian takes more tokens than English, so
 the ranges above are generous. Opus 5.5 ($4 / $20) as the planner would roughly double the planning

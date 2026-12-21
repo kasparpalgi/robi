@@ -21,7 +21,7 @@ async function login(page: Page) {
 }
 
 /** "Salvesta" in one of the forms of the parent area. */
-async function save(page: Page, action: 'save' | 'voice') {
+async function save(page: Page, action: 'save' | 'voice' | 'ai') {
 	const saved = page.waitForResponse((r) => r.url().endsWith(`?/${action}`));
 	await page.locator(`form[action="?/${action}"] button`).click();
 	expect((await saved).status()).toBe(200);
@@ -265,6 +265,42 @@ test('🎤 is there only when the parent turns it on, and "Kopp, ehita torn" bui
 	await page.goto(game);
 	await expect(page.getByTestId('face-kopp')).toBeVisible();
 	await expect(page.getByTestId('talk-button')).toHaveCount(0);
+});
+
+test('with the AI on, ✨ is in the builder, and a wish typed in the parent area is offered in the game', async ({
+	page
+}) => {
+	test.setTimeout(180_000);
+	const game = `/?test&clock=0.001&world=e2e-${Math.random().toString(36).slice(2, 8)}`;
+	await login(page);
+	await expect(page.getByRole('heading', { name: 'Kirjuta lapse soov' })).toHaveCount(0);
+	await page.getByLabel('Režiim').selectOption('solo');
+	await save(page, 'ai');
+	await page.getByLabel('Soov').fill('Ma tahan lendavat autot');
+	await page.screenshot({ path: 'test-results/parent-ai.png', fullPage: true });
+	await page.route('**/api/tts?*', (r) =>
+		r.fulfill({ path: 'tests/fixtures/speech/tower.wav', contentType: 'audio/wav' })
+	);
+	await page.getByRole('button', { name: 'Saada mängu' }).click();
+	await page.waitForURL((u) => u.pathname === '/');
+	await page.goto(game); // the main world is in its first five minutes: the wish waits for this one
+	await expect(page.getByTestId('preview-ok')).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByTestId('bubble')).toContainText('Kas ehitan sulle raketi?', {
+		timeout: 15_000
+	});
+	await page.getByTestId('preview-cancel').click();
+	await page.getByTestId('face-tilk').click();
+	await expect(page.getByTestId('wish')).toBeVisible();
+
+	await login(page);
+	await expect(page.getByTestId('spent')).toHaveText('$0.0000'); // the subscription
+	await expect(page.locator('table')).toContainText('Ma tahan lendavat autot');
+	await page.getByLabel('Režiim').selectOption('off');
+	await save(page, 'ai');
+	await page.goto(game);
+	await page.getByTestId('face-tilk').click();
+	await expect(page.getByTestId('job-plant')).toBeVisible();
+	await expect(page.getByTestId('wish')).toHaveCount(0);
 });
 
 test('five wrong PINs lock the parent area', async ({ browser }) => {

@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// Stands in for the `claude` command line in the end-to-end tests (playwright.config.ts puts this folder
+// first in the server's PATH), so no test ever spends the subscription. It answers what was recorded.
+import { readFileSync } from 'node:fs';
+
+const said = readFileSync(0, 'utf8');
+const schema = process.argv[process.argv.indexOf('--json-schema') + 1];
+const recorded = (name) =>
+	JSON.parse(readFileSync(new URL(`../ai/${name}.json`, import.meta.url), 'utf8'));
+const structured_output = schema.includes('"suitable"')
+	? { suitable: true, reason: 'A kind line about building.' }
+	: schema.includes('"wish"')
+		? { say: 'Mulle meeldib kollane. Mis värvi torni ehitame?', wish: false }
+		: recorded(said.includes('lendavat') ? 'flying-car' : 'treehouse');
+const usage = { input_tokens: 3000, output_tokens: 200 };
+console.log(JSON.stringify({ is_error: false, structured_output, usage }));

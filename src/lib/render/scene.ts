@@ -19,13 +19,15 @@ import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
 import { createObjects } from './objects.ts';
 import { castRay, pickCell, pickObject, pickRobot, type Hit } from './picking.ts';
-import { createPlanPreview } from './preview.ts';
+import { createPlanPreview, viewOf } from './preview.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { createSparkles } from './sparkles.ts';
+
+const ADMIRE = 4; // seconds
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -99,6 +101,7 @@ export function createRenderer(
 	const raycaster = new Raycaster();
 	const fly = createFlyIn();
 	const photo = createPhotographer(renderer, scene);
+	let admired: (ReturnType<typeof viewOf> & { left: number }) | null = null; // a build the child asked for is ready
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
@@ -118,8 +121,9 @@ export function createRenderer(
 		sparkles.update();
 		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
 		sky.update(Math.max(evening, 0));
-		const look = planned.look();
-		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away);
+		if (admired && ((admired.left -= dt) < 0 || steering)) admired = null;
+		const look = planned.look() ?? admired;
+		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
@@ -203,6 +207,9 @@ export function createRenderer(
 			chunks.changed(events);
 			objects.apply(events);
 			robots.changed(events);
+			// "Valmis! Vaata!": the camera turns to it for a while. The first five minutes have marks of their own.
+			for (const e of events)
+				if (e.t === 'built' && e.asked && !world.intro) admired = { ...viewOf(e), left: ADMIRE };
 		},
 		start: () => renderer.setAnimationLoop(frame),
 		stop,

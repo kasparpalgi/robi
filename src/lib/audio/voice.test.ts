@@ -87,4 +87,13 @@ describe('voice', () => {
 		vi.advanceTimersByTime(3000);
 		expect(shown.at(-1)).toBeNull();
 	});
+
+	it('a new line the server cannot make is spoken by its backup recording', () => {
+		voice.say('Ehitan raketi!', 'kopp', true, 'kopp.preview');
+		played[0].done(false);
+		expect(srcs()[1]).toBe('/voice/kopp.preview.ogg');
+		expect(shown).toEqual(['Ehitan raketi!']);
+		played[1].done(true);
+		expect(shown.at(-1)).toBeNull();
+	});
 });

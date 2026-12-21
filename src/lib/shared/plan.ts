@@ -47,6 +47,10 @@ export const Plan = z
 			.max(2)
 	})
 	.superRefine((plan, ctx) => {
+		// "Kas ehitan sulle raketi?" needs the rocket in the plan, or ✔ would build nothing.
+		const makes = plan.build.parts.length + plan.objects.length;
+		if (!makes && ['build', 'plant', 'approximate'].includes(plan.intent))
+			ctx.addIssue({ code: 'custom', path: ['build'], message: 'nothing to build' });
 		plan.build.parts.forEach((part, i) => {
 			if (part.attach !== 'none' && part.to >= i)
 				ctx.addIssue({
@@ -63,6 +67,10 @@ export const Plan = z
 		});
 	});
 export type Plan = z.infer<typeof Plan>;
+
+/** The answer of `/api/ai/talk`. `wish`: the child asked for something to be made, so it needs a plan instead. */
+export const Talk = z.object({ say: z.string().min(1).max(SAY_MAX), wish: z.boolean() });
+export type Talk = z.infer<typeof Talk>;
 
 /** A part's parameters as the blueprint takes them: digits become numbers. */
 export const paramsOf = (part: Pick<PlanPart, 'params'>): Record<string, string | number> =>

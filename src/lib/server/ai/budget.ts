@@ -13,13 +13,13 @@ export function rollOver(ai: Settings['ai'], now: Date) {
 	if (ai.month !== month(now)) [ai.month, ai.spentThisMonthUsd] = [month(now), 0];
 }
 
-/** Why the AI may not be asked now, or null when it may. */
-export function refusal(s: Settings, now: Date): 'off' | 'budget' | null {
+/** Why the AI may not be asked now, or null when it may. `free`: the money is not counted. */
+export function refusal(s: Settings, now: Date, free = false): 'off' | 'budget' | null {
 	const ai = structuredClone(s.ai);
 	rollOver(ai, now);
 	if (ai.mode === 'off' || (ai.mode === 'with-parent' && ai.hereUntil < now.getTime()))
 		return 'off';
-	if (ai.calls.count >= ai.dailyCalls || ai.spentThisMonthUsd >= ai.monthlyBudgetUsd)
+	if (ai.calls.count >= ai.dailyCalls || (!free && ai.spentThisMonthUsd >= ai.monthlyBudgetUsd))
 		return 'budget';
 	return null;
 }
