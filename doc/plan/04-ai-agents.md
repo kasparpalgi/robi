@@ -124,6 +124,9 @@ interface LlmProvider {
 - `anthropic.ts`: structured outputs with the schema from `z.toJSONSchema()`, prompt caching on the system
   block, and a timeout of 12 s. `openai-compatible.ts`: `response_format: json_schema`, for OpenAI,
   Ollama or UT HPC.
+- `claude-code.ts`: runs `claude -p --json-schema` on the server machine, so the AI is paid by the Claude
+  subscription signed in there (about 3 s a line, no API key). Only for the family's own server: a game
+  that others play over the internet uses `anthropic.ts` with an API key.
 - The gateway does the rest the same way for every provider: input check → budget → call → `zod.parse`
   → output check → log → reply. A provider error or invalid JSON → one retry → the offline matcher.
 - The model names and prices live in `settings.json`, so a new model is a setting, not a code change.

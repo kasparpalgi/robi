@@ -13,6 +13,12 @@ export const CAPS: Record<RobotId, readonly Capability[]> = {
 
 const Bed = z.object({ bed: z.string() }); // a carrot bed's object id
 const Box = z.object({ min: Vec3, max: Vec3 });
+const Part = z.object({
+	blueprint: z.string(),
+	params: z.record(z.string(), z.unknown()).default({}),
+	at: Vec3,
+	rot: Rot.default(0)
+});
 
 /** The arguments of each capability. The ones not here (collect, help, create) come later. */
 export const ARGS = {
@@ -21,12 +27,7 @@ export const ARGS = {
 		.object({ to: Vec3, place: z.enum(PLACES).optional() })
 		.or(z.object({ treasure: z.string() })), // leads the child to it
 	talk: z.object({ line: z.string().regex(/^(kopp|tilk|piilu)\.\w+$/) }),
-	build: z.object({
-		blueprint: z.string(),
-		params: z.record(z.string(), z.unknown()).default({}),
-		at: Vec3,
-		rot: Rot.default(0)
-	}),
+	build: Part.extend({ more: z.array(Part).max(11).default([]) }), // more: the rest of an AI plan's parts
 	transport: z.object({ what: z.literal('blocks'), to: Vec3 }),
 	plant: z.union([
 		z.object({ what: z.enum(['flower', 'tree', 'carrot']), at: Vec3 }), // carrots get a new bed

@@ -64,6 +64,7 @@ export type Reason =
 	| 'unknownTemplate'
 	| 'badParams' // a blueprint's parameters are out of range
 	| 'noRoom'
+	| 'tooBig' // over 2,000 blocks or 30 objects
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
