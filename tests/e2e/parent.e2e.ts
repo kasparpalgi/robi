@@ -1,4 +1,5 @@
-import { copyFile, readFile } from 'node:fs/promises';
+import { copyFile, readFile, readdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -17,6 +18,13 @@ async function login(page: Page) {
 		await page.getByRole('button', { name: 'Sisene' }).click();
 	}
 	await expect(page.getByRole('heading', { name: 'Mänguaeg' })).toBeVisible();
+}
+
+/** "Salvesta" in one of the forms of the parent area. */
+async function save(page: Page, action: 'save' | 'voice') {
+	const saved = page.waitForResponse((r) => r.url().endsWith(`?/${action}`));
+	await page.locator(`form[action="?/${action}"] button`).click();
+	expect((await saved).status()).toBe(200);
 }
 
 test('the security headers and the parent API', async ({ page, request }) => {
@@ -60,7 +68,7 @@ test('a 1-minute session ends with a sunset, a save and pictures of what was bui
 	test.setTimeout(180_000);
 	await login(page);
 	await page.getByLabel('Üks mäng (min)').fill('1');
-	await page.getByRole('button', { name: 'Salvesta' }).click();
+	await save(page, 'save');
 	await page.reload();
 	await expect(page.getByLabel('Üks mäng (min)')).toHaveValue('1');
 	const name = `e2e-${Math.random().toString(36).slice(2, 8)}`;
@@ -87,7 +95,7 @@ test('a 1-minute session ends with a sunset, a save and pictures of what was bui
 	); // home
 	await login(page);
 	await page.getByLabel('Üks mäng (min)').fill('15');
-	await page.getByRole('button', { name: 'Salvesta' }).click();
+	await save(page, 'save');
 	await page.goto(`/?test&world=${name}`); // saved before the pictures came
 	await page.waitForFunction(() => window.robi?.world);
 	expect(await blocks(page)).toBe(1);
@@ -152,6 +160,111 @@ test("restoring yesterday's snapshot brings that world back", async ({ page }) =
 	await page.goto(`/?test&world=${name}`);
 	await page.waitForFunction(() => window.robi?.world);
 	expect(await blocks(page)).toBe(1);
+});
+
+/** A speech-to-text server for the test: it answers `text`, and keeps the size of each recording. */
+async function speechServer(text: string) {
+	const heard: number[] = [];
+	const server = createServer((req, res) => {
+		const parts: Buffer[] = [];
+		req.on('data', (d) => parts.push(d));
+		req.on('end', () => {
+			const body = Buffer.concat(parts);
+			const at = body.indexOf('RIFF');
+			heard.push(at < 0 ? 0 : body.readUInt32LE(at + 40)); // bytes of sound
+			res.setHeader('content-type', 'application/json').end(JSON.stringify({ text }));
+		});
+	});
+	await new Promise<void>((done) => server.listen(4174, '127.0.0.1', done));
+	return { heard, close: () => server.close() };
+}
+/** Holds 🎤 until the ring shows, and `ms` longer. */
+async function talk(page: Page, ms: number) {
+	const button = page.getByTestId('talk-button');
+	const box = (await button.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await expect(button).toHaveClass(/on/);
+	await page.waitForTimeout(ms);
+	await page.mouse.up();
+}
+const audioFiles = async () =>
+	(await readdir(process.env.ROBI_E2E_DIR!, { recursive: true })).filter((f) =>
+		/\.(wav|webm|ogg|mp4)$/.test(f)
+	);
+const BYTES_A_SECOND = 32_000;
+
+test('the child records the wishes, and the services are compared on them', async ({ page }) => {
+	test.setTimeout(60_000);
+	expect((await page.request.put('/api/parent/samples?id=tower', { data: 'x' })).status()).toBe(
+		401
+	);
+	await page.goto('/vanem/haal');
+	await page.waitForURL('**/vanem'); // the PIN first
+	await login(page);
+	await page.getByRole('link', { name: 'näited' }).click();
+	await expect(page.getByTestId('wish')).toHaveText('Kopp, ehita torn!');
+	await talk(page, 1500);
+	await expect(page.getByTestId('mine')).toBeVisible();
+	await expect(page.getByTestId('stars')).toContainText('⭐');
+	await page.screenshot({ path: 'test-results/samples.png' });
+	expect(await audioFiles()).toEqual([join('stt-samples', 'tower.wav')]);
+
+	const speech = await speechServer('Kop ehita torm.');
+	await page.getByRole('button', { name: 'Võrdle' }).click();
+	const row = page.getByTestId('scores').getByRole('row').nth(1);
+	await expect(row).toContainText('1 / 1'); // two words are wrong, but the order is right
+	await expect(row).toContainText('67%');
+	speech.close();
+	expect(speech.heard[0]).toBeGreaterThan(BYTES_A_SECOND);
+	await page.getByRole('button', { name: 'Kustuta' }).click();
+	await expect(page.getByTestId('stars')).not.toContainText('⭐');
+	expect(await audioFiles()).toEqual([]);
+});
+
+test('🎤 is there only when the parent turns it on, and "Kopp, ehita torn" builds a tower', async ({
+	page
+}) => {
+	test.setTimeout(300_000);
+	const game = `/?test&clock=0.001&world=e2e-${Math.random().toString(36).slice(2, 8)}`;
+	await page.goto(game);
+	await expect(page.getByTestId('face-kopp')).toBeVisible();
+	await expect(page.getByTestId('talk-button')).toHaveCount(0);
+	expect((await page.request.post('/api/stt', { data: Buffer.alloc(50) })).status()).toBe(403);
+
+	await login(page);
+	await page.getByLabel('Kes kuulab').selectOption('uthpc');
+	await page.getByLabel('Laps saab robotitega rääkida').check();
+	await save(page, 'voice');
+	const speech = await speechServer('Kopp, ehita torn.');
+	await page.goto(game);
+	await page.waitForFunction(() => Object.keys(window.robi?.view.thumbs ?? {}).length > 0);
+	await talk(page, 1500);
+	await expect(page.getByTestId('sentence')).toHaveText('Kopp ehitab torni.');
+	await page.screenshot({ path: 'test-results/talk-readback.png' });
+	expect(speech.heard[0]).toBeGreaterThan(BYTES_A_SECOND);
+	expect(await blocks(page)).toBe(0); // nothing before ✔
+	await page.getByTestId('builder-ok').click();
+	await page.getByTestId('preview-ok').click();
+	await expect.poll(() => blocks(page), { timeout: 200_000 }).toBeGreaterThan(20);
+	speech.close();
+	expect(await audioFiles()).toEqual([]); // the recording was only passed on
+
+	// The speech server is away: Kopp says so, and after the second time the pictures open.
+	await talk(page, 800);
+	await expect(page.getByTestId('bubble')).toContainText('ei õnnestunud', {
+		timeout: 15_000 // Piilu may be in the middle of a line
+	});
+	await expect(page.getByTestId('builder')).toHaveCount(0);
+	await talk(page, 800);
+	await expect(page.getByTestId('robot-kopp')).toBeVisible();
+
+	await login(page);
+	await page.getByLabel('Laps saab robotitega rääkida').uncheck();
+	await save(page, 'voice');
+	await page.goto(game);
+	await expect(page.getByTestId('face-kopp')).toBeVisible();
+	await expect(page.getByTestId('talk-button')).toHaveCount(0);
 });
 
 test('five wrong PINs lock the parent area', async ({ browser }) => {

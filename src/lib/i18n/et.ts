@@ -122,6 +122,19 @@ export const et = {
 			come: 'Piilu tuleb siia.'
 		}
 	},
+	// The recording page (/vanem/haal): the child repeats these, and they show which speech recognition works.
+	wishes: {
+		tower: 'Kopp, ehita torn!',
+		castle: 'Kopp, ehita suur loss!',
+		treehouse: 'Kopp, tee mulle puumaja!',
+		bridge: 'Kopp, ehita sild!',
+		blocks: 'Kopp, too mulle klotse!',
+		flower: 'Tilk, istuta lilli!',
+		water: 'Tilk, kasta peenart!',
+		harvest: 'Tilk, korja porgandid!',
+		cave: 'Piilu, uuri koobast!',
+		come: 'Piilu, tule siia!'
+	},
 	// The picture cards behind 💡.
 	ideas: {
 		fenceForChickens: 'Tee kanadele aed.',

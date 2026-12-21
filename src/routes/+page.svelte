@@ -6,6 +6,7 @@
 	import { getPlay, startClock } from '#lib/play-clock.ts';
 	import { openWorld, type Saver } from '#lib/save-client.ts';
 	import { createKeys } from '#lib/input/keys.ts';
+	import { canListen } from '#lib/input/mic.ts';
 	import { createObjectTool, type RingButton } from '#lib/input/objectTool.ts';
 	import { createOrderTool } from '#lib/input/orderTool.ts';
 	import { createPointer } from '#lib/input/pointer.ts';
@@ -37,6 +38,7 @@
 	import RobotBar from '#lib/ui/RobotBar.svelte';
 	import AvatarPicker from '#lib/ui/AvatarPicker.svelte';
 	import Onboarding from '#lib/ui/Onboarding.svelte';
+	import TalkButton from '#lib/ui/TalkButton.svelte';
 	import SessionEnd from '#lib/ui/SessionEnd.svelte';
 
 	// The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
@@ -67,6 +69,7 @@
 			const play = fixed || (params.has('test') && !params.has('clock')) ? null : await getPlay();
 			if (gone) return;
 			voice.enable(play?.tts ?? true);
+			view.mic = Boolean(play?.stt) && canListen();
 			if (play && play.left <= 0) {
 				photos = [];
 				return;
@@ -253,6 +256,7 @@
 	{#if view.ideas}<IdeaCards pick={orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={orders.build} turn={orders.turn} />{/if}
 {/if}
+<TalkButton />
 <SaveIcon />
 <Speech />
 {#if view.menu}<BuildBar />{/if}

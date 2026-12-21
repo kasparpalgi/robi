@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { canHear } from '#lib/server/speech/stt.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
 import { secondsLeft } from '#lib/shared/settings.ts';
 import type { RequestHandler } from './$types';
@@ -10,7 +11,8 @@ const answer = (s: Awaited<ReturnType<typeof settingsStore.load>>) => ({
 	session: s.session.minutes * 60,
 	calm: s.calmMode,
 	quality: s.quality,
-	tts: s.voice.tts
+	tts: s.voice.tts,
+	stt: canHear(s)
 });
 
 export const GET: RequestHandler = async () => json(answer(await settingsStore.load()));

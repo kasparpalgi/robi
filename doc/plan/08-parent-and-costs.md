@@ -23,8 +23,12 @@
 - [ ] Run `npm run eval:ai` once and read the answers (about 2 minutes, a few cents).
 - [ ] Neurokõne: write a short note to `ping@tartunlp.ai` saying that a family game uses the public API, as
       they ask on neurokone.ee/api (courtesy, not required).
-- [ ] Voice input (optional): an Azure Speech resource on the free F0 tier (`AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`),
-      or whichever provider task 016 recommends. Record 10 short requests by the child for the test.
+- [ ] Voice input (optional): put the key of at least one service in `.env` (Azure Speech on the free F0 tier, OpenAI
+      or UT HPC; `.env.example` has the names) and restart. At `/vanem/haal` the child records 10 short wishes, and
+      "Võrdle teenuseid" shows which service understands them best. Choose it at `/vanem` → Häälega rääkimine.
+- [ ] The microphone works only on `http://localhost:3000` (the server's own screen) or over https. For another
+      computer, put https in front of the game (`tailscale serve`, Caddy), or start its kiosk Chrome with
+      `--unsafely-treat-insecure-origin-as-secure=http://<machine>:3000 --user-data-dir=<folder>`.
 
 ## G. What the parent sets up vs. what the child does alone
 

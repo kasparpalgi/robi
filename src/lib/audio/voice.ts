@@ -36,8 +36,11 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 	}
 
 	return {
-		/** Says a line of the bank by its id, or any other text in a robot's voice (through /api/tts). */
-		say(what: string, who: Robot = 'kopp') {
+		/**
+		 * Says a line of the bank by its id, or any other text in a robot's voice (through /api/tts). An
+		 * `answer` to the child goes before what the robots still have to say to each other.
+		 */
+		say(what: string, who: Robot = 'kopp', answer = false) {
 			const line = Object.hasOwn(bank, what) ? bank[what] : undefined;
 			const speech: Speech = line
 				? { src: `/voice/${what}.ogg`, icons: '', ...line }
@@ -53,7 +56,8 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 				queue.unshift(speech);
 				if (!current || current.who === 'narrator') next();
 			} else {
-				queue.push(speech);
+				const first = queue.findIndex((s) => s.who !== 'narrator');
+				queue.splice(answer && first >= 0 ? first : queue.length, 0, speech);
 				if (!current) next();
 			}
 		},

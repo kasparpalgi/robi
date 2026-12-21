@@ -42,6 +42,7 @@ export const view = $state({
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
+	mic: false, // the parent has turned 🎤 on, and this browser can record
 	ending: false // the session is over: the robots go home, and the buttons are gone
 });
 

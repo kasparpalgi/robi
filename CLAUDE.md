@@ -30,6 +30,10 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   it only when the address has `intro`. The session ends with a sunset, the robots going home and pictures (`sim/diary.ts`).
 - **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. `closePanels()`
   (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
+- **Voice input**: 🎤 (`ui/TalkButton.svelte`) → `/api/stt` (`server/speech/stt.ts`, never stores sound) → `hearOrder()` in
+  `sim/robots/hear.ts` (fuzzy, no AI) → `/api/ai/plan` only when that finds nothing → the command builder shows the order,
+  and ✔ starts it. The child records test wishes (`et.wishes`) at `/vanem/haal`; `npm run eval:stt` compares the
+  providers on them. The e2e microphone is `tests/fixtures/speech/tower.wav`. Browsers allow a microphone only on localhost or https.
 - **Secrets**: keys are listed in `.env.example`. The real `.env` is never committed.
 
 IMPORTANT: develop in the main branch. Commit and push changes when the task is

@@ -69,7 +69,8 @@ Every call, blocked or not, is written to the AI log with its cost.
   and following child privacy law. Age verification is the parent's PIN plus a single family server.
   The API key is held by the parent under Anthropic's Commercial Terms. The child never has an account.
 - **GDPR (EU and Estonia):** the parent is the data controller for their own child. Nothing leaves the home
-  except the text sent to the LLM and the audio sent for speech recognition. The Anthropic API doesn't
+  except the text sent to the LLM and the audio sent for speech recognition, which the game never stores. (The 10
+  test wishes recorded at `/vanem/haal` are the exception: they stay in `data/stt-samples/` until the parent deletes them there.) The Anthropic API doesn't
   train on API data by default. Logs are deleted after 30 days. The parent area can delete a whole world
   and its logs.
 - **Screen time:** the defaults follow TAI (2025): 10–15 minutes at a time, at most 1 hour a day for

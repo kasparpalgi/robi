@@ -14,6 +14,13 @@ const browser =
 	!existsSync('/opt/google/chrome/chrome') && existsSync(chromium)
 		? { executablePath: chromium }
 		: { channel: 'chrome' };
+// The microphone is a recording of "Kopp, ehita torn!" (Neurokõne), played in a loop. The speech
+// recognition is a server of the test's own (tests/e2e/parent.e2e.ts).
+const mic = [
+	'--use-fake-ui-for-media-stream',
+	'--use-fake-device-for-media-stream',
+	`--use-file-for-fake-audio-capture=${join(import.meta.dirname, 'tests/fixtures/speech/tower.wav')}`
+];
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: '**/*.e2e.ts',
@@ -22,16 +29,23 @@ export default defineConfig({
 	webServer: {
 		command: 'npm run build && npm start',
 		// Saves go to a folder of their own.
-		env: { PORT: '4173', DATA_DIR: process.env.ROBI_E2E_DIR },
+		env: {
+			PORT: '4173',
+			DATA_DIR: process.env.ROBI_E2E_DIR,
+			UTHPC_BASE_URL: 'http://127.0.0.1:4174/v1'
+		},
 		url: 'http://localhost:4173'
 	},
 	use: {
 		baseURL: 'http://localhost:4173',
 		launchOptions: {
 			...browser,
-			args: gpu
-				? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
-				: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+			args: [
+				...mic,
+				...(gpu
+					? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
+					: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+			]
 		}
 	}
 });

@@ -7,7 +7,7 @@ import type { Plan, PlanPart } from '#lib/shared/plan.ts';
 // kolm liumäge") is `exact`, and the server answers it without asking the model.
 
 // Each stem matches the start of a word, longest first, so "puumaja" is a treehouse, not a tree.
-const TEMPLATES: Record<string, string> = {
+export const TEMPLATES: Record<string, string> = {
 	puumaj: 'treehouse',
 	maja: 'house',
 	maju: 'house',
@@ -75,10 +75,10 @@ const NUMBERS: Record<string, number> = {
 	viis: 5,
 	viie: 5
 };
-const BIG = ['suur', 'hiigla', 'kõrge', 'pikk', 'pika'];
-const SMALL = ['väike', 'väikse', 'pisike', 'madal'];
+export const BIG = ['suur', 'hiigla', 'kõrge', 'pikk', 'pika'];
+export const SMALL = ['väike', 'väikse', 'pisike', 'madal'];
 // Words that change nothing: verbs, "me", "and", the robots' names…
-const FILLER = new Set(
+export const FILLER = new Set(
 	(
 		'ehita ehitage ehitaks ehitad tee teeme teha palun mulle meile mul ma mina me tahan tahaks tahaksin ' +
 		'soovin sooviks ja ning kus on ka see seal siia sinna kas sa sina saad saaksid uus uue uut ilus ilusa ' +
@@ -94,7 +94,7 @@ const OBJECT_STEMS = stems(OBJECTS);
 const find = (word: string, list: string[]) => list.find((s) => word.startsWith(s));
 
 /** A part's size words as blueprint parameters. */
-function sized(template: string, size: 'S' | 'M' | 'L'): PlanPart['params'] {
+export function sized(template: string, size: 'S' | 'M' | 'L'): PlanPart['params'] {
 	const by: Record<string, [string, Record<'S' | 'M' | 'L', string>]> = {
 		treehouse: ['size', { S: 'S', M: 'M', L: 'L' }],
 		tower: ['height', { S: '5', M: '8', L: '14' }],

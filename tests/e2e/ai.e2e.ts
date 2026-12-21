@@ -46,6 +46,10 @@ test('no key or provider address is in the browser bundle', () => {
 		'ANTHROPIC_API_KEY',
 		'api.anthropic.com',
 		'OPENAI_BASE_URL',
+		'api.openai.com',
+		'AZURE_SPEECH_KEY',
+		'stt.speech.microsoft.com',
+		'UTHPC_API_KEY',
 		'sk-ant-',
 		'@anthropic-ai'
 	])

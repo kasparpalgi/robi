@@ -51,6 +51,19 @@ describe('voice', () => {
 		expect(played).toHaveLength(2);
 	});
 
+	it('an answer to the child goes before the robots talking to each other', () => {
+		voice.say('piilu.hello');
+		voice.say('tilk.hello');
+		voice.say('sentences.kopp.tower');
+		voice.say('kopp.gotIt', 'kopp', true);
+		for (let i = 0; i < 3; i++) played[i].done(true);
+		expect(srcs()).toEqual(
+			['piilu.hello', 'sentences.kopp.tower', 'kopp.gotIt', 'tilk.hello'].map(
+				(id) => `/voice/${id}.ogg`
+			)
+		);
+	});
+
 	it('any other text goes to the server', () => {
 		voice.say('Ehitan torni!', 'piilu');
 		expect(srcs()).toEqual(['/api/tts?who=piilu&text=Ehitan+torni%21']);

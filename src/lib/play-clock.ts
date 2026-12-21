@@ -8,6 +8,7 @@ export interface PlayInfo {
 	left: number;
 	session: number;
 	tts: boolean; // the parent's switch for the voices
+	stt: boolean; // 🎤 is on, and the server can turn speech into text
 	calm: boolean; // the robots work, but do not interrupt
 }
 

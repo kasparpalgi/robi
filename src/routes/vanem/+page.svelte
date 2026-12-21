@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AiPanel from './AiPanel.svelte';
+	import VoicePanel from './VoicePanel.svelte';
 
 	let { data, form } = $props();
 	let confirming = $state('');
@@ -96,6 +97,8 @@
 		</form>
 		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
 		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
+
+		<VoicePanel voice={s.voice} keys={data.keys} ready={data.ready} />
 
 		<AiPanel ai={s.ai} info={data.ai} />
 

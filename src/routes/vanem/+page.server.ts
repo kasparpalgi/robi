@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
 import { canReach } from '#lib/server/ai/index.ts';
+import { KEYS, configured } from '#lib/server/speech/stt.ts';
 import { aiLog } from '#lib/server/store/log.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
@@ -36,7 +37,9 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 			logDays,
 			logDay,
 			log: (await aiLog.read(logDay)).reverse()
-		}
+		},
+		keys: KEYS,
+		ready: configured().map((p) => p.id)
 	};
 };
 
@@ -96,6 +99,19 @@ export const actions: Actions = {
 			s.calmMode = form.has('calm');
 			s.voice.tts = form.has('tts');
 			s.quality = quality;
+		});
+	}),
+
+	/** Voice input: on or off, and which service listens (VoicePanel.svelte). */
+	voice: parent(async ({ form }) => {
+		const id = String(form.get('provider'));
+		const on = form.has('stt');
+		if (id !== 'none' && !Object.hasOwn(KEYS, id)) return fail(400, { error: 'Vali teenus.' });
+		if (on && !configured().some((p) => p.id === id))
+			return fail(400, { error: 'Vali teenus, mille võti on serveris olemas.' });
+		await settingsStore.update((s) => {
+			s.voice.stt = on;
+			s.voice.sttProvider = id as typeof s.voice.sttProvider;
 		});
 	}),
 
