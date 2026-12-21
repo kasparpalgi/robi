@@ -32,3 +32,5 @@ entry: one ↶ leaves the first half standing. Objects carry `buildId`, blocks d
 
 - [ ] `npm run check`
 - [ ] `npm test`
+
+_GitHub issue #19 — end the commit subject with `(#19)`._
