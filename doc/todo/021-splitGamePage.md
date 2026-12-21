@@ -19,3 +19,5 @@ the project's rule is files of about 100 lines, 200 at most.
 
 - [ ] `+page.svelte` is under 150 lines, and every new file under 150.
 - [ ] `npm run check`, `npm test` and the e2e tests named above pass.
+
+_GitHub issue #21 — end the commit subject with `(#21)`._
