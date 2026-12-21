@@ -16,3 +16,5 @@ tule siia". The capability `help` still answers `notYet` (`src/lib/sim/robots/ca
 ## Acceptance criteria
 
 - [ ] "Aita" is on offer for each robot that can help right now, and something visible happens on ✔ (sim test + e2e).
+
+_GitHub issue #20 — end the commit subject with `(#20)`._
