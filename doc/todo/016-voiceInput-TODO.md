@@ -1,5 +1,4 @@
 > Run with: Opus 5.5 / high
-> Machine: mac
 
 # Estonian voice input: hold to talk, choose the speech-to-text provider by testing
 
