@@ -29,10 +29,11 @@ pull is the child's own unfinished ideas.
 - **Adventure layer (invitations).** A robot with a "!" bubble has a small job: find something,
   fix something, or build a bridge over the stream. The child can say yes or ignore it. Nothing is lost
   by ignoring it. Full adventures come in M5.
-- **Challenge layer (invitations, #27).** 🏆 is a race against Kopp: who is first to build the tower? Run to the pile, take a
-  block, jump over the step, put it on the tower. It trains moving and aiming. Three difficulties: ⭐ first, and each win opens
-  the next. After two losses in a row Kopp gets a little slower each time, and nobody says so. Only the race can be lost, never
-  the island: the course lies over it for a minute, and then everything is as it was. More challenges: #28.
+- **Challenge layer (invitations, #27, #28).** 🏆 has a race against each robot, with a picture and the stars won. Each trains another
+  movement: the tower against Kopp (jump over the step), the carrots against Tilk (steer round the hay) and the gold against Piilu
+  (wait for the gate to open). The parent chooses one of three difficulties at `/vanem`, and nothing is locked. After two losses in a
+  row the robot gets a little slower each time, and nobody says so. Only the race can be lost, never the island: the course lies over
+  it for a minute, and then everything is as it was.
 
 ## The robots
 

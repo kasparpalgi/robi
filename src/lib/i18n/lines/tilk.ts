@@ -53,6 +53,10 @@ export const tilk: Lines = {
 	hen: ['🐔🥚', 'Kana munes muna! Vaata, kui ümmargune.'],
 	frog: ['🐸', 'Kuula! Konn krooksub järve ääres.'],
 	rain: ['🌧️', 'Vihm kastab täna minu eest.'],
+	// The race (sim/races/carrots.ts).
+	raceGoal: ['🏃🥕', 'Kes korjab enne porgandid ära? Jookse ümber heina küpse porgandi juurde!'],
+	raceWon: ['🏆🥕', 'Sina võitsid! Sa oled kiire korjaja!'],
+	raceLost: ['🤗🔁', 'Tubli töö, seekord olin ma natuke kiirem. Proovime uuesti!'],
 	// When it does not work.
 	cannot: ['🤷🌷❓', 'Seda ma veel ei oska. Kas istutan sulle hoopis lille?'],
 	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Küsi Kopalt!'],

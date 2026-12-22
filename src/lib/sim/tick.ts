@@ -4,7 +4,7 @@ import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
-import { tickRace } from './race.ts';
+import { keepInLane, tickRace } from './race.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
@@ -37,7 +37,8 @@ export function step(world: World, dt: number): number {
 function tick(world: World) {
 	if (world.race) {
 		tickRace(world); // the rest of the island waits
-		return walk(world);
+		walk(world);
+		return keepInLane(world);
 	}
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro

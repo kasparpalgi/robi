@@ -21,8 +21,8 @@ export const et = {
 		race: 'Võistlus',
 		again: 'Uuesti'
 	},
-	// The race against Kopp: ⭐, ⭐⭐ and ⭐⭐⭐, and the countdown (0 is the start).
-	levels: ['Kerge', 'Raskem', 'Väga raske'],
+	// The races against the robots, and their countdown (0 is the start).
+	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld' },
 	count: ['Läks!', 'Üks', 'Kaks', 'Kolm'],
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
 	// In the order of palette.blocks.

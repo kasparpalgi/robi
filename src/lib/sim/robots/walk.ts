@@ -56,7 +56,12 @@ export function arrive(world: World, robot: Robot, to: Vec3): boolean {
 	}
 	if (!robot.path.length) return true;
 	robot.activity = 'walking';
-	let left = STEP;
+	follow(robot, STEP);
+	return false;
+}
+
+/** `left` blocks along the robot's path. */
+export function follow(robot: Robot, left: number) {
 	while (left > 1e-9 && robot.path.length) {
 		const [x, y, z] = robot.path[0];
 		const target = [x + 0.5, y, z + 0.5];
@@ -66,5 +71,4 @@ export function arrive(world: World, robot: Robot, to: Vec3): boolean {
 		left -= d * k;
 		if (k === 1) robot.path.shift();
 	}
-	return false;
 }

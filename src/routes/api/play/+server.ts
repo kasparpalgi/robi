@@ -11,6 +11,7 @@ const answer = (s: Awaited<ReturnType<typeof settingsStore.load>>) => ({
 	left: secondsLeft(s),
 	session: s.session.minutes * 60,
 	calm: s.calmMode,
+	raceLevel: s.raceLevel,
 	quality: s.quality,
 	tts: s.voice.tts,
 	stt: canHear(s),

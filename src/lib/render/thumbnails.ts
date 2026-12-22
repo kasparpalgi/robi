@@ -14,6 +14,7 @@ import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { avatarBody } from './avatar.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';
+import { KINDS } from '#lib/sim/races/index.ts';
 import { raceBody } from './racePicture.ts';
 import { robotBody } from './robots.ts';
 import { palette } from './palette.ts';
@@ -55,7 +56,7 @@ function createStudio() {
 
 /**
  * One picture of every object in 🎠, every blueprint (`build.<id>`), every robot (`robot.<id>`), the
- * child's avatar (`me`) and a race (`race`), as data URLs: each is drawn once on an offscreen canvas.
+ * child's avatar (`me`) and every race (`race.<kind>`), as data URLs: each is drawn once on an offscreen canvas.
  */
 export function renderThumbnails(me: { look: number; color: number }): Record<string, string> {
 	const studio = createStudio();
@@ -77,7 +78,7 @@ export function renderThumbnails(me: { look: number; color: number }): Record<st
 	const { group } = avatarBody(me.look, me.color);
 	group.rotation.y = 0.6; // facing the camera
 	shoot('me', group, [0.8, 1.7, 0.8]);
-	pictures.race = studio.shoot(...raceBody(me), 640);
+	for (const kind of KINDS) pictures[`race.${kind}`] = studio.shoot(...raceBody(kind, me), 512);
 	studio.dispose();
 	return pictures;
 }

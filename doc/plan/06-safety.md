@@ -45,7 +45,7 @@ Every call, blocked or not, is written to the AI log with its cost.
   - AI: off / only with a parent nearby (a parent taps "Olen siin" (I'm here) each session) / solo. The models.
     The daily call cap (default 60) and the monthly budget (default $5). This month's spend so far.
   - voice output on/off. Voice input on/off and its provider. The output check (the Haiku second opinion) on/off.
-  - calm building (robots don't interrupt). The graphics quality.
+  - calm building (robots don't interrupt). How hard the 🏆 races are. The graphics quality.
 - **AI log:** today's and earlier days' requests: what the child said, what the robot answered, blocked
   ones marked in red, and the cost. This is the monitoring Anthropic expects from apps for minors.
 - **Worlds:** a list of the daily snapshots → "Taasta" (restore) with a confirmation. Export a world as

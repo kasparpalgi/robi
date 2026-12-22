@@ -62,6 +62,29 @@ test('a 3-second press on the gear opens the parent area', async ({ page }) => {
 	await page.waitForURL('**/vanem', { timeout: 6000 });
 });
 
+test('the parent chooses how hard the races are, and the next one is', async ({ page }) => {
+	test.setTimeout(180_000);
+	await login(page);
+	const level = page.getByLabel('Võistluste raskus');
+	await expect(level).toHaveValue('0');
+	await level.selectOption('2');
+	await save(page, 'save');
+	await page.reload();
+	await expect(level).toHaveValue('2');
+	const name = `e2e-${Math.random().toString(36).slice(2, 8)}`;
+	await page.goto(`/?test&clock=1&world=${name}`); // `clock`: with the parent's settings
+	await page.waitForFunction(() => window.robi?.world);
+	for (const kind of ['tower', 'chest']) {
+		await page.getByTestId('race-button').click();
+		if (kind !== 'tower') await page.getByTestId(`race-${kind}`).click();
+		await page.getByTestId('race-start').click();
+		expect(
+			await page.evaluate(() => [window.robi.world.race?.kind, window.robi.world.race?.level])
+		).toEqual([kind, 2]);
+		await page.getByTestId('race-leave').click();
+	}
+});
+
 test('a 1-minute session ends with a sunset, a save and pictures of what was built', async ({
 	page
 }) => {

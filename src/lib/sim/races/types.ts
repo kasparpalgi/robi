@@ -1,0 +1,37 @@
+import type { RobotId, Vec3 } from '#lib/shared/save.ts';
+import type { Race, Side } from '../race.ts';
+import type { Robot, World } from '../world.ts';
+
+export type Point = readonly [number, number, number];
+
+/**
+ * One of the races (race.ts): its course, what a runner has to do there and how a robot does it.
+ * Every lane has the same course and follows the same rules, so a second child can take the robot's place (#22).
+ */
+export interface RaceGame {
+	rival: RobotId;
+	lane: number; // cells from one lane to the next: the lane itself and a wall
+	depth: number;
+	start: number; // z of the runners at the start
+	top: number; // how many blocks up a tap can lead: 0 is only along the ground
+	/** The block on the ground of the course, `off` cells from the middle of a lane. The wall is not its own. */
+	partAt(off: number, dz: number, lane: number): number;
+	/** Marks on the ground and objects, once the blocks are there. */
+	furnish?(world: World, race: Race): void;
+	/** Something that moves by itself, every tick of the run. */
+	tick?(world: World, race: Race): void;
+	/** What the runner in a lane goes to next, where a tap always finds it. */
+	goalOf(race: Race, lane: number): Point;
+	/** A runner at `pos` takes or brings what it is close enough to. True if it did. */
+	reach(world: World, race: Race, lane: number, pos: Point): boolean;
+	/** One tick of a robot's run, `step` blocks long. */
+	drive(world: World, race: Race, lane: number, robot: Robot, step: number): void;
+	/** Where the winner's flag goes. */
+	flag(race: Race, lane: number): Vec3;
+}
+
+export const near = ([x, , z]: Point, [gx, , gz]: Point, reach: number) =>
+	Math.hypot(x - gx, z - gz) < reach;
+
+/** A robot that runs straight along its lane: back with something in hand, and there without. */
+export const ahead = (side: Side, towards: 1 | -1) => (side.has ? towards : -towards);

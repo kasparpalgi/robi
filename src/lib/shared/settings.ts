@@ -59,6 +59,7 @@ export const Settings = z.object({
 			sttProvider: z.enum(['azure', 'openai', 'uthpc', 'none']).default('none')
 		})
 		.prefault({}),
+	raceLevel: z.int().min(0).max(2).default(0), // the 🏆 races: ⭐, ⭐⭐ or ⭐⭐⭐ (sim/challenge.ts)
 	calmMode: z.boolean().default(false),
 	quality: z.enum(['low', 'high']).default('high')
 });

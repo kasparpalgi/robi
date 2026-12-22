@@ -2,34 +2,37 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import { palette } from '#lib/render/palette.ts';
+	import type { RaceKind } from '#lib/shared/save.ts';
 	import { SIDE_COLORS } from '#lib/sim/course.ts';
+	import { GAMES } from '#lib/sim/races/index.ts';
 	import Hand from './Hand.svelte';
 
-	// The race on screen: 3-2-1, two bars that rise with the towers, a hand on what to run to next, and
-	// at the end 🏆 or a big 🔁. No text and no time.
+	// The race on screen: 3-2-1, two bars, a hand on what to run to next, and 🏆 or a big 🔁. No text and no time.
 	let {
 		where,
 		start,
-		leave
+		leave,
+		more
 	}: {
 		where: (mark: string) => [number, number] | null;
-		start: (level: number) => void;
+		start: (kind: RaceKind) => void;
 		leave: () => void;
+		more: () => void; // to the card with all races
 	} = $props();
 
 	const race = $derived(view.race);
-	const faces = ['me', 'robot.kopp'];
+	const faces = $derived(race ? ['me', `robot.${GAMES[race.kind].rival}`] : []);
 	const css = (lane: number) =>
 		`#${palette.blocks[SIDE_COLORS[lane]].toString(16).padStart(6, '0')}`;
 </script>
 
 {#if race}
 	<div class="bars">
-		{#each race.done as blocks, lane (lane)}
-			<div class="bar" data-testid="race-bar-{lane}" data-done={blocks}>
+		{#each race.done as done, lane (lane)}
+			<div class="bar" data-testid="race-bar-{lane}" data-done={done}>
 				<div class="cells" style:--color={css(lane)}>
-					{#each { length: race.height }, i (i)}
-						<i class={{ full: race.height - i <= blocks }}></i>
+					{#each { length: race.goal }, i (i)}
+						<i class={{ full: race.goal - i <= done }}></i>
 					{/each}
 				</div>
 				<img src={view.thumbs[faces[lane]]} alt="" width="56" height="56" />
@@ -40,7 +43,7 @@
 	{#if race.step === 'count'}
 		{#key race.left}<div class="count" data-testid="race-count">{race.left}</div>{/key}
 	{:else if race.step === 'run'}
-		<Hand marks={['race']} {where} up={!race.has} />
+		<Hand marks={['race']} {where} up={race.close} />
 	{:else}
 		<div class="end" data-testid={race.won ? 'race-won' : 'race-lost'}>
 			{#if race.won}
@@ -53,18 +56,19 @@
 					data-testid="race-again"
 					data-say="ui.again"
 					aria-label={et.ui.again}
-					onclick={() => start(race.level)}
+					onclick={() => start(race.kind)}
 				>
 					🔁
 				</button>
-				{#if race.won && race.level + 1 < et.levels.length}
+				{#if race.won}
 					<button
 						class="big"
-						data-testid="race-next"
-						aria-label={et.levels[race.level + 1]}
-						onclick={() => start(race.level + 1)}
+						data-testid="race-more"
+						data-say="ui.race"
+						aria-label={et.ui.race}
+						onclick={more}
 					>
-						{'⭐'.repeat(race.level + 2)}
+						🏆
 					</button>
 				{/if}
 			</div>

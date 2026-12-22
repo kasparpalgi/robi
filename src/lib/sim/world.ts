@@ -1,12 +1,12 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
-import type {
+import {
 	Challenge,
-	Halted,
-	Job,
-	ObjectInstance,
-	RobotId,
-	Treasure,
-	Vec3
+	type Halted,
+	type Job,
+	type ObjectInstance,
+	type RobotId,
+	type Treasure,
+	type Vec3
 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
 import type { Race } from './race.ts';
@@ -200,7 +200,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		did: {},
 		intro: null,
 		race: null,
-		challenge: { level: 0, won: 0, losses: 0, ease: [0, 0, 0] },
+		challenge: Challenge.parse({}),
 		events: [],
 		undo: [],
 		redo: []

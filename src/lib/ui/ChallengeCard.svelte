@@ -1,33 +1,46 @@
 <script lang="ts">
 	import { closePanels, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
+	import type { RaceKind } from '#lib/shared/save.ts';
+	import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 
-	// 🏆: the goal of the race as a picture, what to do as pictures, and how hard it is. A number of
-	// stars opens when the one before it is won.
-	let { start }: { start: (level: number) => void } = $props();
+	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
+	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
+	let { choose, start }: { choose: (kind: RaceKind) => void; start: (kind: RaceKind) => void } =
+		$props();
 
-	const won = $derived(view.challenge?.won ?? 0);
+	const HOW: Record<RaceKind, string> = {
+		tower: '🧱➜🦘➜🗼',
+		carrots: '🏃➜🥕➜🥕',
+		chest: '🚦➜🪙➜🏠'
+	};
 </script>
 
 <div class="card" data-testid="challenge">
-	{#if view.thumbs.race}
-		<img src={view.thumbs.race} alt="" data-testid="challenge-goal" />
-	{/if}
-	<div class="side">
-		<p aria-hidden="true">🧱 ➜ 🏃 ➜ 🗼</p>
-		{#each et.levels as name, level (level)}
-			<button
-				data-testid="level-{level}"
-				class={{ last: level === view.challenge?.level, closed: level > won }}
-				aria-label={name}
-				title={name}
-				onclick={() => start(level)}
-			>
-				<span>{'⭐'.repeat(level + 1)}</span>
-				<span>{level < won ? '🏆' : level > won ? '🔒' : ''}</span>
-			</button>
-		{/each}
-	</div>
+	{#each KINDS as kind (kind)}
+		{const on = $derived(view.challenge?.kind === kind)}
+		{const won = $derived(view.challenge?.won[kind] ?? 0)}
+		<button
+			class={{ race: true, on }}
+			data-testid="race-{kind}"
+			data-won={won}
+			aria-label={et.races[kind]}
+			title={et.races[kind]}
+			onclick={() => (on ? start(kind) : choose(kind))}
+		>
+			<span class="picture">
+				{#if view.thumbs[`race.${kind}`]}
+					<img class="goal" src={view.thumbs[`race.${kind}`]} alt="" />
+				{/if}
+				<img class="rival" src={view.thumbs[`robot.${GAMES[kind].rival}`]} alt="" />
+				{#if on}<span class="play" data-testid="race-start">▶️</span>{/if}
+			</span>
+			<span class="how">{HOW[kind]}</span>
+			<span class="stars">
+				{#each [1, 2, 3] as star (star)}<i class={{ left: star > won }}>⭐</i>{/each}
+			</span>
+		</button>
+	{/each}
 	<button
 		class="close"
 		data-testid="challenge-close"
@@ -52,52 +65,70 @@
 		gap: 12px;
 		z-index: 1;
 	}
-	img {
-		width: min(320px, 34vw, calc(100vh - 140px));
-		align-self: center;
-		border-radius: 20px;
-		background: linear-gradient(#bfe3fa, #eaf6ff);
-	}
-	.side {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		width: 220px;
-	}
-	p {
-		margin: 0;
-		font-size: 30px;
-		text-align: center;
-		white-space: nowrap;
-	}
 	button {
-		flex: 1;
-		min-height: 60px;
-		padding: 0 14px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 		border-radius: 20px;
-		border: 3px solid rgb(255 255 255 / 0.9);
+		border: 4px solid rgb(255 255 255 / 0.9);
 		background: rgb(255 255 255 / 0.7);
-		font-size: 34px;
 		line-height: 1;
 		touch-action: manipulation;
 	}
-	.last {
+	.race {
+		padding: 8px;
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+	}
+	.on {
 		border-color: #ffb870;
 	}
-	.closed span:first-child {
-		opacity: 0.35;
+	.picture {
+		position: relative;
+		width: min(250px, 22vw, calc(100vh - 250px));
+		aspect-ratio: 1;
+		border-radius: 14px;
+		background: linear-gradient(#bfe3fa, #eaf6ff);
+	}
+	.goal {
+		width: 100%;
+	}
+	.rival {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		width: 28%;
+	}
+	.play {
+		position: absolute;
+		right: 6px;
+		bottom: 6px;
+		font-size: min(56px, 6vw);
+		animation: call 0.7s ease-in-out infinite alternate;
+	}
+	@keyframes call {
+		to {
+			scale: 1.15;
+		}
+	}
+	.how {
+		font-size: 22px;
+		white-space: nowrap;
+	}
+	.stars {
+		font-size: 30px;
+	}
+	i {
+		font-style: normal;
+	}
+	.left {
+		filter: grayscale(1);
+		opacity: 0.3;
 	}
 	button:active {
 		background: rgb(255 184 112 / 0.9);
 	}
 	.close {
-		flex: none;
 		width: 72px;
 		height: 72px;
-		justify-content: center;
 		font-size: 30px;
 	}
 </style>

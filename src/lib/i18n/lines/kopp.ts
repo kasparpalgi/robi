@@ -57,7 +57,6 @@ export const kopp: Lines = {
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	raceWon: ['🏆', 'Sina võitsid! Kui kiiresti sa jooksid!'],
 	raceLost: ['🤗🔁', 'Tubli jooks, seekord olin ma natuke kiirem. Proovime uuesti!'],
-	raceClosed: ['⭐🔒', 'Võida enne eelmine täht, siis see avaneb.'],
 	// When it does not work.
 	cannot: ['🤷🚀❓', 'Seda ma veel ei oska. Kas ehitan sulle hoopis raketi?'],
 	cannotPlant: ['🌱🤖', 'Istutada ma ei oska. Küsi Tilgalt!'],

@@ -14,7 +14,7 @@ import { LOAD } from '#lib/sim/robots/jobs.ts';
 import { siteOf } from '#lib/sim/robots/site.ts';
 import type { GameEvent, Robot, World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
-import { carriedBlock, carries } from './race.ts';
+import { carriedBlock, showCarried } from './race.ts';
 
 // Kopp, Tilk and Piilu, built from primitives (doc/plan/01-product.md › The robots). They bob when
 // idle, rock as they walk, work with an arm, a can or an eye, and wave when they speak.
@@ -122,7 +122,7 @@ export function createRobots(world: World) {
 			const m = model(r.id);
 			const root = new Group();
 			root.add(m.body);
-			const block = carriedBlock(1, 1.6); // in a race
+			const block = carriedBlock(1.6); // in a race
 			m.body.add(block);
 			group.add(root);
 			return [r.id, { ...m, block, root, pos: [...r.pos], yaw: 0, wave: 0 }];
@@ -158,7 +158,7 @@ export function createRobots(world: World) {
 		if (r.id === 'kopp') look.tool.rotation.x = 0.2 + swing * 0.6 - waving * 1.4;
 		if (r.id === 'tilk') look.tool.rotation.x = working * (0.45 + swing * 0.15);
 		if (r.id === 'piilu') look.tool.rotation.y = Math.sin(t * (working ? 6 : 1.2)) * 1.2;
-		look.block.visible = carries(world, r.id);
+		showCarried(look.block, world, r.id);
 		if (world.race) return; // its job waits
 		const job = r.queue[0];
 		look.load.visible = job?.cap === 'transport' && job.step > 0;

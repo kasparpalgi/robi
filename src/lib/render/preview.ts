@@ -33,7 +33,7 @@ export function planBody(plan: Plan, look?: { ok: boolean }): Group {
 	group.add(mesh);
 	for (const piece of plan.objects) {
 		const obj = { ...piece, id: '' };
-		const body = buildBody(defOf(obj.defId)!, obj.colors, undefined, look);
+		const body = buildBody(defOf(obj.defId)!, obj.colors, obj.state, look);
 		group.add(mount(obj, body).root);
 	}
 	return group;

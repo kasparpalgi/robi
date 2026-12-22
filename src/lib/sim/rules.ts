@@ -1,7 +1,8 @@
-import type { ObjectInstance, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
+import { laneBox } from './course.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
@@ -39,7 +40,7 @@ export type Command =
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
 	| { t: 'stopRobots' } // ✋
 	| { t: 'chooseAvatar'; look: number; color: number }
-	| { t: 'startRace'; level: number } // 0..2, and again while one goes on
+	| { t: 'startRace'; kind: RaceKind; level: number } // 0..2, and again while one goes on
 	| { t: 'leaveRace' }
 	| { t: 'bedtime' } // the session is over: the robots go home
 	| { t: 'undo' }
@@ -70,7 +71,7 @@ export type Reason =
 	| 'tooBig' // over 2,000 blocks or 30 objects
 	| 'nothingToHelp' // no build of the child's that this robot could help with
 	| 'racing' // not while a race goes on
-	| 'notOpen' // that many stars come after winning the ones before
+	| 'unknownRace'
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
@@ -142,7 +143,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			const p = world.player;
 			endRide(p); // a tap to walk gets off, at the end of the ride
 			const from = cellOf(p.pos);
-			p.path = findPath(world, p.onGround ? from : landing(world, from), cmd.at);
+			const lane = world.race ? laneBox(world.race, 0) : undefined;
+			p.path = findPath(world, p.onGround ? from : landing(world, from), cmd.at, lane);
 			if (world.race) p.path = upToStep(p, p.path);
 			p.target = p.path.at(-1) ?? null;
 			return null;
@@ -166,7 +168,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 		case 'chooseAvatar':
 			return chooseAvatar(world, cmd.look, cmd.color) ? null : 'badAvatar';
 		case 'startRace':
-			return startRace(world, cmd.level);
+			return startRace(world, cmd.kind, cmd.level);
 		case 'leaveRace':
 			endRace(world);
 			return null;

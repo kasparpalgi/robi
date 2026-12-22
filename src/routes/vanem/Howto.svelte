@@ -4,7 +4,12 @@
 	<ul>
 		<li>
 			<strong>Eesmärk:</strong> saar on lapse oma. Ta ehitab, annab robotitele tööd ja otsib üles kolm
-			aaret. Kaotada ei saa, kõik jääb alles ja ↶ võtab viimase asja tagasi.
+			aaret. Kõik jääb alles ja ↶ võtab viimase asja tagasi.
+		</li>
+		<li>
+			<strong>Võistlused 🏆:</strong> torn Kopaga (hüppamine), porgandid Tilgaga (põiklemine) ja kuld
+			Piiluga (õige hetk). Kaotada saab ainult võistluse, saar sellest ei muutu. Raskuse valid siin all.
+			Kui laps kaotab mitu korda järjest, läheb see tasapisi ise kergemaks.
 		</li>
 		<li><strong>Kõndimine:</strong> vajuta maapinnale või kasuta nooleklahve. Tühik on hüpe.</li>
 		<li>

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3 } from '#lib/shared/save.ts';
+import type { RaceKind, Vec3 } from '#lib/shared/save.ts';
 import { LEVELS } from './challenge.ts';
 import { apply } from './commands.ts';
-import { DEPTH, WIDTH, findCourse, laneOf } from './course.ts';
+import { cellIn, findCourse, laneBox, widthOf } from './course.ts';
 import { createWorld } from './island.ts';
 import { wake } from './life.ts';
 import { beginIntro } from './onboarding.ts';
 import { cellOf } from './path.ts';
 import { goalOf } from './race.ts';
+import { GAMES, KINDS } from './races/index.ts';
 import { load, toSave } from './serialize.ts';
 import { TICK_SECONDS, step } from './tick.ts';
 import { blockAt, buildingBlock, drainEvents, type World } from './world.ts';
@@ -21,9 +22,8 @@ const island = () => {
 };
 /** Everything a save holds, except how the races went. */
 const saved = (w: World) => JSON.stringify({ ...toSave(w, ''), challenge: null });
-const start = (w: World, level = 0) => {
-	w.challenge.won = Math.max(w.challenge.won, level);
-	expect(apply(w, { t: 'startRace', level })).toEqual({ ok: true, undo: [] });
+const start = (w: World, kind: RaceKind = 'tower', level = 0) => {
+	expect(apply(w, { t: 'startRace', kind, level })).toEqual({ ok: true, undo: [] });
 };
 const said = (w: World) => drainEvents(w).flatMap((e) => (e.t === 'robotSays' ? [e.line] : []));
 
@@ -47,14 +47,27 @@ function keys(slow: number, jumps = true): Player {
 	};
 }
 
-/** Only taps: on top of the pile or in front of the tower, every `every` ticks. */
+/** Only taps, every `every` ticks: in the tower race on top of the pile or in front of the tower. */
 const taps =
 	(every: number): Player =>
 	(w, t) => {
 		if (t % every) return;
+		const { kind, sides } = w.race!;
 		const [x, y, z] = cellOf(goalOf(w.race!, 0));
-		apply(w, { t: 'walkTo', at: w.race!.sides[0].has ? [x, y, z + 1] : [x, y + 1, z] });
+		const tower: Vec3 = sides[0].has ? [x, y, z + 1] : [x, y + 1, z];
+		apply(w, { t: 'walkTo', at: kind === 'tower' ? tower : [x, y, z] });
 	};
+/** Taps where the hand points, but thinks for `slow` ticks each time that is somewhere new. */
+const thinker = (slow: number): Player => {
+	const tap = taps(1);
+	let goal = '';
+	let from = 0;
+	return (w, t) => {
+		const now = goalOf(w.race!, 0).join();
+		if (now !== goal) [goal, from] = [now, t];
+		if (t - from >= slow && (t - from) % 6 === 0) tap(w, t);
+	};
+};
 const idle: Player = () => {};
 
 /** Plays until there is a winner. Returns it, and how many seconds the running took. */
@@ -70,7 +83,7 @@ function play(w: World, player: Player) {
 }
 const leave = (w: World) => apply(w, { t: 'leaveRace' });
 
-describe('a race against Kopp', () => {
+describe('a race against a robot', () => {
 	it('counts down before anyone may run', () => {
 		const w = island();
 		start(w);
@@ -85,38 +98,42 @@ describe('a race against Kopp', () => {
 		expect(left).toEqual([3, 2, 1, 0]);
 	});
 
-	it.each([
-		['the keys', keys(0)],
-		['only taps', taps(10)]
-	])('is won with %s, and the island is as it was', (_, player) => {
+	it.each<[RaceKind, string, Player]>([
+		['tower', 'the keys', keys(0)],
+		['tower', 'only taps', taps(10)],
+		['carrots', 'only taps', taps(10)],
+		['chest', 'the keys', keys(0)],
+		['chest', 'only taps', taps(10)]
+	])('%s is won with %s, and the island is as it was', (kind, _, player) => {
 		const w = island();
 		const before = saved(w);
-		start(w);
+		start(w, kind);
 		expect(saved(w)).toBe(before); // a save in the middle has no race in it
 		expect(play(w, player).won).toBe(true);
-		expect(w.objects.get('race-flag')?.at[1]).toBe(w.race!.at[1] + LEVELS[0].height);
-		expect(said(w)).toContain('kopp.raceWon');
-		expect(w.challenge).toMatchObject({ won: 1, losses: 0 });
+		expect(w.objects.has('race-flag')).toBe(true);
+		expect(said(w)).toContain(`${GAMES[kind].rival}.raceWon`);
+		for (const k of KINDS)
+			expect(w.challenge[k]).toMatchObject({ won: k === kind ? 1 : 0, losses: 0 });
 		for (let i = 0; w.race; i++) {
-			expect(i).toBeLessThan(200); // the towers go away by themselves
+			expect(i).toBeLessThan(200); // the course goes away by itself
 			step(w, TICK_SECONDS);
 		}
 		expect(saved(w)).toBe(before);
-		expect(w.objects.has('race-flag')).toBe(false);
+		expect([...w.objects.keys()].filter((id) => id.startsWith('race-'))).toEqual([]);
 	});
 
-	it('is lost by a child who does nothing, with a kind word, and starts again at once', () => {
+	it.each(KINDS)('%s is lost by a child who does nothing, and starts again at once', (kind) => {
 		const w = island();
 		const before = saved(w);
-		start(w);
+		start(w, kind);
 		expect(play(w, idle).won).toBe(false);
-		expect(said(w)).toContain('kopp.raceLost');
-		start(w); // 🔁
-		expect(w.race).toMatchObject({ step: 'count', winner: null, level: 0 });
+		expect(said(w)).toContain(`${GAMES[kind].rival}.raceLost`);
+		expect(w.challenge[kind]).toMatchObject({ won: 0, losses: 1 });
+		start(w, kind); // 🔁
+		expect(w.race).toMatchObject({ kind, step: 'count', winner: null, level: 0 });
 		expect(w.race!.sides.map((s) => s.done)).toEqual([0, 0]);
 		leave(w);
 		expect(saved(w)).toBe(before);
-		expect(w.challenge.won).toBe(0);
 	});
 
 	it('cannot be won without jumping: the step stops the avatar', () => {
@@ -129,7 +146,7 @@ describe('a race against Kopp', () => {
 		const w = island();
 		start(w);
 		while (w.race!.step === 'count') step(w, TICK_SECONDS);
-		const { tower } = laneOf(w.race!.at, 0);
+		const tower = cellIn(w.race!, 0, 0, 1);
 		const tap = () => {
 			apply(w, { t: 'walkTo', at: [tower[0], tower[1], tower[2] + 1] });
 			for (let i = 0; i < 60; i++) step(w, TICK_SECONDS);
@@ -141,52 +158,90 @@ describe('a race against Kopp', () => {
 	});
 });
 
+describe('what each race trains', () => {
+	it('the walls hold a child who jumps', () => {
+		const w = island();
+		start(w, 'chest');
+		for (let i = 0; i < 200; i++) {
+			apply(w, { t: 'steer', x: 1, z: 0.5, jump: true });
+			step(w, TICK_SECONDS);
+		}
+		const { max } = laneBox(w.race!, 0);
+		expect(w.player.pos[0]).toBeLessThan(max[0]);
+		expect(w.player.pos[2]).toBeLessThan(max[2]);
+	});
+
+	it('every carrot bed can be reached by tapping it, along the ground', () => {
+		const w = island();
+		start(w, 'carrots');
+		w.race!.goal = 11; // each bed twice
+		w.race!.speed = 0;
+		const jumped: number[] = [];
+		const tap = taps(10);
+		const { won } = play(w, (w, t) => {
+			tap(w, t);
+			jumped.push(w.player.pos[1] - w.race!.at[1]);
+		});
+		expect(won).toBe(true);
+		expect(Math.max(...jumped)).toBeLessThan(0.01);
+	});
+
+	it('of the two gates one is always shut, and none shuts on a runner', () => {
+		const w = island();
+		start(w, 'chest', 2);
+		const gates = () => [4, 8].map((dz) => blockAt(w, ...cellIn(w.race!, 0, 0, dz)) !== 0);
+		const seen = new Set<string>();
+		play(w, (w, t) => {
+			seen.add(gates().join());
+			if (t < 200) return;
+			const [x, y, z] = cellIn(w.race!, 0, 0, 8);
+			w.player.pos = [x + 0.5, y, z + 0.5]; // stands in the near gate
+			if (t > 260) expect(gates()[1]).toBe(false);
+			expect(w.player.pos[1]).toBe(y);
+		});
+		expect([...seen].slice(0, 2).sort()).toEqual(['false,true', 'true,false']);
+	});
+});
+
 describe('how hard it is', () => {
 	// The best a runner can do, someone who thinks half a second at every turn, and a small child.
 	const [perfect, quick, small] = [0, 10, 50];
 
-	it('⭐ is won by a slow child', () => {
+	const wins = (kind: RaceKind, level: number, slow: number) => {
 		const w = island();
-		start(w, 0);
-		expect(play(w, keys(small)).won).toBe(true);
+		start(w, kind, level);
+		return play(w, kind === 'tower' ? keys(slow) : thinker(slow)).won;
+	};
+
+	it.each(KINDS)('%s: ⭐ for a slow child, ⭐⭐ takes some skill, ⭐⭐⭐ all of it', (kind) => {
+		expect(wins(kind, 0, small)).toBe(true);
+		expect([quick, small].map((slow) => wins(kind, 1, slow))).toEqual([true, false]);
+		expect([perfect, quick].map((slow) => wins(kind, 2, slow))).toEqual([true, false]);
 	});
 
-	it('⭐⭐ needs some skill', () => {
-		const run = (slow: number) => {
-			const w = island();
-			start(w, 1);
-			return play(w, keys(slow)).won;
-		};
-		expect([quick, small].map(run)).toEqual([true, false]);
-	});
-
-	it('⭐⭐⭐ can be won, but not by someone who is only quick', () => {
-		const run = (slow: number) => {
-			const w = island();
-			start(w, 2);
-			return play(w, keys(slow)).won;
-		};
-		expect([perfect, quick].map(run)).toEqual([true, false]);
-	});
-
-	it('a win opens the next stars, one at a time', () => {
+	it('any number of stars can be played at once, and only a real race starts', () => {
 		const w = island();
-		expect(apply(w, { t: 'startRace', level: 1 })).toEqual({ ok: false, reason: 'notOpen' });
 		for (const level of [-1, 3, 0.5, NaN])
-			expect(apply(w, { t: 'startRace', level }).ok).toBe(false);
+			expect(apply(w, { t: 'startRace', kind: 'tower', level }).ok).toBe(false);
+		const kind = 'toString' as RaceKind;
+		expect(apply(w, { t: 'startRace', kind, level: 0 })).toEqual({
+			ok: false,
+			reason: 'unknownRace'
+		});
 		expect(w.race).toBeNull();
-		apply(w, { t: 'startRace', level: 0 });
-		play(w, keys(0));
-		expect(apply(w, { t: 'startRace', level: 2 }).ok).toBe(false);
-		expect(apply(w, { t: 'startRace', level: 1 }).ok).toBe(true);
-		expect(w.challenge.level).toBe(1); // the last choice is remembered
+		start(w, 'chest', 2);
+		play(w, thinker(perfect));
+		expect(w.challenge.chest.won).toBe(3);
+		start(w, 'chest', 0);
+		play(w, thinker(perfect));
+		expect(w.challenge.chest.won).toBe(3); // stars are never lost
 	});
 
 	it('gets easier after two losses in a row, until the child wins, and then a step harder again', () => {
 		const w = island();
 		const speeds: number[] = [];
 		const race = (player: Player) => {
-			start(w, 1);
+			start(w, 'tower', 1);
 			speeds.push(w.race!.speed);
 			return play(w, player).won;
 		};
@@ -198,7 +253,8 @@ describe('how hard it is', () => {
 		for (let i = 2; i < speeds.length; i++) expect(speeds[i]).toBeLessThan(speeds[i - 1]);
 		race(idle);
 		expect(speeds.at(-1)).toBeCloseTo(speeds.at(-3)!, 10); // one small step back up
-		expect(w.challenge.ease[0]).toBe(0); // the other stars stay as they were
+		expect(w.challenge.tower.ease[0]).toBe(0); // the other stars and races stay as they were
+		expect(w.challenge.chest.ease).toEqual([0, 0, 0]);
 		expect(load(JSON.parse(JSON.stringify(toSave(w, '')))).challenge).toEqual(w.challenge);
 	});
 });
@@ -215,9 +271,9 @@ describe('leaving in the middle', () => {
 		drainEvents(w);
 		return w;
 	};
-	const halfway = (w: World) => {
-		start(w);
-		const player = keys(0);
+	const halfway = (w: World, kind: RaceKind = 'tower') => {
+		start(w, kind, 2);
+		const player = thinker(0);
 		for (let t = 0; t < 200; t++) {
 			if (w.race!.step === 'run') player(w, t);
 			step(w, TICK_SECONDS);
@@ -225,16 +281,17 @@ describe('leaving in the middle', () => {
 		expect(w.race!.sides[0].done).toBeGreaterThan(0);
 	};
 
-	it('✖ puts every block and object of a full island back, and everyone where they were', () => {
+	it.each(KINDS)('%s: ✖ puts a full island back, and everyone where they were', (kind) => {
 		const w = full();
 		const before = saved(w);
 		const undo = w.undo.length;
 		const [blocks, order] = [w.blocks.slice(), [...w.objects.keys()]];
 		const robots = structuredClone(w.robots);
-		halfway(w);
-		const under = [...Array(WIDTH * DEPTH).keys()].filter((i) => {
+		halfway(w, kind);
+		const width = widthOf(GAMES[kind]);
+		const under = [...Array(width * GAMES[kind].depth).keys()].filter((i) => {
 			const [x, y, z] = w.race!.at;
-			return blocks[x + (i % WIDTH) + 64 * (z + Math.floor(i / WIDTH) + 64 * Math.max(y, 4))];
+			return blocks[x + (i % width) + 64 * (z + Math.floor(i / width) + 64 * Math.max(y, 4))];
 		});
 		expect(under.length).toBeGreaterThan(0); // it did stand on something
 		expect(saved(w)).toBe(before);
@@ -245,16 +302,26 @@ describe('leaving in the middle', () => {
 		expect(w.robots).toEqual(robots); // and on with what they were doing
 		expect(w.undo).toHaveLength(undo);
 		expect(drainEvents(w).some((e) => e.t === 'blockChanged')).toBe(true); // it is drawn again
-		expect(w.challenge.losses).toBe(0); // leaving is not losing
+		expect(w.challenge[kind].losses).toBe(0); // leaving is not losing
 	});
 
-	it('a reload in the middle has the island without the race', () => {
+	it.each(KINDS)('%s: a reload in the middle has the island without the race', (kind) => {
 		const w = full();
 		const before = saved(w);
-		halfway(w);
+		halfway(w, kind);
 		const again = load(JSON.parse(JSON.stringify(toSave(w, ''))));
 		expect(again.race).toBeNull();
 		expect(saved(again)).toBe(before);
+	});
+
+	it('a save from when there was only the tower keeps its stars', () => {
+		const old = JSON.parse(JSON.stringify(toSave(island(), '')));
+		old.challenge = { level: 1, won: 2, losses: 1, ease: [0, 3, 0] };
+		expect(load(old).challenge).toMatchObject({
+			tower: { won: 2, losses: 1, ease: [0, 3, 0] },
+			carrots: { won: 0 },
+			chest: { won: 0 }
+		});
 	});
 
 	it('the end of the session puts it back, and the robots go home', () => {
@@ -294,16 +361,22 @@ describe('the island during a race', () => {
 	it('waits for the first five minutes to be over', () => {
 		const w = island();
 		beginIntro(w);
-		expect(apply(w, { t: 'startRace', level: 0 })).toEqual({ ok: false, reason: 'notYet' });
+		expect(apply(w, { t: 'startRace', kind: 'tower', level: 0 })).toEqual({
+			ok: false,
+			reason: 'notYet'
+		});
 	});
 
 	it('the course is near the avatar and clear of what was built, when there is room', () => {
 		for (const seed of [1, 7, 2026, 99, 12345]) {
 			const w = createWorld(seed);
 			wake(w);
-			const [x, y, z] = findCourse(w);
-			expect(Math.hypot(x + WIDTH / 2 - 32, z + DEPTH / 2 - 32), `seed ${seed}`).toBeLessThan(25);
-			expect(y).toBe(3); // the meadow
+			for (const game of Object.values(GAMES)) {
+				const [x, y, z] = findCourse(w, game);
+				const far = Math.hypot(x + widthOf(game) / 2 - 32, z + game.depth / 2 - 32);
+				expect(far, `seed ${seed}`).toBeLessThan(25);
+				expect(y).toBe(3); // the meadow
+			}
 		}
 	});
 });

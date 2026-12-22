@@ -85,6 +85,14 @@
 				/>
 			</label>
 			<label>
+				Võistluste raskus 🏆
+				<select name="raceLevel" value={String(s.raceLevel)}>
+					<option value="0">⭐ Kerge</option>
+					<option value="1">⭐⭐ Raskem</option>
+					<option value="2">⭐⭐⭐ Väga raske</option>
+				</select>
+			</label>
+			<label>
 				<input name="calm" type="checkbox" checked={s.calmMode} /> Rahulik ehitamine (robotid ei katkesta)
 			</label>
 			<label><input name="tts" type="checkbox" checked={s.voice.tts} /> Robotid räägivad</label>

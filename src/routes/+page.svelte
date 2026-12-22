@@ -54,8 +54,13 @@
 <Hud undo={() => game?.undo()} stop={() => game?.stopRobots()} />
 {#if game}
 	<RobotBar open={game.orders.open} think={game.orders.think} race={game.race.open} />
-	{#if view.challenge}<ChallengeCard start={game.race.start} />{/if}
-	{#if view.race}<RaceHud where={game.where} start={game.race.start} leave={game.race.leave} />{/if}
+	{#if view.challenge}<ChallengeCard choose={game.race.choose} start={game.race.start} />{/if}
+	{#if view.race}<RaceHud
+			where={game.where}
+			start={game.race.start}
+			leave={game.race.leave}
+			more={game.race.open}
+		/>{/if}
 	{#if view.order}<CommandBuilder start={game.orders.start} />{/if}
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}

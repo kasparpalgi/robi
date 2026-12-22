@@ -54,6 +54,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		if (gone) return;
 		voice.enable(play?.tts ?? true);
 		view.mic = Boolean(play?.stt) && canListen();
+		view.raceLevel = play?.raceLevel ?? 0;
 		view.ai = play?.ai ?? params.has('ai'); // a test answers for the AI itself
 		if (play && play.left <= 0) return ui.photos([]);
 		const intro = !test || params.has('intro');

@@ -1,8 +1,8 @@
 import type { Robot } from '#lib/i18n/bank.ts';
-import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
+import type { RaceKind, RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
-import type { Race } from '#lib/sim/race.ts';
+import { goalOf, type Race } from '#lib/sim/race.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
@@ -51,7 +51,8 @@ export const view = $state({
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
-	challenge: null as { level: number; won: number } | null, // the 🏆 card: the last choice, and the most stars won
+	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
+	challenge: null as { kind: RaceKind; won: Record<RaceKind, number> } | null, // the 🏆 card: the race it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	mic: false, // the parent has turned 🎤 on, and this browser can record
@@ -71,15 +72,19 @@ export function closePanels() {
 }
 
 /** What the screen needs to know about a race. */
-const raceScreen = ({ step, wait, level, height, sides, winner }: Race) => ({
-	step,
-	left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
-	level,
-	height,
-	has: sides[0].has, // the child has a block in hand
-	done: sides.map((s) => s.done),
-	won: winner === 0
-});
+const raceScreen = (race: Race) => {
+	const { kind, game, step, wait, level, goal, sides, winner, at } = race;
+	return {
+		kind,
+		step,
+		left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
+		level,
+		goal,
+		close: goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end
+		done: sides.map((s) => s.done),
+		won: winner === 0
+	};
+};
 
 /** Runs every frame. Copies only when a value changes, so Svelte has little to do. */
 export function syncView(world: World) {

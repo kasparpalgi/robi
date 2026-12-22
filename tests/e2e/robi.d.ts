@@ -30,9 +30,11 @@ interface Robi {
 		treasures: { id: string; at: number[]; found: boolean }[];
 		animals: { kind: string; pos: number[] }[];
 		time: number;
-		challenge: { level: number; won: number; losses: number };
+		challenge: Record<string, { won: number; losses: number }>;
 		race: {
+			kind: string;
 			step: 'count' | 'run' | 'over';
+			level: number;
 			speed: number;
 			sides: { done: number }[];
 			winner: number | null;

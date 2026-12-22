@@ -5,7 +5,7 @@
 	import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 
 	// The robots' faces open the command builder. 💡 has three ideas. They make room for a panel, and for a build being placed.
-	// 🏆 is the race against Kopp. It waits until the first five minutes are over.
+	// 🏆 has the races against them. It waits until the first five minutes are over.
 	let {
 		open,
 		think,

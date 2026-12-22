@@ -5,7 +5,7 @@ import { hasClaude } from '#lib/server/ai/providers/claude-code.ts';
 import { KEYS, configured } from '#lib/server/speech/stt.ts';
 import { aiLog } from '#lib/server/store/log.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
-import { Provider } from '#lib/shared/settings.ts';
+import { Provider, Settings } from '#lib/shared/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -96,10 +96,13 @@ export const actions: Actions = {
 			return fail(400, { error: 'Mänguaeg on 1–120 min.' });
 		if (!Number.isInteger(perDay) || perDay < 1 || perDay > 600)
 			return fail(400, { error: 'Päevane aeg on 1–600 min.' });
+		const level = Settings.shape.raceLevel.safeParse(num(form, 'raceLevel'));
+		if (!level.success) return fail(400, { error: 'Vali võistluste raskus.' });
 		const quality = form.get('quality') === 'low' ? 'low' : 'high';
 		await settingsStore.update((s) => {
 			s.session.minutes = minutes;
 			s.session.perDayMinutes = perDay;
+			s.raceLevel = level.data;
 			s.calmMode = form.has('calm');
 			s.voice.tts = form.has('tts');
 			s.quality = quality;

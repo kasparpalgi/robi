@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/shared/save.ts';
-import { blocked, solidBoxes } from './collide.ts';
+import { blocked, solidBoxes, type Box } from './collide.ts';
 import { SIZE, blockAt, isSolid, type World } from './world.ts';
 
 // Path-finding on the block grid: A* over the cells the avatar can stand in. A cell is named by
@@ -39,8 +39,9 @@ export function landing(world: World, [x, y, z]: Vec3): Vec3 {
 /**
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
+ * It stays `within` a box, if there is one.
  */
-export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
+export function findPath(world: World, from: Vec3, to: Vec3, within?: Box): Vec3[] {
 	const free = new Map<number, boolean>();
 	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
 	const taken = new Set<number>();
@@ -49,6 +50,8 @@ export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 			for (let y = Math.floor(min[1]); y < max[1]; y++)
 				for (let z = Math.floor(min[2]); z < max[2]; z++)
 					for (let x = Math.floor(min[0]); x < max[0]; x++) taken.add(key(x, y, z));
+	const outside = (...cell: Vec3) =>
+		within !== undefined && cell.some((v, i) => v < within.min[i] || v >= within.max[i]);
 	const isFree = (x: number, y: number, z: number) => {
 		const k = key(x, y, z);
 		let f = free.get(k);
@@ -60,6 +63,7 @@ export function findPath(world: World, from: Vec3, to: Vec3): Vec3[] {
 				z < SIZE[2] &&
 				y >= 1 &&
 				y < SIZE[1] - 2 &&
+				!outside(x, y, z) &&
 				!isSolid(blockAt(world, x, y, z)) &&
 				!isSolid(blockAt(world, x, y + 1, z)) &&
 				!(

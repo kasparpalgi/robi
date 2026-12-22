@@ -59,6 +59,10 @@ export const piilu: Lines = {
 	seeSlide: ['🛝', 'Liumägi! Kes enne all on?'],
 	seeFlag: ['🚩', 'Lipp! Nüüd leian ma tee koju.'],
 	seeSomething: ['👀❓', 'Oo, midagi uut! Mis see on?'],
+	// The race (sim/races/chest.ts).
+	raceGoal: ['🚦🏃🪙', 'Kes toob enne kulla koju? Oota, kuni värav avaneb, ja jookse!'],
+	raceWon: ['🏆🪙', 'Sina võitsid! Sa tabasid õige hetke!'],
+	raceLost: ['🤗🔁', 'Tubli, seekord jõudsin ma enne. Proovime uuesti!'],
 	// When it does not work.
 	cannot: ['🤷🔭❓', 'Seda ma veel ei oska. Kas otsime hoopis aaret?'],
 	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Aga klotse toon küll!'],

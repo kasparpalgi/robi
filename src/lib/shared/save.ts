@@ -80,14 +80,23 @@ export const Change = z.union([
 export const BuildUndo = z.object({ group: z.string(), changes: z.array(Change) });
 export type BuildUndo = z.infer<typeof BuildUndo>;
 
-const level = int.min(0).max(2); // ⭐, ⭐⭐ or ⭐⭐⭐
-/** The races against Kopp (sim/challenge.ts): what the child chose last, and how it went. */
-export const Challenge = z.object({
-	level,
-	won: int.min(0).max(3), // the most stars won. One more is open
-	losses: int.min(0), // in a row
-	ease: z.tuple([int.min(0), int.min(0), int.min(0)]) // how many steps Kopp holds back, for each level
+export const RaceKind = z.enum(['tower', 'carrots', 'chest']);
+export type RaceKind = z.infer<typeof RaceKind>;
+/** How one of the races has gone (sim/challenge.ts). */
+const Score = z.object({
+	won: int.min(0).max(3).default(0), // the most stars won
+	losses: int.min(0).default(0), // in a row
+	ease: z.tuple([int.min(0), int.min(0), int.min(0)]).default([0, 0, 0]) // how many steps the robot holds back, for each number of stars
 });
+/** Every race. A save from task 027 has only the tower, without a name. */
+export const Challenge = z.preprocess(
+	(old) => (old && typeof old === 'object' && 'won' in old ? { tower: old } : old),
+	z.object({
+		tower: Score.prefault({}),
+		carrots: Score.prefault({}),
+		chest: Score.prefault({})
+	})
+);
 export type Challenge = z.infer<typeof Challenge>;
 
 export const WorldSaveV1 = z.object({
@@ -113,7 +122,7 @@ export const WorldSaveV1 = z.object({
 		.object({ step: z.string(), base: int.min(0), target: z.string().optional() })
 		.nullable()
 		.default(null),
-	challenge: Challenge.default({ level: 0, won: 0, losses: 0, ease: [0, 0, 0] }) // task 027
+	challenge: Challenge.prefault({}) // tasks 027 and 028
 });
 export type WorldSave = z.infer<typeof WorldSaveV1>;
 

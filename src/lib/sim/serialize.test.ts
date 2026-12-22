@@ -76,7 +76,8 @@ describe('save and load', () => {
 		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(builds).toEqual([]);
 		expect(halted).toEqual([]);
-		expect(challenge).toEqual({ level: 0, won: 0, losses: 0, ease: [0, 0, 0] });
+		const fresh = { won: 0, losses: 0, ease: [0, 0, 0] };
+		expect(challenge).toEqual({ tower: fresh, carrots: fresh, chest: fresh });
 		expect(intro).toBeNull(); // an older world has played without it
 		expect(robots.map((r) => [r.id, r.queue])).toEqual([
 			['kopp', []],

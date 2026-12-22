@@ -71,8 +71,9 @@ Task 011 left three things out of the save because they follow from the rest:
 - **Animals:** two hens belong to each coop and a frog to the lake, so they start there after a load (`sim/animals.ts`).
 - **Unlocked objects:** an object is locked while its treasure is not `found` (`sim/treasure.ts`).
 
-Task 027 added `challenge`: the stars chosen last, the most stars won, the losses in a row, and how many steps Kopp holds
-back for each number of stars (`sim/challenge.ts`). A race itself is not saved: a save in the middle of one has the island without it.
+`challenge` (tasks 027 and 028) holds for each race (`tower`, `carrots`, `chest`) the most stars won, the losses in a row, and how many steps
+the robot holds back for each number of stars (`sim/challenge.ts`). A save from task 027 had only the tower's, without a name, and still loads.
+The difficulty itself is a setting (`raceLevel`). A race is not saved: a save in the middle of one has the island without it.
 
 The charging station (id `station`) and the chests (`chest-<object>`) are objects whose def is `hidden`: not in 🎠,
 and not the child's to move. `wake(world, calm)` in `sim/life.ts` adds them once, also to an older world.
@@ -204,7 +205,7 @@ interface Settings {
         month: string; calls: { date: string; count: number };   // what the spend and the count belong to
         hereUntil: number };                         // "with a parent nearby": the parent's "Olen siin" lasts till then
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
-  calmMode: boolean; quality: "low" | "high";
+  raceLevel: 0 | 1 | 2; calmMode: boolean; quality: "low" | "high";
 }
 interface ModelRef { provider: "claude-code" | "anthropic" | "openai-compatible"; model: string;
                      inPerMTok: number; outPerMTok: number; cachedPerMTok: number }

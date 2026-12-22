@@ -10,6 +10,7 @@ export interface PlayInfo {
 	tts: boolean; // the parent's switch for the voices
 	stt: boolean; // 🎤 is on, and the server can turn speech into text
 	ai: boolean; // the child may ask for anything: the ✨ card is there
+	raceLevel: number; // how hard the 🏆 races are: 0..2
 	calm: boolean; // the robots work, but do not interrupt
 }
 

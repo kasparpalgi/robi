@@ -24,7 +24,7 @@ export function createMarks(world: World, renderer: Renderer) {
 			: null;
 
 	/** The point of the world a mark stands for. */
-	function pointOf(mark: string): number[] | null {
+	function pointOf(mark: string): readonly number[] | null {
 		if (mark === 'race') return world.race?.step === 'run' ? goalOf(world.race, 0) : null;
 		const [x, , z] = world.player.pos;
 		const id = mark === 'target' ? world.intro?.target : mark.split(':')[1];
