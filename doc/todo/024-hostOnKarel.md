@@ -29,3 +29,5 @@ Follow-up of #23. From that request:
   the "no microphone at this address" note there.
 - [ ] The address does not open from outside the tailnet.
 - [ ] `scripts/README.md` says how to update it.
+
+_GitHub issue #24 — end the commit subject with `(#24)`._
