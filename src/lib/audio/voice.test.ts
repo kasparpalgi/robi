@@ -64,6 +64,22 @@ describe('voice', () => {
 		);
 	});
 
+	it('can be waited for, also when the line does not play or another replaces it', async () => {
+		const over = vi.fn();
+		void voice.saying('ui.sayNow').then(over);
+		await vi.advanceTimersByTimeAsync(100);
+		expect(over).not.toHaveBeenCalled();
+		played[0].done(false);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(over).toHaveBeenCalledTimes(1);
+		void voice.saying('ui.sayNow').then(over);
+		voice.say('ui.build');
+		await vi.advanceTimersByTimeAsync(0);
+		expect(over).toHaveBeenCalledTimes(2);
+		voice.enable(false);
+		await voice.saying('ui.sayNow');
+	});
+
 	it('any other text goes to the server', () => {
 		voice.say('Ehitan torni!', 'piilu');
 		expect(srcs()).toEqual(['/api/tts?who=piilu&text=Ehitan+torni%21']);

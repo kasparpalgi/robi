@@ -128,3 +128,11 @@ access needed) and let the comparison on the child's own recordings decide.
    to plain http from another machine. `doc/plan/08-parent-and-costs.md` has the ways round it.
 3. `/vanem` → "Salvesta lapse hääle näited…": record the 10 wishes with the child, then "Võrdle teenuseid".
 4. `/vanem` → Häälega rääkimine: choose the best service, tick the box, save.
+
+## Update, 22 Dec 2026 (#23)
+
+- Step 1 above is done: the Azure key (F0, northeurope) is in `.env` on the MateBook and the Mac, and Azure accepts it.
+- `npm run eval:stt` with the real Azure service, on the game's own synthetic narrator voice (not a child): 9/10 orders right,
+  21.2 % wrong words, median 0.58 s; pitched up 30 %: 10/10, 24.2 %, 0.56 s.
+- `/vanem/haal` now goes in steps: the parent says what to say and presses "Salvesta", the game says "Robi, ütle nüüd!" and waits.
+- Left for a person: steps 3 and 4 above.

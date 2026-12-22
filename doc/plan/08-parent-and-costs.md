@@ -30,11 +30,27 @@
 - [ ] Neurokõne: write a short note to `ping@tartunlp.ai` saying that a family game uses the public API, as
       they ask on neurokone.ee/api (courtesy, not required).
 - [ ] Voice input (optional): put the key of at least one service in `.env` (Azure Speech on the free F0 tier, OpenAI
-      or UT HPC; `.env.example` has the names) and restart. At `/vanem/haal` the child records 10 short wishes, and
+      or UT HPC; `.env.example` has the names) and restart. At `/vanem/haal` the child records 10 short wishes, one step
+      each: you tell the child what to say and press "Salvesta", the game says "Robi, ütle nüüd!" and waits for the child. Then
       "Võrdle teenuseid" shows which service understands them best. Choose it at `/vanem` → Häälega rääkimine.
 - [ ] The microphone works only on `http://localhost:3000` (the server's own screen) or over https. For another
       computer, put https in front of the game (`tailscale serve`, Caddy), or start its kiosk Chrome with
       `--unsafely-treat-insecure-origin-as-secure=http://<machine>:3000 --user-data-dir=<folder>`.
+
+### The data folder: starting again, or moving to another machine
+
+`data/` holds everything the game remembers: `worlds/`, `settings.json` (PIN, times, AI and voice choices), `logs/`,
+`stt-samples/` (the child's recordings) and `tts-cache/`. It is not in git, so each machine has its own.
+
+First stop the game (`systemctl --user stop robotisaar`, or Ctrl+C) and close its browser tabs: an open game saves
+its island again.
+
+- **A new island, same PIN and settings:** delete `data/worlds/`. The next start plays the first five minutes.
+- **Everything from zero:** delete `data/`. The next visit to `/vanem` asks for a new PIN.
+- **Continue on another machine:** copy the whole `data/` into the repo folder there, for example
+  `rsync -a --delete data/ mac:Documents/GitHub/robi/data/` (`--delete` replaces
+  what is there), and copy `.env` too. Use the same version of the game on both, and play on only one of them: two
+  copies do not merge.
 
 ## G. What the parent sets up vs. what the child does alone
 

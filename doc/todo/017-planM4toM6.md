@@ -24,6 +24,9 @@ This is a planning task: write the next follow-up files, and build nothing.
   over the child's own builds, the cave, a second island by boat, missions the child invents for the robots;
   **M6** weather, more animals, ridable machines, ambient sounds.
 
+- State on 22 Dec 2026 (#23): 015 is done. `doc/playtests/M3.md` is still empty, and this card waits for it. The playtest does
+  not need voice: wishes can be typed at `/vanem`. Whatever is noted about 🎤 can be added later.
+
 ## Implementation Plan
 
 1. Read the playtest notes. List what the child tried that didn't work, where he got stuck, and what he loved.

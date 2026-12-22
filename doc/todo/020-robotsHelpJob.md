@@ -13,7 +13,18 @@ tule siia". The capability `help` still answers `notYet` (`src/lib/sim/robots/ca
 - To decide first: what a child sees when a robot "helps". For example: finish a build that ✋ left half done, or lend a hand to a
   robot that is working.
 
+**Proposal (22 Dec 2026, #23).** Moving this card to the agent list accepts it; write a comment on the card to change it.
+
+- "Aita" finishes a build that ✋ stopped halfway. The robot walks there and puts in the missing blocks, one by one, as in any build.
+- It is on offer only when there is such a build. With several, the robot takes the newest.
+- Kopp, Tilk and Piilu can all do it. If another robot is still building, the helper joins that build instead.
+- One ↶ still removes the whole build. Today `stopRobots()` (`sim/robots/orders.ts`) forgets the jobs, so the
+  unfinished one has to be remembered in the save.
+- Needs no voice, no AI and no recordings, so it can run at any time.
+
 ## Acceptance criteria
+
+- [ ] ✋ in the middle of a tower, then "Aita" ✔: the tower is finished, also after a reload in between, and one ↶ removes it.
 
 - [ ] "Aita" is on offer for each robot that can help right now, and something visible happens on ✔ (sim test + e2e).
 

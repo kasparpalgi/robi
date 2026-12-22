@@ -98,3 +98,62 @@ To start now, type /dev-kit:todo 021.
 _From Kanban card `f80cbfa3-7f62-4449-b7cf-b35820b58f28`, moved to the agent list._
 
 _GitHub issue #23 — end the commit subject with `(#23)`._
+
+## Results
+
+**Summary** — The Azure key is on both machines and works, the recording page goes in steps and says "Robi, ütle nüüd!",
+the backlog cards are up to date, and the messy list above is replaced by the one below.
+
+### What to do next (replaces every list above)
+
+Already done, so ignore it above: 015 (AI building and talking), 021 (split the game page), the Azure key.
+
+**An agent can do these now, before Robi records anything.** Move the card to the agent list, in this order:
+
+| Card | What | Needed from you |
+| --- | --- | --- |
+| 020 "Aita" | A robot finishes a build that ✋ stopped halfway | Moving the card accepts that idea. A comment changes it |
+| 024 Game on Karel (new) | Play on other devices at home, with 🎤, for the family only | First sign in to Tailscale on Karel: `sudo tailscale up`. Skip the card if the MateBook is enough |
+| 022 Writing and multiplayer | Writes the plan and the next cards, builds nothing | Nothing, but answers to the 3 questions on the card make it better |
+
+**You and Robi, on the MateBook.** These do not wait for the cards above:
+
+1. Start the game again so that it reads the new key: `git pull`, `npm run build`, `npm start`, then open `http://localhost:3000` on
+   the MateBook itself.
+2. `/vanem` → "Salvesta lapse hääle näited…". For each of the 10 steps, tell Robi what to say and press "Salvesta". The game says
+   "Robi, ütle nüüd!", waits for him and stops by itself.
+3. Press "Võrdle teenuseid". Then `/vanem` → Häälega rääkimine: choose Azure Speech, tick the box, save.
+4. Let him play for 15 minutes and fill in `doc/playtests/M3.md`. This works without voice too: type his wishes at `/vanem`.
+
+**Only after the play session:** 017, planning the next features (inventing, adventures, weather). It is built on those notes.
+
+### Your questions
+
+- **Can I empty the data folder after my own testing?** Yes. Stop the game and close its browser tabs first, because an open game
+  saves its island again. Delete `data/worlds/` for a new island with the same PIN and settings, or all of `data/` to start from zero.
+- **Can I copy it to another machine and go on there?** Yes. Copy the whole `data/` and `.env`, use the same game version, and play
+  on only one of them, because two copies do not merge. The steps are in `doc/plan/08-parent-and-costs.md` › The data folder.
+- **Record on the MateBook?** Yes, if he plays there. Recordings and settings stay in that machine's own `data/`.
+
+**Files changed**
+- created: `src/lib/input/ear.ts` (+ test), `static/voice/ui.sayNow.ogg`, `doc/todo/024-hostOnKarel.md`
+- modified: `src/routes/vanem/haal/+page.svelte`, `src/lib/input/mic.ts`, `src/lib/audio/voice.ts` (+ test), `src/lib/i18n/et.ts`,
+  `static/voice/manifest.json`, `tests/e2e/parent.e2e.ts`, `CLAUDE.md`, `doc/plan/08-parent-and-costs.md`,
+  `doc/todo/{016,017,020,022}*`, `package.json` and its lock (0.17.0)
+- outside git: `.env` on the MateBook and on the Mac (`AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`)
+
+**Verification**
+- [x] `npm run check`: 0 errors, 0 warnings.
+- [x] `npm run test:coverage`: 53 files, 829 tests passed; `sim/` lines 99.58 %.
+- [x] `npm run test:e2e` (`E2E_GPU=1`): 50 of 51 passed. The one that failed, "a treehouse with a pool and three slides…"
+  (`wish.e2e.ts:84`), looks for a robot's bubble that is only up for a moment, and the next one was already showing. Repeated alone
+  6 times, it passed 6 times, so it looks like a timing problem in the test. It was not run on the old code to compare.
+- [x] The recording page: the e2e test presses "Salvesta", waits for "Robi, ütle nüüd!", and the recording ends by itself
+  (2 seconds, `doc/screenshots/023-record-steps.png`). The microphone was a recorded voice: nobody has spoken into a real one yet.
+- [x] The Azure key: accepted by Azure, and `npm run eval:stt` on synthetic voices got 9/10 orders right, and 10/10 pitched up 30 %.
+  Expect worse from a real child. `.env` has the same checksum on both machines.
+
+**Deviations**
+- The top of this file is left as it was, because it is the history. The cleaned-up list is in these Results.
+- The page no longer says the wish by itself, because the parent does. "🔊 Näita ette" still says it.
+- The key is still in `temp/secrets.txt` too (git-ignored). It can be deleted.

@@ -38,8 +38,10 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   with `ai` in the address; e2e uses the fake `claude` in `tests/fixtures/bin/`.
 - **Voice input**: 🎤 (`ui/TalkButton.svelte`) → `/api/stt` (`server/speech/stt.ts`, never stores sound) → `hearOrder()` in
   `sim/robots/hear.ts` (fuzzy, no AI) → the command builder shows the order, and ✔ starts it. What it can't make an order of
-  is a wish. The child records test wishes (`et.wishes`) at `/vanem/haal`; `npm run eval:stt` compares the
-  providers on them. The e2e microphone is `tests/fixtures/speech/tower.wav`. Browsers allow a microphone only on localhost or https.
+  is a wish. The child records test wishes (`et.wishes`) at `/vanem/haal`, one step each: "Salvesta"
+  says "Robi, ütle nüüd!" and `listenForWords()` (`input/mic.ts`) stops by itself when the child has finished.
+  `npm run eval:stt` compares the providers on them. The e2e microphone is `tests/fixtures/speech/tower.wav`. Browsers
+  allow a microphone only on localhost or https.
 - **Secrets**: keys are listed in `.env.example`. The real `.env` is never committed.
 
 IMPORTANT: develop in the main branch. Commit and push changes when the task is

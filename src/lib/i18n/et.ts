@@ -12,6 +12,7 @@ export const et = {
 		stop: 'Stopp',
 		idea: 'Idee',
 		talk: 'Räägi',
+		sayNow: 'Robi, ütle nüüd!', // the recording page, when the microphone starts to listen
 		yes: 'Jah',
 		no: 'Ei',
 		close: 'Kinni',

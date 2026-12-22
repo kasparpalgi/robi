@@ -203,9 +203,13 @@ test('the child records the wishes, and the services are compared on them', asyn
 	await page.waitForURL('**/vanem'); // the PIN first
 	await login(page);
 	await page.getByRole('link', { name: 'näited' }).click();
-	await expect(page.getByTestId('wish')).toHaveText('Kopp, ehita torn!');
-	await talk(page, 1500);
-	await expect(page.getByTestId('mine')).toBeVisible();
+	await expect(page.getByTestId('wish')).toHaveText('„Kopp, ehita torn!“');
+	const asked = page.waitForRequest('**/voice/ui.sayNow.ogg');
+	await page.getByTestId('record').click();
+	await asked;
+	await expect(page.getByTestId('record')).toContainText('Räägi');
+	// Nobody presses stop: it ends by itself, after a pause or at the longest recording.
+	await expect(page.getByTestId('mine')).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByTestId('stars')).toContainText('⭐');
 	await page.screenshot({ path: 'test-results/samples.png' });
 	expect(await audioFiles()).toEqual([join('stt-samples', 'tower.wav')]);

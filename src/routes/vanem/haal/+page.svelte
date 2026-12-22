@@ -2,11 +2,12 @@
 	import { untrack } from 'svelte';
 	import { voice } from '#lib/audio/voice.ts';
 	import { et } from '#lib/i18n/et.ts';
-	import HoldToTalk from '#lib/ui/HoldToTalk.svelte';
+	import { listenForWords } from '#lib/input/mic.ts';
 	import Scores from './Scores.svelte';
 
-	// For the child, with a parent beside them: a robot's wish in pictures, 🔊 says it, the child holds 🎤 and
-	// repeats it. A star for each. Below, for the parent: the comparison.
+	// For the parent and the child together, one wish at a time: the parent reads out what to say and presses
+	// "Salvesta", the game says "Robi, ütle nüüd!" and waits until the child has said it. A star for each.
+	// Below, for the parent: the comparison.
 	let { data, form } = $props();
 
 	const PICTURES: Record<keyof typeof et.wishes, string> = {
@@ -32,7 +33,15 @@
 			)
 		)
 	);
-	let busy = $state(false);
+	let stage = $state<'idle' | 'ask' | 'listen' | 'save'>('idle');
+	const LABELS = {
+		idle: '🔴 Salvesta',
+		ask: '🔊 Kuula…',
+		listen: '🎤 Räägi! (Vajuta, kui valmis)',
+		save: '💭 Salvestan…'
+	};
+	let enough = new AbortController();
+	let gone = false;
 	let problem = $state('');
 	let mine = $state(''); // what the child just said, to listen to
 	const id = $derived(ids[at]);
@@ -40,52 +49,80 @@
 	function go(to: number) {
 		at = (to + ids.length) % ids.length;
 		mine = problem = '';
-		voice.say(`wishes.${ids[at]}`);
 	}
-	async function heard(wav: Blob | null) {
-		problem = '';
-		if (!wav) return void (problem = 'Hoia nuppu all, kuni räägid.');
-		busy = true;
+	async function record() {
+		if (stage === 'listen') return enough.abort(); // it did not notice that the child has finished
+		if (stage !== 'idle') return;
+		mine = problem = '';
+		stage = 'ask';
+		enough = new AbortController();
+		const ask = async () => {
+			await voice.saying('ui.sayNow');
+			stage = 'listen';
+		};
+		try {
+			const wav = await listenForWords(ask, enough.signal);
+			if (gone) return;
+			stage = 'save';
+			if (wav) await save(wav);
+			else problem = 'Ma ei kuulnud midagi. Proovi uuesti.';
+		} catch {
+			problem = 'Mikrofoni ei saa kasutada. Luba see brauseris (vaata juhendit).';
+		}
+		stage = 'idle';
+	}
+	async function save(wav: Blob) {
 		const url = `/api/parent/samples?id=${id}`;
 		const res = await fetch(url, { method: 'PUT', body: wav }).catch(() => null);
-		busy = false;
 		if (!res?.ok) return void (problem = 'Salvestamine ei õnnestunud. Proovi uuesti.');
 		if (!done.includes(id)) done.push(id);
 		mine = `${url}&t=${Date.now()}`;
 	}
+	$effect(() => () => {
+		gone = true;
+		enough.abort(); // off the page: let the microphone go
+	});
 </script>
 
 <svelte:head><title>Hääle näited</title></svelte:head>
 
 <main>
 	<p><a href="/vanem">← Vanema ala</a></p>
-	<h1>Ütle robotile!</h1>
+	<h1>Samm {at + 1} / {ids.length}</h1>
 	<p class="stars" data-testid="stars">
 		{#each ids as i, n (i)}
-			<button class={{ now: n === at }} aria-label={et.wishes[i]} onclick={() => go(n)}>
+			<button
+				class={{ now: n === at }}
+				aria-label={et.wishes[i]}
+				disabled={stage !== 'idle'}
+				onclick={() => go(n)}
+			>
 				{done.includes(i) ? '⭐' : '⚪'}
 			</button>
 		{/each}
 	</p>
 	<div class="card">
 		<div class="picture">🤖 {PICTURES[id]}</div>
-		<p class="wish" data-testid="wish">{et.wishes[id]}</p>
-		<div class="row">
-			<button class="big" aria-label="Kuula" onclick={() => voice.say(`wishes.${id}`)}>🔊</button>
-			<HoldToTalk
-				{heard}
-				{busy}
-				failed={() => (problem = 'Mikrofoni ei saa kasutada. Luba see brauseris (vaata juhendit).')}
-			/>
-			<button class="big" aria-label="Järgmine" onclick={() => go(at + 1)}>➡️</button>
-		</div>
+		<p>1. Ütle Robile, et ta peab ütlema:</p>
+		<p class="wish" data-testid="wish">„{et.wishes[id]}“</p>
+		<p>2. Vajuta „Salvesta“. Mäng ütleb „{et.ui.sayNow}“ ja ootab, kuni Robi räägib.</p>
+		<button class={['record', stage]} data-testid="record" onclick={record}>{LABELS[stage]}</button>
+		{#if problem}<p role="alert">{problem}</p>{/if}
 		{#if mine}
+			<p>3. Kuulake. Kui on hästi, minge edasi. Kui ei, salvestage uuesti.</p>
 			<!-- svelte-ignore a11y_media_has_caption, a11y_autoplay -->
 			<audio src={mine} controls autoplay data-testid="mine"></audio>
 		{/if}
-		{#if problem}<p role="alert">{problem}</p>{/if}
+		<p>
+			<button disabled={stage !== 'idle'} onclick={() => voice.say(`wishes.${id}`)}>
+				🔊 Näita ette
+			</button>
+			<button disabled={stage !== 'idle'} onclick={() => go(at + 1)}>Järgmine ➡️</button>
+		</p>
+		{#if done.length === ids.length}
+			<p><strong>⭐ Kõik on salvestatud!</strong> Nüüd vajuta all „Võrdle teenuseid“.</p>
+		{/if}
 	</div>
-	<p class="small">Vajuta 🔊, kuula, hoia 🎤 all ja ütle sama. Siis ➡️.</p>
 
 	<h2>Vanemale</h2>
 	<p class="small">
@@ -140,20 +177,19 @@
 		font-weight: 700;
 		margin: 0.5rem 0 1rem;
 	}
-	.row {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		gap: 24px;
-		margin-bottom: 1rem;
-	}
-	.big {
-		width: 80px;
-		height: 80px;
+	.card button {
+		padding: 0.6rem 1.2rem;
 		border: 0;
-		border-radius: 24px;
+		border-radius: 18px;
 		background: white;
-		font-size: 40px;
+		font-size: 20px;
+	}
+	.card .record {
+		padding: 1rem 2rem;
+		font-size: 28px;
+	}
+	.card .listen {
+		background: #ff8f7a;
 	}
 	.small {
 		font-size: 16px;

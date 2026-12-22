@@ -11,6 +11,7 @@ interface Speech {
 	text: string;
 	icons: string;
 	backup?: string; // a recording to play when this one does not
+	over?: () => void; // called when it ends, however it ends
 }
 /** Plays a file and calls `done` once, at its end or when it cannot be played. */
 export type Play = (src: string, rate: number, done: (ok: boolean) => void) => void;
@@ -26,8 +27,10 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 
 	function next() {
 		const mine = ++turn;
+		const before = current;
 		current = queue.shift() ?? null;
 		show(current);
+		before?.over?.();
 		if (!current) return;
 		const end = () => mine === turn && next();
 		if (!on) return void setTimeout(end, SILENT_MS);
@@ -67,6 +70,12 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 				queue.splice(answer && first >= 0 ? first : queue.length, 0, speech);
 				if (!current) next();
 			}
+		},
+		/** Says a narrator's line now and waits until it is over. Does not wait when it can't be said now. */
+		async saying(id: string) {
+			this.say(id);
+			const mine = current;
+			if (mine?.src === `/voice/${id}.ogg`) await new Promise<void>((done) => (mine.over = done));
 		},
 		/** The parent's switch: without sound, the robots still show their bubbles. */
 		enable(value: boolean) {
