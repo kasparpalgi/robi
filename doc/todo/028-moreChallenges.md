@@ -27,3 +27,5 @@ Follow-up of #26. From that request:
 
 - [ ] Unit tests for each: win, lose, leave in the middle
 - [ ] the parent and the child play each one
+
+_GitHub issue #28 — end the commit subject with `(#28)`._
