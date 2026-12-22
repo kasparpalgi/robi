@@ -2,6 +2,7 @@ import type { Job } from '#lib/shared/save.ts';
 import type { Robot, World } from '../world.ts';
 import { runBuild } from './buildJob.ts';
 import type { ARGS } from './capabilities.ts';
+import { runHelp } from './helpJob.ts';
 import { runBed } from './bedJob.ts';
 import { runExplore, runMove, runPlant, runTalk, runTransport } from './jobs.ts';
 import { live } from './schedule.ts';
@@ -18,7 +19,8 @@ const runners: Record<keyof typeof ARGS, Runner> = {
 	transport: runTransport,
 	plant: runPlant,
 	water: runBed,
-	harvest: runBed
+	harvest: runBed,
+	help: runHelp
 };
 
 export function tickRobots(world: World) {

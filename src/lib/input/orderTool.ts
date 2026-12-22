@@ -63,6 +63,8 @@ export function createOrderTool(world: World, renderer: Renderer) {
 		/** Reads back what was heard, as pictures and a sentence. */
 		show(order: HeardOrder) {
 			closePanels();
+			if (order.job === 'help' && !view.helpers.includes(order.robot) && view.helpers.length)
+				order = { ...order, robot: view.helpers[0] }; // Kopp builds: another robot helps
 			view.order = { ...order, near: null };
 			if (!order.thing && order.job === 'explore') return voice.say('jobs.explore'); // where to?
 			voice.say(sentenceOf(order));

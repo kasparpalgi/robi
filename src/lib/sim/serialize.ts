@@ -8,7 +8,7 @@ import { SIZE, emptyWorld, isBlock, type World } from './world.ts';
 
 // World ⇄ WorldSave. The block grid is stored as run-length pairs [count 1..255, block] in base64:
 // a fresh island's 131,072 cells take about 6 KB. The undo history is not saved,
-// except the entries of robot builds still going on (their jobs are in a queue).
+// except the entries of robot builds still going on or left half done.
 
 export function encodeBlocks(blocks: Uint8Array): string {
 	const runs: number[] = [];
@@ -35,9 +35,15 @@ export function decodeBlocks(text: string, length: number): Uint8Array {
 	return blocks;
 }
 
+/** The undo groups of the jobs still going on, or left half done. */
+const liveGroups = ({ robots, halted }: World) =>
+	new Set(
+		[...robots.flatMap((r) => r.queue), ...halted.map((h) => h.job)].map((j) => j.buildId ?? j.id)
+	);
+
 export function toSave(world: World, savedAt: string): WorldSave {
 	const { pos, avatar } = world.player;
-	const live = new Set(world.robots.flatMap((r) => r.queue.map((j) => j.buildId ?? j.id)));
+	const live = liveGroups(world);
 	return {
 		version: SAVE_VERSION,
 		id: world.id,
@@ -54,6 +60,7 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			pos: [...r.pos],
 			queue: r.queue.map((j) => ({ ...j }))
 		})),
+		halted: structuredClone(world.halted),
 		builds: world.undo.flatMap((e) =>
 			e.group && live.has(e.group) ? [{ group: e.group, changes: structuredClone(e.changes) }] : []
 		),
@@ -77,11 +84,13 @@ export function load(json: unknown): World {
 	world.robots = save.robots.map((r) =>
 		robotOf({ ...r, queue: r.queue.filter((j) => typeof parseTask(j) !== 'string') })
 	);
+	world.halted = save.halted.filter((h) => typeof parseTask(h.job) !== 'string');
 	if (!world.robots.length) spawnRobots(world); // a save from before the robots
-	const jobs = save.robots.flatMap((r) => r.queue.flatMap((j) => [j.id, j.buildId ?? '']));
+	const saved = [...save.robots.flatMap((r) => r.queue), ...save.halted.map((h) => h.job)];
+	const jobs = saved.flatMap((j) => [j.id, j.buildId ?? '']);
 	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
 	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
-	const live = new Set(world.robots.flatMap((r) => r.queue.map((j) => j.buildId ?? j.id)));
+	const live = liveGroups(world);
 	world.undo = save.builds.filter((b) => live.has(b.group)); // ↶ still takes the whole build
 	world.treasures = save.treasures;
 	if (save.intro && isStep(save.intro.step))

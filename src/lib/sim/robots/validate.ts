@@ -5,6 +5,7 @@ import { blocked, fits, objectBox } from '../collide.ts';
 import type { Reason } from '../rules.ts';
 import { SIZE, inBounds, type World } from '../world.ts';
 import { ARGS, CAPS, isReady } from './capabilities.ts';
+import { toHelp } from './help.ts';
 
 // The simulation decides what a task may do (doc/plan/04-ai-agents.md): an unknown blueprint,
 // parameters out of range, a capability the robot lacks or a spot that is taken are refused, with a
@@ -75,6 +76,7 @@ export function validate(world: World, robotId: string, task: Task): Reason | Pa
 	if (typeof parsed === 'string') return parsed;
 	const { args, plan } = parsed;
 	if (plan) return checkSite(world, plan) ?? parsed;
+	if (parsed.cap === 'help' && args.task !== toHelp(world, robot.id)) return 'nothingToHelp';
 	const at = (args.to ?? args.at) as number[] | undefined;
 	return at && !inBounds(at) ? 'outOfBounds' : parsed;
 }

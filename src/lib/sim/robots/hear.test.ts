@@ -27,7 +27,11 @@ describe('hearing an order', () => {
 		['Piilu, too klotse', 'piilu transport blocks'],
 		['too klotse', 'kopp transport blocks'],
 		['Piilu tule siia', 'piilu come'],
-		['tule siia ja ehita torn', 'kopp build tower']
+		['tule siia ja ehita torn', 'kopp build tower'],
+		['Tilk, aita!', 'tilk help'],
+		['Piilu, tule appi', 'piilu help'],
+		['aita mul kasta', 'tilk water'],
+		['aita ehitada maja', 'kopp build house']
 	])('%s → %s', (text, order) => expect(heard(text)).toBe(order));
 
 	it.each([
@@ -52,10 +56,14 @@ describe('hearing an order', () => {
 		expect(hearOrder('ehita torn')).toMatchObject({ params: {} });
 	});
 
-	it.each(['', 'räägi mulle lugu', 'Kopp', 'ehita midagi', 'ma tahan lendavat autot'])(
-		'does not guess: "%s"',
-		(text) => expect(hearOrder(text)).toBeNull()
-	);
+	it.each([
+		'',
+		'räägi mulle lugu',
+		'Kopp',
+		'ehita midagi',
+		'Aitäh, Kopp!',
+		'ma tahan lendavat autot'
+	])('does not guess: "%s"', (text) => expect(hearOrder(text)).toBeNull());
 
 	it('understands every wish of the recording page and every sentence it reads back', () => {
 		for (const [id, text] of Object.entries(et.wishes))
@@ -64,7 +72,6 @@ describe('hearing an order', () => {
 			);
 		for (const [robot, lines] of Object.entries(et.sentences))
 			for (const [id, text] of Object.entries(lines)) {
-				if (id === 'help') continue; // not on the menu yet
 				expect(sentenceOf(hearOrder(text)!), text).toBe(`sentences.${robot}.${id}`);
 			}
 	});

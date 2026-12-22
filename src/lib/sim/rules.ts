@@ -65,6 +65,7 @@ export type Reason =
 	| 'badParams' // a blueprint's parameters are out of range
 	| 'noRoom'
 	| 'tooBig' // over 2,000 blocks or 30 objects
+	| 'nothingToHelp' // no build of the child's that this robot could help with
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 

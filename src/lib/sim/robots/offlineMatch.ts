@@ -83,7 +83,7 @@ export const FILLER = new Set(
 		'ehita ehitage ehitaks ehitad tee teeme teha palun mulle meile mul ma mina me tahan tahaks tahaksin ' +
 		'soovin sooviks ja ning kus on ka see seal siia sinna kas sa sina saad saaksid uus uue uut ilus ilusa ' +
 		'äge ägeda koos juurde kõrvale kõrval lähedale lähedal selle sellele mis millel kopp tilk piilu hei tere ' +
-		'istuta pane panna tahad üks üht ühte tore toreda'
+		'istuta pane panna tahad üks üht ühte tore toreda aitäh aitähh'
 	).split(' ')
 );
 

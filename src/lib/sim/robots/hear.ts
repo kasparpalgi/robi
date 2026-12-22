@@ -20,6 +20,8 @@ const JOBS: Record<string, JobWord> = {
 	teha: 'build',
 	too: 'transport',
 	tooge: 'transport',
+	aita: 'help',
+	appi: 'help',
 	tule: 'come',
 	istuta: 'plant',
 	kasta: 'water',
@@ -112,6 +114,9 @@ export function hearOrder(text: string): HeardOrder | null {
 			else things.push(THINGS[stem]);
 		}
 	}
+	// "Aita mul kasta" is watering, and "tule appi" is help.
+	if ([...jobs].some((j) => j !== 'help' && j !== 'come')) jobs.delete('help');
+	else if (jobs.has('help')) jobs.delete('come');
 	// "Liumäega torn" is one thing, and in "ehita tee" the second word is a road.
 	if (things.includes('slideTower') && things.includes('tower')) things.unshift('slideTower');
 	if (!things.length && words.includes('tee') && words.some((w) => w.startsWith('ehita')))

@@ -1,6 +1,7 @@
 import type { Job } from '#lib/shared/save.ts';
 import type { Reason } from '../rules.ts';
 import type { Robot, World } from '../world.ts';
+import { halt } from './help.ts';
 import { siteOf } from './site.ts';
 import { say, tell } from './speak.ts';
 import { validate, type Task } from './validate.ts';
@@ -28,6 +29,22 @@ export function assign(
 		step: 0,
 		...extra
 	});
+	if (parsed.cap === 'help') {
+		const { task } = parsed.args;
+		if (world.halted.some((h) => h.job.id === task)) {
+			for (const h of world.halted)
+				enqueue(
+					world.robots.find((r) => r.id === h.robot)!,
+					h.job
+				);
+			world.halted = [];
+		}
+		const { buildId } = world.robots.flatMap((r) => r.queue).find((j) => j.id === task)!;
+		// The builder itself only had to come back.
+		if (!robot.queue.some((j) => j.id === task))
+			enqueue(robot, job('help', parsed.args, { buildId }));
+		return null;
+	}
 	if (!parsed.plan) {
 		enqueue(robot, job(parsed.cap, parsed.args));
 		return null;
@@ -55,9 +72,14 @@ export function assign(
 // The child first, then a look at something new, then the robot's own day.
 const RANK: Record<Job['source'], number> = { child: 0, ai: 0, reaction: 1, schedule: 2 };
 
-/** A job goes ahead of the less important ones, and behind its equals. */
+/**
+ * A job goes ahead of the less important ones, and behind its equals. Help also goes ahead of what
+ * waits for a build (Tilk's flowers), and never ahead of the blocks that a build waits for.
+ */
 function enqueue(robot: Robot, job: Job) {
-	const i = robot.queue.findIndex((j) => RANK[j.source] > RANK[job.source]);
+	const i = robot.queue.findIndex(
+		(j) => RANK[j.source] > RANK[job.source] || (job.cap === 'help' && j.after)
+	);
 	const at = i < 0 ? robot.queue.length : i;
 	robot.queue.splice(at, 0, job);
 	if (at === 0) drop(robot);
@@ -65,8 +87,9 @@ function enqueue(robot: Robot, job: Job) {
 
 const STAY = 20 * 20; // ticks a robot stands still after ✋ before it goes back to its own day
 
-/** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it). */
+/** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it, "Aita" finishes it). */
 export function stopRobots(world: World) {
+	halt(world);
 	const busy = world.robots.filter((r) => r.queue.length);
 	const asked = busy.filter((r) => r.queue.some((j) => RANK[j.source] === 0));
 	// Those at work for the child answer. When none is, one speaks for all.
@@ -80,6 +103,7 @@ export function stopRobots(world: World) {
 
 /** ↶ took a build away: nobody goes on with it. */
 export function cancelBuild(world: World, buildId: string) {
+	world.halted = world.halted.filter((h) => h.job.buildId !== buildId);
 	for (const r of world.robots) {
 		const first = r.queue[0];
 		r.queue = r.queue.filter((j) => j.buildId !== buildId);
@@ -100,6 +124,7 @@ export function drop(robot: Robot) {
 /** The session is over: every robot leaves what it is doing and goes to its place at the station. */
 export function sendHome(world: World) {
 	world.living = false; // and stays there
+	halt(world);
 	for (const r of world.robots) {
 		r.queue = [];
 		drop(r);

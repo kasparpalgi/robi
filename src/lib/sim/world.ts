@@ -1,5 +1,5 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
-import type { Job, ObjectInstance, RobotId, Treasure, Vec3 } from '#lib/shared/save.ts';
+import type { Halted, Job, ObjectInstance, RobotId, Treasure, Vec3 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
 import type { Ride } from './ride.ts';
 
@@ -89,6 +89,7 @@ export interface World {
 	acc: number; // real seconds not yet ticked
 	player: Player;
 	robots: Robot[];
+	halted: Halted[]; // the build that ✋ left half done (robots/help.ts)
 	treasures: Treasure[];
 	animals: Animal[];
 	ai: AiState; // what the robots remember. Saved on its own, as ai.json
@@ -175,6 +176,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			avatar: { look: 0, color: 0 }
 		},
 		robots: [],
+		halted: [],
 		treasures: [],
 		animals: [],
 		ai: aiStateOf({}),

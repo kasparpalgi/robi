@@ -41,6 +41,8 @@
 ```
 
 - Step 1: a robot face. Step 2: only the jobs that robot can do (Kopp: ehita, too, aita, tule siia).
+  "Aita" 🤝 is there only while there is a build to help with. While Kopp builds, Tilk or Piilu comes and builds beside
+  it, twice as fast, and Kopp says thank you. After ✋ or a new day, any robot's 🤝 brings the team back to finish it.
   Step 3: only the things that fit the job (build → structures; plant → seeds; explore → places).
 - Each choice speaks its name. The sentence is read back: "Kopp ehitab puumaja." ✔ starts it.
 - After ✔ a see-through preview appears where the robot will build. Tap elsewhere to move it,

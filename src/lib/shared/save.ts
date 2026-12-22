@@ -63,6 +63,10 @@ export const RobotSave = z.object({
 });
 export type RobotSave = z.infer<typeof RobotSave>;
 
+/** A job of the build that ✋ left half done, and whose it was. */
+export const Halted = z.object({ robot: RobotId, job: Job });
+export type Halted = z.infer<typeof Halted>;
+
 /** A hidden chest. `id` is the catalogue object inside: it stays locked until the chest is opened. */
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
@@ -92,6 +96,7 @@ export const WorldSaveV1 = z.object({
 	}),
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
 	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
+	halted: z.array(Halted).default([]), // task 020; an older save has none
 	builds: z.array(BuildUndo).default([]), // task 019; an older save has none
 	// Task 013: the step of the first five minutes the child is at (sim/onboarding.ts). Null: done.
 	intro: z

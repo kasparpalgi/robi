@@ -30,6 +30,13 @@ describe('the command builder', () => {
 		expect(shown({ robot: 'piilu' }).cards).toEqual(['job-explore', 'job-transport', 'job-come']);
 	});
 
+	it('offers 🤝 only to a robot that can help right now', () => {
+		view.helpers = ['tilk'];
+		expect(shown({ robot: 'tilk' }).cards).toContain('job-help');
+		expect(shown({ robot: 'kopp' }).cards).not.toContain('job-help');
+		view.helpers = [];
+	});
+
 	it('shows only the things that fit the job', () => {
 		expect(shown({ robot: 'kopp', job: 'build' }).cards).toContain('thing-treehouse');
 		expect(shown({ robot: 'kopp', job: 'build' }).cards).toHaveLength(10);

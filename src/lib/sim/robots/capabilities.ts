@@ -20,7 +20,7 @@ const Part = z.object({
 	rot: Rot.default(0)
 });
 
-/** The arguments of each capability. The ones not here (collect, help, create) come later. */
+/** The arguments of each capability. The ones not here (collect, create) come later. */
 export const ARGS = {
 	move: z.object({ to: Vec3 }),
 	explore: z
@@ -42,7 +42,8 @@ export const ARGS = {
 		z.object({ what: z.literal('carrot'), bed: z.string() })
 	]),
 	water: Bed,
-	harvest: Bed
+	harvest: Bed,
+	help: z.object({ task: z.string() }) // the id of the build job to help with
 } satisfies Partial<Record<Capability, z.ZodType>>;
 
 export type Args<C extends keyof typeof ARGS> = z.output<(typeof ARGS)[C]>;

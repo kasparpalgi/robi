@@ -2,9 +2,11 @@ import type { Robot } from '#lib/i18n/bank.ts';
 import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
+import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { clockOf } from '#lib/sim/tick.ts';
+import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import type { World } from '#lib/sim/world.ts';
 
 // The few values the HUD shows, as $state copies. Never the world itself: the simulation runs
@@ -30,6 +32,7 @@ export const view = $state({
 		params: Params;
 		count?: number; // how many to plant
 	} | null,
+	helpers: [] as RobotId[], // the robots that can help with a build right now
 	wish: null as RobotId | null, // ✨: the robot that waits to hear a wish
 	thinking: null as RobotId | null, // the robot that waits for the AI's answer
 	placing: null as { thing: string; params: Params; cell: Vec3; rot: Rot; ok: boolean } | null, // the build waiting for its spot. `thing` is WISH for an AI plan
@@ -70,6 +73,8 @@ export function syncView(world: World) {
 	const locked = world.treasures.flatMap((t) => (t.found ? [] : [t.id]));
 	if (locked.join() !== view.locked.join()) view.locked = locked;
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
+	const helpers = ROBOT_IDS.filter((id) => toHelp(world, id));
+	if (helpers.join() !== view.helpers.join()) view.helpers = helpers;
 	const step = world.intro?.step ?? null;
 	if (step !== (view.intro?.step ?? null)) view.intro = step ? introScreen(step) : null;
 }

@@ -30,7 +30,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Intro**: a new world plays the first five minutes (`sim/onboarding.ts`, saved as `world.intro`): the avatar picker, then
   one step at a time, each showing only the controls it has unlocked (`shown()` in `game.svelte.ts`). A `?test` page plays
   it only when the address has `intro`. The session ends with a sunset, the robots going home and pictures (`sim/diary.ts`).
-- **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. `closePanels()`
+- **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. "Aita" (`sim/robots/help.ts`) shows only while there is
+  a build to help with: a running one, or the one ✋ left half done (`world.halted`). `closePanels()`
   (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.

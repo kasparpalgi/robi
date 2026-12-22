@@ -113,6 +113,40 @@ test('✋ stops a running build, and ↶ removes it in one step', async ({ page 
 	expect(errors).toEqual([]);
 });
 
+test('🤝 finishes a build that ✋ left half done, with Tilk building beside Kopp', async ({
+	page
+}) => {
+	test.setTimeout(300_000);
+	const errors = await open(page);
+	await page.getByTestId('face-tilk').click();
+	await expect(page.getByTestId('job-come')).toBeVisible();
+	await expect(page.getByTestId('job-help')).toHaveCount(0); // nothing to help with yet
+	await page.getByTestId('builder-close').click();
+	await order(page, 'kopp', 'build', 'house');
+	await page.getByTestId('preview-ok').click();
+	await expect.poll(() => blocks(page), { timeout: 120_000 }).toBeGreaterThan(5);
+	await page.getByTestId('stop-button').click();
+	const half = await blocks(page);
+
+	await page.getByTestId('face-tilk').click();
+	await page.getByTestId('job-help').click();
+	await said(page, 'sentences.tilk.help');
+	await expect(page.getByTestId('sentence')).toHaveText('Tilk tuleb appi.');
+	await shot(page, 'help');
+	await page.getByTestId('builder-ok').click();
+	await expect.poll(() => blocks(page), { timeout: 120_000 }).toBeGreaterThan(half);
+	const working = await page.evaluate(() =>
+		window.robi.world.robots.filter((r) => r.activity === 'working').map((r) => r.id)
+	);
+	expect(working).toEqual(['kopp', 'tilk']); // side by side
+	await shot(page, 'helping');
+	await expect.poll(() => busy(page), { timeout: 200_000 }).toEqual([]);
+	expect(await blocks(page)).toBeGreaterThan(100);
+	await page.getByTestId('undo-button').click(); // still one build
+	await expect.poll(() => blocks(page)).toBe(0);
+	expect(errors).toEqual([]);
+});
+
 test('💡 shows 3 ideas that fit the world, and one tap starts the command', async ({ page }) => {
 	const errors = await open(page);
 	await page.evaluate(() =>

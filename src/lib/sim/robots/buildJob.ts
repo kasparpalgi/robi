@@ -4,15 +4,16 @@ import type { Plan } from '../blueprints/index.ts';
 import { placeNear } from '../places.ts';
 import type { Robot, World } from '../world.ts';
 import type { Args } from './capabilities.ts';
+import { helpersOf } from './help.ts';
 import { remember } from './memory.ts';
 import { react } from './reactions.ts';
 import { siteOf } from './site.ts';
-import { tell } from './speak.ts';
+import { say, tell } from './speak.ts';
 import { parseTask } from './validate.ts';
 import { arrive } from './walk.ts';
 
 // A build: walk to the site, wait for Piilu's blocks, then put one piece a tick (20 a second) from
-// the bottom row up, the objects last. `step` counts the pieces done, so a reload carries on.
+// the bottom row up, the objects last. Each helper puts one more. `step` counts the pieces done, so a reload carries on.
 // Every piece goes in with the build's id, so one ↶ takes the whole build away.
 
 const plans = new WeakMap<Job, Plan>();
@@ -30,16 +31,8 @@ export const waiting = (world: World, job: Job) =>
 /** The undo entry a job's pieces go in. None for what a robot makes by itself. */
 export const groupOf = (job: Job) => (job.source === 'schedule' ? null : (job.buildId ?? job.id));
 
-export function runBuild(world: World, robot: Robot, job: Job): boolean {
-	const plan = planOf(job);
-	const total = plan.blocks.length + plan.objects.length;
-	if (job.step === 0) {
-		if (!arrive(world, robot, siteOf(plan.box).stand)) return false;
-		robot.activity = 'idle';
-		if (waiting(world, job)) return false;
-		tell(world, robot, job, 'start');
-	}
-	robot.activity = 'working';
+/** One robot puts the build's next piece in. */
+function putPiece(world: World, robot: Robot, job: Job, plan: Plan) {
 	const i = job.step++;
 	if (i < plan.blocks.length) {
 		const [at, block] = plan.blocks[i];
@@ -47,15 +40,34 @@ export function runBuild(world: World, robot: Robot, job: Job): boolean {
 			world.events.push({ t: 'buildRow', robot: robot.id });
 		robot.aim = at;
 		apply(world, { t: 'placeBlock', at, block }, groupOf(job)); // a cell taken since: left as it is
-	} else if (i < total) {
+	} else {
 		const { defId: def, at, rot, size, colors } = plan.objects[i - plan.blocks.length];
 		const { buildId } = job;
 		robot.aim = at;
 		apply(world, { t: 'placeObject', def, at, rot, size, colors, buildId }, groupOf(job));
 	}
-	if (job.step === Math.floor(total / 2)) tell(world, robot, job, 'halfway');
+}
+
+export function runBuild(world: World, robot: Robot, job: Job): boolean {
+	const plan = planOf(job);
+	const total = plan.blocks.length + plan.objects.length;
+	if (!arrive(world, robot, siteOf(plan.box).stand)) return false; // also when it comes back to a half-built one
+	robot.activity = 'idle';
+	const helpers = helpersOf(world, job);
+	if (helpers.some((r) => r.queue[0].step === 0)) return false; // together, so that the child sees them help
+	if (job.step === 0) {
+		if (waiting(world, job)) return false;
+		tell(world, robot, job, 'start');
+	}
+	robot.activity = 'working';
+	for (const hand of [robot, ...helpers]) {
+		if (job.step === total) break;
+		putPiece(world, hand, job, plan);
+		if (job.step === Math.floor(total / 2)) tell(world, robot, job, 'halfway');
+	}
 	if (job.step < total) return false;
 	tell(world, robot, job, 'done1');
+	if (helpers.length) say(world, robot, 'thanks');
 	const { blueprint, objects } = job.args as Args<'build'>;
 	const what = blueprint ?? objects[0].def;
 	const { min } = plan.box;

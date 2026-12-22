@@ -6,11 +6,12 @@ import { EMPTY, RIPE, SOWN, bedsAt } from '../farm.ts';
 import { cellOf } from '../path.ts';
 import { placesOf, type Place } from '../places.ts';
 import { beside, flatSpot } from '../spots.ts';
+import { toHelp } from './help.ts';
 import type { World } from '../world.ts';
 import type { Task } from './validate.ts';
 
 // The words of the command builder: [robot] + [job] + [thing]. Only what works is on offer, so a
-// child never picks something a robot cannot do.
+// child never picks something a robot cannot do. (`help` shows only while there is a build to help with.)
 
 export type JobWord = keyof typeof et.jobs;
 export interface Order {
@@ -20,9 +21,14 @@ export interface Order {
 }
 
 export const MENU: Record<RobotId, Partial<Record<JobWord, readonly string[]>>> = {
-	kopp: { build: Object.keys(blueprints), transport: ['blocks'], come: [] },
-	tilk: { plant: ['carrot', 'flower', 'tree'], water: [], harvest: [], come: [] },
-	piilu: { explore: ['beach', 'cave', 'forest', 'lake', 'hill'], transport: ['blocks'], come: [] }
+	kopp: { build: Object.keys(blueprints), transport: ['blocks'], help: [], come: [] },
+	tilk: { plant: ['carrot', 'flower', 'tree'], water: [], harvest: [], help: [], come: [] },
+	piilu: {
+		explore: ['beach', 'cave', 'forest', 'lake', 'hill'],
+		transport: ['blocks'],
+		help: [],
+		come: []
+	}
 };
 
 /** The catalogue object behind each thing that Tilk plants. */
@@ -33,7 +39,7 @@ export const sentenceOf = ({ robot, job, thing }: Order) => `sentences.${robot}.
 
 /** What the robot says when it gets the job. (A build has its own lines.) */
 export function answerOf({ robot, job }: Order): string {
-	if (job === 'come') return `${robot}.onMyWay`;
+	if (job === 'come' || job === 'help') return `${robot}.onMyWay`;
 	return job === 'plant' || job === 'transport' ? `${robot}.ok2` : `${robot}.ok1`;
 }
 
@@ -41,7 +47,7 @@ export function answerOf({ robot, job }: Order): string {
  * The task for a finished command, round `near`. When there is nothing to do, the line (a voice id)
  * that says why. A build is not here: the child picks its spot first (site.ts).
  */
-export function taskFor(world: World, { job, thing }: Order, near: Vec3): Task | string {
+export function taskFor(world: World, { robot, job, thing }: Order, near: Vec3): Task | string {
 	const far = ([x, , z]: Vec3) => Math.hypot(x - near[0], z - near[2]);
 	const bed = (stage: number) =>
 		bedsAt(world, stage).toSorted((a, b) => far(a.at) - far(b.at))[0]?.id;
@@ -49,6 +55,10 @@ export function taskFor(world: World, { job, thing }: Order, near: Vec3): Task |
 	switch (job) {
 		case 'come':
 			return { cap: 'move', args: { to: here() } };
+		case 'help': {
+			const task = toHelp(world, robot);
+			return task ? { cap: 'help', args: { task } } : `${robot}.greet1`; // "what shall we do?"
+		}
 		case 'transport':
 			return { cap: 'transport', args: { what: 'blocks', to: here() } };
 		case 'explore':

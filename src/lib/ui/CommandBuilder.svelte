@@ -18,7 +18,13 @@
 	const robots = Object.keys(MENU) as RobotId[];
 	const order = $derived(view.order!);
 	const { robot, job, thing } = $derived(order);
-	const jobs = $derived(robot ? (Object.keys(MENU[robot]) as JobWord[]) : []);
+	const jobs = $derived(
+		robot
+			? (Object.keys(MENU[robot]) as JobWord[]).filter(
+					(j) => j !== 'help' || view.helpers.includes(robot)
+				)
+			: []
+	);
 	const things = $derived((robot && job && MENU[robot][job]) || []);
 	const done = $derived.by((): Order | null =>
 		robot && job && (thing || !things.length) ? { robot, job, thing } : null
