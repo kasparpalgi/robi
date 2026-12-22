@@ -27,6 +27,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
+- **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`). A mouse drag turns it only while 👀 (`view.look`)
+  is on, and otherwise every mouse press is a tap. A finger always drags. `camera.face()` turns it to what an intro step is about.
 - **Intro**: a new world plays the first five minutes (`sim/onboarding.ts`, saved as `world.intro`): the avatar picker, then
   one step at a time, each showing only the controls it has unlocked (`shown()` in `game.svelte.ts`). A `?test` page plays
   it only when the address has `intro`. The session ends with a sunset, the robots going home and pictures (`sim/diary.ts`).

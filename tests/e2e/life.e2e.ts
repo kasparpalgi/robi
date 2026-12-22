@@ -45,6 +45,7 @@ test('night falls: the lamps light up and the robots go to the charging station'
 		.toBe('charging,charging,charging');
 	expect(await lamps()).toBe(true);
 	const { width, height } = page.viewportSize()!;
+	await page.getByTestId('look-button').click();
 	await page.mouse.move(width / 2, height / 2);
 	await page.mouse.down(); // look up at the stars
 	await page.mouse.move(width / 2, height / 2 - 120, { steps: 8 });

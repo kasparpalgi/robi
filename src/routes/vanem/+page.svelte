@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AiPanel from './AiPanel.svelte';
+	import Howto from './Howto.svelte';
 	import VoicePanel from './VoicePanel.svelte';
 
 	let { data, form } = $props();
@@ -61,6 +62,7 @@
 	{:else}
 		{const s = $derived(data.settings)}
 		<p><a href="/">← Mängu</a></p>
+		<Howto />
 
 		<h2>Mänguaeg</h2>
 		<form method="POST" action="?/save">

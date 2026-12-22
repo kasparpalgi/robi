@@ -38,6 +38,10 @@ export const farm = [
 			box([1, 0.2, 1.94], [2, 0.4, 0.12], 0),
 			box([0.06, 0.2, 1], [0.12, 0.4, 1.7], 0),
 			box([1.94, 0.2, 1], [0.12, 0.4, 1.7], 0),
+			// A big carrot in the middle says what grows here, also while the bed is bare.
+			cone([1, 0.48, 1], [0.7, 0.68, 0.7], HEX.carrot, { rot: [Math.PI, 0, 0], glow: true }),
+			cone([0.9, 0.91, 1], [0.26, 0.18, 0.26], HEX.leaf, { glow: true }),
+			cone([1.12, 0.9, 1.05], [0.24, 0.16, 0.24], HEX.leaf, { glow: true }),
 			...SPOTS.flatMap(([x, z]) => [
 				cone([x, 0.42, z], [0.16, 0.24, 0.16], HEX.leaf, { when: 1 }),
 				cone([x, 0.58, z], [0.3, 0.44, 0.3], HEX.leaf, { when: 2 }),

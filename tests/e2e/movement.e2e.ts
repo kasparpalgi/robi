@@ -46,7 +46,9 @@ test('a tap on the ground walks the avatar there', async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
-test('arrow keys and WASD walk the way the camera looks, and Space jumps', async ({ page }) => {
+test('arrow keys walk the way the camera looks, WASD turns the camera, and Space jumps', async ({
+	page
+}) => {
 	await open(page);
 	const forward = await page.evaluate(() => window.robi.renderer.camera.forward());
 	const start = await pos(page);
@@ -60,13 +62,24 @@ test('arrow keys and WASD walk the way the camera looks, and Space jumps', async
 	expect(along).toBeGreaterThan(2.5);
 	expect(Math.abs(across)).toBeLessThan(0.5);
 
-	await page.keyboard.down('KeyD');
+	await page.keyboard.down('ArrowRight');
 	await walked(page, end, 2);
-	await page.keyboard.up('KeyD');
+	await page.keyboard.up('ArrowRight');
 	const right = await pos(page);
-	// D is to the right of where the camera looks: forward turned a quarter clockwise.
+	// → is to the right of where the camera looks: forward turned a quarter clockwise.
 	const sideways = (right[0] - end[0]) * -forward[1] + (right[2] - end[2]) * forward[0];
 	expect(sideways).toBeGreaterThan(1.5);
+
+	await page.keyboard.down('KeyD');
+	await page.waitForFunction(
+		([x, z]) => {
+			const f = window.robi.renderer.camera.forward();
+			return f[0] * -z + f[1] * x > 0.5; // it looks to the right of where it looked
+		},
+		forward,
+		{ timeout: 30_000 }
+	);
+	await page.keyboard.up('KeyD');
 
 	await page.waitForTimeout(1500); // let it settle on the ground
 	const ground = (await pos(page))[1];
@@ -78,27 +91,34 @@ test('arrow keys and WASD walk the way the camera looks, and Space jumps', async
 	await page.keyboard.up('Space');
 });
 
-test('dragging orbits the camera, which swings back behind the avatar after 3 s', async ({
+test('the mouse taps, however much it slips, and turns the camera only while 👀 is on', async ({
 	page
 }) => {
 	await open(page);
-	const before = await page.evaluate(() => window.robi.renderer.camera.forward());
-	await page.mouse.move(400, 300);
-	await page.mouse.down();
-	await page.mouse.move(600, 320, { steps: 8 });
-	await page.mouse.up();
-	const turned = await page.evaluate(() => window.robi.renderer.camera.forward());
+	const look = () => page.evaluate(() => window.robi.renderer.camera.forward());
+	const target = () => page.evaluate(() => window.robi.world.player.target);
+	const { width, height } = page.viewportSize()!;
+	const drag = async () => {
+		await page.mouse.move(width * 0.55, height * 0.7);
+		await page.mouse.down();
+		await page.mouse.move(width * 0.55 + 200, height * 0.7 + 20, { steps: 8 });
+		const seen = await look(); // before the tap: the camera follows an avatar that walks
+		await page.mouse.up();
+		return seen;
+	};
+	const before = await look();
+	await page.getByTestId('look-button').click();
+	const turned = await drag();
 	expect(Math.hypot(turned[0] - before[0], turned[1] - before[1])).toBeGreaterThan(0.5);
-	expect((await pos(page))[0]).toBeCloseTo(32.5, 0); // a drag is not a tap: nobody walked
+	expect(await target()).toBeNull(); // a drag is not a tap: nobody walked
+	await page.waitForTimeout(5000);
+	const later = await look();
+	expect(Math.hypot(later[0] - turned[0], later[1] - turned[1])).toBeLessThan(0.05); // it stays there
 
-	await page.waitForFunction(
-		(b) => {
-			const f = window.robi.renderer.camera.forward();
-			return Math.hypot(f[0] - b[0], f[1] - b[1]) < 0.15;
-		},
-		before,
-		{ timeout: 60_000 }
-	);
+	await page.getByTestId('look-button').click();
+	const after = await drag();
+	expect(await target()).not.toBeNull(); // a tap where the press began
+	expect(Math.hypot(after[0] - turned[0], after[1] - turned[1])).toBeLessThan(0.05);
 });
 
 test('the touch joystick walks the avatar, and the jump button is there', async ({ browser }) => {

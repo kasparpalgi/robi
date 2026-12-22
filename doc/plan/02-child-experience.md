@@ -31,6 +31,7 @@
 - **💡 Idee (idea):** 3 picture cards of things the island could use now ("Tee kanadele aed",
   "Ehita järvele sild"), chosen from the world's state (04).
 - **🎤 Räägi (talk):** shown only when the parent has turned voice input on. Hold to talk.
+- **👀 Vaata ringi (look around):** on a computer with a mouse. While it is on, dragging turns the camera.
 - **↶ Tagasi (undo)** undoes the last action, including a whole robot build. **✋ Stopp** stops every robot.
 
 ## The visual command builder
@@ -63,7 +64,7 @@ Parent setup is already done (08). The child opens the game: no menu, no sign-in
 | 0:50 | The child taps one. **Kopp:** "Äge valik! Vaata, kuidas ma ehitan!" Blocks fly in, sounds play, 15 s. "Valmis! Vaata!" | robots do what the child says |
 | 1:15 | The 🧱 button appears and pulses. **Kopp:** "Nüüd on sinu kord. Vali klots." Then "Vajuta sinna, kuhu klots läheb." | **control 2: place a block** |
 | 1:45 | After three blocks, the colour wheel opens. **Kopp:** "Ägedalt! Mis värvi järgmine klots on?" | colour is a choice |
-| 2:30 | Tilk wobbles in with water. **Tilk:** "Tere! Mina olen Tilk. Mu porganditel on janu. Kas aitad mul kasta?" A carrot bed glows. | **control 3: tap an object** |
+| 2:30 | Tilk wobbles in with water. **Tilk:** "Tere! Mina olen Tilk. Mu porganditel on janu. Kas aitad mul kasta?" The camera turns to the carrot bed, which has a big carrot in the middle, and the hand points at it. **Tilk:** "Vajuta sinna, kus on suur porgand!" | **control 3: tap an object** |
 | 2:50 | Tap → water splashes, carrots pop up with sparkles. **Tilk:** "Vau, need kasvavad! Aitäh!" Tilk dances. | helping makes things happen |
 | 3:30 | Piilu pops up from the bushes. **Piilu:** "Vaata, mida ma leidsin! Tule vaatama!" Sparkles lead to a chest on the beach. | exploring pays |
 | 4:00 | Tap the chest → a trampoline springs out. **Piilu:** "Aare! Sa leidsid batuudi!" It appears in 🎠 Asjad, which now unlocks. | new things can be found |

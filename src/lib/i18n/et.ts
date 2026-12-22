@@ -10,6 +10,7 @@ export const et = {
 		stopPlacing: 'Valmis',
 		jump: 'Hüppa',
 		stop: 'Stopp',
+		look: 'Vaata ringi',
 		idea: 'Idee',
 		talk: 'Räägi',
 		sayNow: 'Robi, ütle nüüd!', // the recording page, when the microphone starts to listen

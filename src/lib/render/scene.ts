@@ -102,6 +102,7 @@ export function createRenderer(
 	const fly = createFlyIn();
 	const photo = createPhotographer(renderer, scene);
 	let admired: (ReturnType<typeof viewOf> & { left: number }) | null = null; // a build the child asked for is ready
+	let target: string | undefined; // what the intro is about: the camera turns to it
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
@@ -122,6 +123,11 @@ export function createRenderer(
 		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
 		sky.update(Math.max(evening, 0));
 		if (admired && ((admired.left -= dt) < 0 || steering)) admired = null;
+		if (world.intro?.target !== target) {
+			target = world.intro?.target;
+			const obj = target && world.objects.get(target);
+			rig.face(obj ? obj.at.map((v) => v + 1) : null);
+		}
 		const look = planned.look() ?? admired;
 		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);

@@ -18,6 +18,7 @@ export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
 export const view = $state({
 	tool: 'walk' as Tool,
+	look: false, // 👀: a mouse drag turns the camera. Off: the mouse only taps
 	color: 0, // colour index 0..11
 	material: 0, // 0..3: wood, stone, glass, candy
 	menu: false, // the build palette is open

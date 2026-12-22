@@ -46,7 +46,7 @@
 	<title>ROBI MÄNGUD</title>
 </svelte:head>
 
-<canvas bind:this={canvas}></canvas>
+<canvas bind:this={canvas} class={{ look: view.look }}></canvas>
 {#if showFps}<Fps />{/if}
 {#if touchScreen}<Joystick />{/if}
 <Hud undo={() => game?.undo()} stop={() => game?.stopRobots()} />
@@ -79,5 +79,8 @@
 		height: 100%;
 		display: block;
 		touch-action: none;
+	}
+	canvas.look {
+		cursor: grab;
 	}
 </style>

@@ -2,8 +2,9 @@ import type { PerspectiveCamera } from 'three';
 import type { World } from '#lib/sim/world.ts';
 import { castRay } from './picking.ts';
 
-// The third-person camera: behind and above the avatar, following with damping. Dragging orbits it;
-// after 3 s without a drag or steering it eases back behind the avatar. It never goes into terrain.
+// The third-person camera: behind and above the avatar, following with damping. The child can turn
+// it, and it stays there until the avatar walks. Then, 3 s after the last turn or steering, it eases back
+// behind the avatar, or to where it is asked to look. It never goes into terrain.
 
 const DISTANCE = 9;
 const PITCH = 0.5; // radians above the horizon
@@ -18,6 +19,8 @@ export interface CameraRig {
 	forward(): [number, number];
 	/** Drag by pixels: the picture follows the finger. */
 	orbit(dx: number, dy: number): void;
+	/** Looks towards a point on the ground instead of the avatar's way (null: the avatar's way again). */
+	face(at: readonly number[] | null): void;
 	/**
 	 * `away`: how far back it stands, for something bigger than the avatar. `inside`: how much of that
 	 * is still in the thing it looks at, whose own walls are not in the way.
@@ -37,6 +40,9 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 	let pitch = PITCH;
 	let distance = DISTANCE;
 	let idle = IDLE;
+	let held = false; // the child turned it, and stands still
+	let toward: readonly number[] | null = null;
+	let was: readonly number[] = [];
 	let focus: [number, number, number] | null = null;
 
 	return {
@@ -45,11 +51,19 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 			yaw -= dx * 0.006;
 			pitch = Math.min(1.25, Math.max(0.12, pitch + dy * 0.005));
 			idle = 0;
+			held = true;
+		},
+		face(at) {
+			toward = at;
+			held = false;
 		},
 		update(dt, feet, avatarYaw, steering, away = DISTANCE, inside = 0) {
 			if (steering) idle = 0;
 			else idle += dt;
-			if (idle >= IDLE) yaw += turnBy(yaw, avatarYaw + Math.PI) * damp(1.6, dt);
+			if (feet.some((v, i) => Math.abs(v - was[i]) > 0.001)) held = false;
+			was = [...feet];
+			const ahead = toward ? Math.atan2(toward[0] - feet[0], toward[2] - feet[2]) : avatarYaw;
+			if (idle >= IDLE && !held) yaw += turnBy(yaw, ahead + Math.PI) * damp(1.6, dt);
 
 			const goal = [feet[0], feet[1] + EYE, feet[2]] as const;
 			if (!focus) focus = [...goal];

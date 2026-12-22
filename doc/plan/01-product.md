@@ -29,6 +29,8 @@ pull is the child's own unfinished ideas.
 - **Adventure layer (invitations).** A robot with a "!" bubble has a small job: find something,
   fix something, or build a bridge over the stream. The child can say yes or ignore it. Nothing is lost
   by ignoring it. Full adventures come in M5.
+- **Challenge layer (planned, #26).** The parent asked for a goal to win: a 🏆 race against a robot, with three difficulties.
+  Only the challenge can be lost and tried again, never the island. It comes before multiplayer.
 
 ## The robots
 
@@ -49,9 +51,10 @@ don't argue, and they never call the child's work bad. When they don't understan
 with a small cave, and a charging station that is the robots' home. A third-person camera follows the
 child's avatar, who is chosen at the start from 6 looks and 8 colours. The avatar gets no name field.
 
-**Movement.** Tap or click the ground to walk there (path-finding on the grid). Arrow keys/WASD and a
+**Movement.** Tap or click the ground to walk there (path-finding on the grid). The arrow keys and a
 touch joystick also work. Space or the jump button jumps one block. The camera follows smoothly by
-itself; dragging the mouse rotates it, and it snaps back after 3 s.
+itself. The child turns it with WASD, with a finger, or with the mouse while 👀 is on. With 👀 off the mouse
+only taps, so a hand that slips never moves the view (#26). It stays where the child turned it until the avatar walks.
 
 **Blocks.** 12 colours and 4 materials (wood, stone, glass, "candy" pastel). Tap to place, or tap with the
 eraser to remove. A see-through ghost shows where a block will go.

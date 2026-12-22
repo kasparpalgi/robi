@@ -4,6 +4,10 @@
 
 	let { undo, stop }: { undo: () => void; stop: () => void } = $props();
 
+	// A finger always turns the camera by dragging. A mouse does it only while 👀 is on.
+	let mouse = $state(false);
+	$effect(() => void (mouse = matchMedia('(any-hover: hover)').matches));
+
 	let timer: ReturnType<typeof setInterval> | undefined;
 	// A press undoes one step; holding it rewinds one step a second.
 	function press() {
@@ -64,6 +68,18 @@
 			onclick={closePanels}
 		>
 			✔️
+		</button>
+	{/if}
+	{#if mouse && shown('look')}
+		<button
+			data-testid="look-button"
+			class={{ on: view.look }}
+			aria-label={et.ui.look}
+			data-say="ui.look"
+			title={et.ui.look}
+			onclick={() => (view.look = !view.look)}
+		>
+			👀
 		</button>
 	{/if}
 	{#if shown('undo')}

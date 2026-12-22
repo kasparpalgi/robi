@@ -81,7 +81,7 @@ describe('the first five minutes', () => {
 		expect(countBlocks(w)).toBe(built + 4);
 
 		const tilk = until(w, 'tilk');
-		expect(tilk).toEqual(['tilk.hello', 'tilk.thirsty']);
+		expect(tilk).toEqual(['tilk.hello', 'tilk.thirsty', 'tilk.tapBed']);
 		const bed = w.intro!.target!;
 		expect(stageOf(w.objects.get(bed)!)).toBe(SOWN);
 		apply(w, { t: 'tapObject', id: bed });
@@ -94,7 +94,14 @@ describe('the first five minutes', () => {
 		for (let i = 0; i < 3000 && !apply(w, { t: 'tapObject', id: chest.id }).ok; i++)
 			step(w, TICK_SECONDS);
 		expect(until(w, 'order')).toContain('piilu.trampoline');
-		expect(introScreen('order').unlocked).toEqual(['build', 'catalog', 'robots', 'undo', 'stop']);
+		expect(introScreen('order').unlocked).toEqual([
+			'build',
+			'look',
+			'catalog',
+			'robots',
+			'undo',
+			'stop'
+		]);
 
 		apply(w, {
 			t: 'assignTask',

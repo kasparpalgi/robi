@@ -32,12 +32,15 @@ export function startGame(
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
 	let steering = false;
+	const TURN = 300; // WASD: as many pixels of dragging a second
 	const renderer = createRenderer(canvas, world, (dt) => {
 		// Held keys and the stick, once a frame; a quiet frame after they let go stops the avatar.
 		const cmd = steerCommand(keys.read(), touch, renderer.camera.forward());
 		const active = cmd.x !== 0 || cmd.z !== 0 || cmd.jump;
 		if (active || steering) apply(world, cmd);
 		steering = active;
+		const look = keys.look();
+		if (look.x || look.y) renderer.camera.orbit(-look.x * TURN * dt, -look.y * TURN * dt);
 		step(world, dt);
 		const events = drainEvents(world);
 		renderer.changed(events);

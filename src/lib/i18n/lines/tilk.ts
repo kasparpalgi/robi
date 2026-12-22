@@ -5,7 +5,7 @@ export const tilk: Lines = {
 	// The first five minutes.
 	hello: ['👋💧', 'Tere! Mina olen Tilk. Ma hoolitsen taimede eest.'],
 	thirsty: ['🥕💧❓', 'Mu porganditel on janu. Kas aitad mul kasta?'],
-	tapBed: ['👇🥕', 'Vajuta peenrale!'],
+	tapBed: ['👇🥕', 'Vajuta sinna, kus on suur porgand!'],
 	growing: ['🥕✨', 'Vau, need kasvavad! Aitäh!'],
 	// Greetings.
 	greet1: ['👋🌱', 'Tere! Mis täna kasvama paneme?'],

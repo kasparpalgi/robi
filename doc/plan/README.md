@@ -44,7 +44,7 @@ The game needs no reading, has no way to fail, no strangers and no shop.
 | Talking characters | 3 robots: **Kopp** (builds), **Tilk** (farms), **Piilu** (explores). **Vidin** (invents) comes in M4 | Estonian names that are easy to say. "Builder Bob" is too close to *Bob the Builder*, and robots are honest about being AI |
 | Animals | non-talking. Their behaviour is fixed by code | talking = robot = AI, a rule a child can understand |
 | Modes | one world, not three menus: building is always on, the robots are always alive, adventures arrive as invitations | fewer menus for a six-year-old |
-| Movement | **tap to walk** first. Arrow keys/WASD and a touch joystick also work | a six-year-old controls tapping far better than keyboard and mouse together |
+| Movement | **tap to walk** first. The arrow keys and a touch joystick also work. WASD or 👀 turns the camera (#26) | a six-year-old controls tapping far better than keyboard and mouse together |
 | LLM | provider adapter. Default: Claude Sonnet 5.5 plans, Claude Haiku 5.5 talks and checks text | low cost (≈ $3–7 a month, see 08). Other providers plug in without touching the game code |
 | Estonian voice | TartuNLP **Neurokõne** (free, 12 Estonian voices). Fixed lines are recorded ahead of time | tested on 20 Dec 2026: a short line came back in 2.6 s, too slow to make live every time |
 | AI default | **off until the parent turns it on** in the parent area | the parent's research advises against children using AI alone. The parent chooses |

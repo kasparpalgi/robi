@@ -55,6 +55,7 @@ export function createTaps(
 			const cell = view.tool === 'walk' ? null : aimed(x, y, erase);
 			renderer.ghost(cell, erase ? 0xff5050 : palette.blocks[view.color]);
 		},
+		drags: (mouse) => !mouse || view.look,
 		drag: (dx, dy) => renderer.camera.orbit(dx, dy)
 	};
 }

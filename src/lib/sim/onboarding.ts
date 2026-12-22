@@ -12,7 +12,7 @@ import { COLORS, MATERIALS, SIZE, setObject, type Robot, type World } from './wo
 // nothing: every 20 seconds the robot comes over and asks again. The step is saved, so a reload
 // carries on where it was. While it runs, the clock stands still and the robots keep to it.
 
-export type Control = 'build' | 'catalog' | 'robots' | 'undo' | 'stop';
+export type Control = 'look' | 'build' | 'catalog' | 'robots' | 'undo' | 'stop';
 
 /** Where the pointing hand goes: a button's test id, 'ahead' (the ground in front of the avatar),
  * 'target' (the step's object), `object:<id>` or `robot:<id>`. The first that can be shown. */
@@ -137,9 +137,9 @@ export const STEPS: Step[] = [
 	{
 		id: 'tilk',
 		who: 'tilk',
-		lines: ['hello', 'thirsty'],
-		nudge: 'tapBed',
-		marks: ['target'],
+		lines: ['hello', 'thirsty', 'tapBed'],
+		unlock: ['look'],
+		marks: ['target'], // the camera turns to it (render/scene.ts)
 		skip: (world) => ![...world.objects.values()].some((o) => o.defId === 'carrots'),
 		start(world, intro) {
 			const bed = [...world.objects.values()].find((o) => o.defId === 'carrots')!;
