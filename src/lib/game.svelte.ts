@@ -2,6 +2,7 @@ import type { Robot } from '#lib/i18n/bank.ts';
 import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
+import type { Race } from '#lib/sim/race.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
@@ -50,6 +51,8 @@ export const view = $state({
 	thumbs: {} as Record<string, string>, // a picture of each object, once drawn
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
+	challenge: null as { level: number; won: number } | null, // the 🏆 card: the last choice, and the most stars won
+	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	mic: false, // the parent has turned 🎤 on, and this browser can record
 	ending: false // the session is over: the robots go home, and the buttons are gone
@@ -57,15 +60,26 @@ export const view = $state({
 
 /** Is a control on screen? The intro shows them one at a time (sim/onboarding.ts). */
 export const shown = (control: Control) =>
-	!view.ending && (!view.intro || view.intro.unlocked.includes(control));
+	!view.ending && !view.race && (!view.intro || view.intro.unlocked.includes(control));
 
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
 	view.menu = view.catalog = false;
-	view.order = view.placing = view.ideas = view.wish = null;
+	view.order = view.placing = view.ideas = view.wish = view.challenge = view.race = null;
 	view.tool = 'walk';
 	view.defId = null;
 }
+
+/** What the screen needs to know about a race. */
+const raceScreen = ({ step, wait, level, height, sides, winner }: Race) => ({
+	step,
+	left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
+	level,
+	height,
+	has: sides[0].has, // the child has a block in hand
+	done: sides.map((s) => s.done),
+	won: winner === 0
+});
 
 /** Runs every frame. Copies only when a value changes, so Svelte has little to do. */
 export function syncView(world: World) {
@@ -76,6 +90,9 @@ export function syncView(world: World) {
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
 	const helpers = ROBOT_IDS.filter((id) => toHelp(world, id));
 	if (helpers.join() !== view.helpers.join()) view.helpers = helpers;
+	const race = world.race && raceScreen(world.race);
+	if (race ? JSON.stringify(race) !== JSON.stringify(view.race) : view.race?.step !== 'over')
+		view.race = race;
 	const step = world.intro?.step ?? null;
 	if (step !== (view.intro?.step ?? null)) view.intro = step ? introScreen(step) : null;
 }

@@ -28,6 +28,17 @@ describe('voice', () => {
 		expect(shown.at(-1)).toBeNull();
 	});
 
+	it('hush drops what is said and what waits, and the next line starts at once', () => {
+		voice.say('kopp.hello');
+		voice.say('tilk.hello');
+		voice.hush();
+		expect(shown.at(-1)).toBeNull();
+		voice.say('count.3');
+		expect(srcs()).toEqual(['/voice/kopp.hello.ogg', '/voice/count.3.ogg']);
+		played[0].done(true); // the old line's end changes nothing
+		expect(srcs()).toHaveLength(2);
+	});
+
 	it('a new button name replaces the old one, whose end changes nothing', () => {
 		voice.say('ui.build');
 		voice.say('ui.build'); // still being said

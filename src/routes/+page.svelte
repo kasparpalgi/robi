@@ -13,6 +13,8 @@
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 	import Gear from '#lib/ui/Gear.svelte';
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
+	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
+	import RaceHud from '#lib/ui/RaceHud.svelte';
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
 	import PreviewControls from '#lib/ui/PreviewControls.svelte';
 	import RobotBar from '#lib/ui/RobotBar.svelte';
@@ -51,7 +53,9 @@
 {#if touchScreen}<Joystick />{/if}
 <Hud undo={() => game?.undo()} stop={() => game?.stopRobots()} />
 {#if game}
-	<RobotBar open={game.orders.open} think={game.orders.think} />
+	<RobotBar open={game.orders.open} think={game.orders.think} race={game.race.open} />
+	{#if view.challenge}<ChallengeCard start={game.race.start} />{/if}
+	{#if view.race}<RaceHud where={game.where} start={game.race.start} leave={game.race.leave} />{/if}
 	{#if view.order}<CommandBuilder start={game.orders.start} />{/if}
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}

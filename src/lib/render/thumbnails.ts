@@ -14,6 +14,7 @@ import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { avatarBody } from './avatar.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';
+import { raceBody } from './racePicture.ts';
 import { robotBody } from './robots.ts';
 import { palette } from './palette.ts';
 
@@ -25,7 +26,6 @@ const LIT = new Set(['flower', 'lamp', 'window', 'sandbox', 'coop']);
 function createStudio() {
 	const canvas = document.createElement('canvas');
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-	renderer.setSize(SIZE, SIZE, false);
 	const scene = new Scene();
 	const sun = new DirectionalLight(palette.sun, 3);
 	sun.position.set(-3, 6, 4);
@@ -33,7 +33,8 @@ function createStudio() {
 	const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 	return {
 		/** Looks at the middle of a body, far enough to see all of it. */
-		shoot(body: Object3D, size: readonly number[]): string {
+		shoot(body: Object3D, size: readonly number[], pixels = SIZE): string {
+			renderer.setSize(pixels, pixels, false);
 			scene.add(body);
 			const middle = new Vector3(0, size[1] / 2, 0);
 			const radius = Math.hypot(...size) / 2;
@@ -53,10 +54,10 @@ function createStudio() {
 }
 
 /**
- * One picture of every object in 🎠, every blueprint (`build.<id>`) and every robot (`robot.<id>`), as
- * data URLs: each is drawn once on an offscreen canvas.
+ * One picture of every object in 🎠, every blueprint (`build.<id>`), every robot (`robot.<id>`), the
+ * child's avatar (`me`) and a race (`race`), as data URLs: each is drawn once on an offscreen canvas.
  */
-export function renderThumbnails(): Record<string, string> {
+export function renderThumbnails(me: { look: number; color: number }): Record<string, string> {
 	const studio = createStudio();
 	const pictures: Record<string, string> = {};
 	const shoot = (id: string, body: Object3D, size: readonly number[]) =>
@@ -73,6 +74,10 @@ export function renderThumbnails(): Record<string, string> {
 		shoot(`build.${id}`, new Group().add(body), [w, h, d]);
 	}
 	for (const id of ROBOT_IDS) shoot(`robot.${id}`, robotBody(id), [1, 1.6, 1]);
+	const { group } = avatarBody(me.look, me.color);
+	group.rotation.y = 0.6; // facing the camera
+	shoot('me', group, [0.8, 1.7, 0.8]);
+	pictures.race = studio.shoot(...raceBody(me), 640);
 	studio.dispose();
 	return pictures;
 }

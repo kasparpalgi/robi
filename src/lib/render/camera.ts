@@ -19,6 +19,8 @@ export interface CameraRig {
 	forward(): [number, number];
 	/** Drag by pixels: the picture follows the finger. */
 	orbit(dx: number, dy: number): void;
+	/** Turns at once to look straight along the island (−z), as in a new world. */
+	straight(): void;
 	/** Looks towards a point on the ground instead of the avatar's way (null: the avatar's way again). */
 	face(at: readonly number[] | null): void;
 	/**
@@ -52,6 +54,10 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 			pitch = Math.min(1.25, Math.max(0.12, pitch + dy * 0.005));
 			idle = 0;
 			held = true;
+		},
+		straight() {
+			yaw = Math.PI * 2;
+			pitch = PITCH;
 		},
 		face(at) {
 			toward = at;

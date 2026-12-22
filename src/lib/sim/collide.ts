@@ -84,8 +84,16 @@ export interface Body {
 const hit = (world: World, [x, y, z]: V) =>
 	blocked(world, { min: [x - HALF, y, z - HALF], max: [x + HALF, y + HEIGHT, z + HALF] });
 
-/** One tick for the avatar: walk at (vx, vz) blocks a second, step up one block, jump, fall. */
-export function moveBody(world: World, b: Body, vx: number, vz: number, jump: boolean, dt: number) {
+/** One tick for the avatar: walk at (vx, vz) blocks a second, step up one block (if it `climbs`), jump, fall. */
+export function moveBody(
+	world: World,
+	b: Body,
+	vx: number,
+	vz: number,
+	jump: boolean,
+	dt: number,
+	climbs = true
+) {
 	if (hit(world, b.pos)) {
 		// Something was put where the avatar stands: climb out of it, a block a tick.
 		b.pos = [b.pos[0], Math.floor(b.pos[1]) + 1, b.pos[2]];
@@ -94,8 +102,8 @@ export function moveBody(world: World, b: Body, vx: number, vz: number, jump: bo
 	}
 	if (jump && b.onGround) b.vy = JUMP;
 	b.vy = Math.max(b.vy - GRAVITY * dt, -MAX_FALL);
-	slide(world, b, 0, vx * dt);
-	slide(world, b, 2, vz * dt);
+	slide(world, b, 0, vx * dt, climbs);
+	slide(world, b, 2, vz * dt, climbs);
 
 	const p: V = [b.pos[0], b.pos[1] + b.vy * dt, b.pos[2]];
 	const falling = b.vy < 0;
@@ -111,13 +119,13 @@ export function moveBody(world: World, b: Body, vx: number, vz: number, jump: bo
 	b.vy = 0;
 }
 
-function slide(world: World, b: Body, axis: 0 | 2, d: number) {
+function slide(world: World, b: Body, axis: 0 | 2, d: number, climbs: boolean) {
 	if (!d) return;
 	const p: V = [...b.pos];
 	p[axis] += d;
 	const up: V = [p[0], p[1] + 1, p[2]];
 	if (!hit(world, p)) b.pos = p;
-	else if (b.onGround && !hit(world, up))
+	else if (climbs && b.onGround && !hit(world, up))
 		b.pos = up; // step up one block
 	else {
 		// Stop flush against what was walked into.

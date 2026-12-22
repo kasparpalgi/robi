@@ -77,6 +77,11 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 			const mine = current;
 			if (mine?.src === `/voice/${id}.ogg`) await new Promise<void>((done) => (mine.over = done));
 		},
+		/** Drops what is being said and what waits: something new starts now. */
+		hush() {
+			queue = [];
+			next();
+		},
 		/** The parent's switch: without sound, the robots still show their bubbles. */
 		enable(value: boolean) {
 			on = value;

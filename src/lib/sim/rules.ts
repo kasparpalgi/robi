@@ -5,6 +5,7 @@ import { blocked, fits } from './collide.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
+import { endRace, startRace, upToStep } from './race.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import type { Task } from './robots/validate.ts';
 import { locked } from './treasure.ts';
@@ -38,6 +39,8 @@ export type Command =
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
 	| { t: 'stopRobots' } // ✋
 	| { t: 'chooseAvatar'; look: number; color: number }
+	| { t: 'startRace'; level: number } // 0..2, and again while one goes on
+	| { t: 'leaveRace' }
 	| { t: 'bedtime' } // the session is over: the robots go home
 	| { t: 'undo' }
 	| { t: 'redo' };
@@ -66,6 +69,8 @@ export type Reason =
 	| 'noRoom'
 	| 'tooBig' // over 2,000 blocks or 30 objects
 	| 'nothingToHelp' // no build of the child's that this robot could help with
+	| 'racing' // not while a race goes on
+	| 'notOpen' // that many stars come after winning the ones before
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
@@ -138,6 +143,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			endRide(p); // a tap to walk gets off, at the end of the ride
 			const from = cellOf(p.pos);
 			p.path = findPath(world, p.onGround ? from : landing(world, from), cmd.at);
+			if (world.race) p.path = upToStep(p, p.path);
 			p.target = p.path.at(-1) ?? null;
 			return null;
 		}
@@ -159,7 +165,13 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			return null;
 		case 'chooseAvatar':
 			return chooseAvatar(world, cmd.look, cmd.color) ? null : 'badAvatar';
+		case 'startRace':
+			return startRace(world, cmd.level);
+		case 'leaveRace':
+			endRace(world);
+			return null;
 		case 'bedtime':
+			endRace(world);
 			sendHome(world);
 			return null;
 	}

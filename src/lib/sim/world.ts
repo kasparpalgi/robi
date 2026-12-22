@@ -1,6 +1,15 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
-import type { Halted, Job, ObjectInstance, RobotId, Treasure, Vec3 } from '#lib/shared/save.ts';
+import type {
+	Challenge,
+	Halted,
+	Job,
+	ObjectInstance,
+	RobotId,
+	Treasure,
+	Vec3
+} from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
+import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
@@ -34,6 +43,8 @@ export type GameEvent =
 	| { t: 'blockChanged'; at: Vec3 }
 	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
 	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
+	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go!
+	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -99,6 +110,8 @@ export interface World {
 	reactAt: number; // when a robot last came to look at something new
 	did: Record<string, number>; // the day something that happens once a day last happened
 	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
+	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
+	challenge: Challenge; // how the races have gone
 	events: GameEvent[];
 	undo: UndoEntry[]; // not saved
 	redo: UndoEntry[];
@@ -186,6 +199,8 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		reactAt: -Infinity,
 		did: {},
 		intro: null,
+		race: null,
+		challenge: { level: 0, won: 0, losses: 0, ease: [0, 0, 0] },
 		events: [],
 		undo: [],
 		redo: []

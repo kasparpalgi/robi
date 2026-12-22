@@ -71,6 +71,9 @@ Task 011 left three things out of the save because they follow from the rest:
 - **Animals:** two hens belong to each coop and a frog to the lake, so they start there after a load (`sim/animals.ts`).
 - **Unlocked objects:** an object is locked while its treasure is not `found` (`sim/treasure.ts`).
 
+Task 027 added `challenge`: the stars chosen last, the most stars won, the losses in a row, and how many steps Kopp holds
+back for each number of stars (`sim/challenge.ts`). A race itself is not saved: a save in the middle of one has the island without it.
+
 The charging station (id `station`) and the chests (`chest-<object>`) are objects whose def is `hidden`: not in 🎠,
 and not the child's to move. `wake(world, calm)` in `sim/life.ts` adds them once, also to an older world.
 

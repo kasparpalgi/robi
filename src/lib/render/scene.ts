@@ -25,6 +25,7 @@ import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
+import { courseView } from './race.ts';
 import { createSparkles } from './sparkles.ts';
 
 const ADMIRE = 4; // seconds
@@ -103,6 +104,7 @@ export function createRenderer(
 	const photo = createPhotographer(renderer, scene);
 	let admired: (ReturnType<typeof viewOf> & { left: number }) | null = null; // a build the child asked for is ready
 	let target: string | undefined; // what the intro is about: the camera turns to it
+	let race = world.race; // the last one it turned to
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
@@ -128,7 +130,9 @@ export function createRenderer(
 			const obj = target && world.objects.get(target);
 			rig.face(obj ? obj.at.map((v) => v + 1) : null);
 		}
-		const look = planned.look() ?? admired;
+		if (world.race && world.race !== race) rig.straight();
+		race = world.race;
+		const look = courseView(world) ?? planned.look() ?? admired;
 		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);

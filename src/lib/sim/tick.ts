@@ -4,6 +4,7 @@ import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
+import { tickRace } from './race.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
@@ -34,6 +35,10 @@ export function step(world: World, dt: number): number {
 }
 
 function tick(world: World) {
+	if (world.race) {
+		tickRace(world); // the rest of the island waits
+		return walk(world);
+	}
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
 	walk(world);
@@ -67,10 +72,10 @@ function walk(world: World) {
 		vz = sz * WALK_SPEED;
 	} else if (p.path.length) [vx, vz] = alongPath(p);
 	const [x, , z] = p.pos;
-	moveBody(world, p, vx, vz, jump, TICK_SECONDS);
+	moveBody(world, p, vx, vz, jump, TICK_SECONDS, !world.race); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
-	// Done when the path is walked, or when something in the way has stopped the avatar.
-	if (p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
+	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
+	if (p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
 	if (!p.path.length) p.target = null;
 }
 

@@ -35,6 +35,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. "Aita" (`sim/robots/help.ts`) shows only while there is
   a build to help with: a running one, or the one ✋ left half done (`world.halted`). `closePanels()`
   (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
+- **Race**: 🏆 (`input/raceTool.ts`) starts a race against Kopp (`sim/race.ts`) on a course (`sim/course.ts`) laid over the island. All the
+  rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
+  `endRace` puts it back. How hard it is, and how it gets easier after losses: the numbers in `sim/challenge.ts`.
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
   The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only

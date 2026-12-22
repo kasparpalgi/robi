@@ -28,6 +28,7 @@ The game needs no reading, has no way to fail, no strangers and no shop.
 1. **The child is the boss.** The child gives directions and the robots follow them. Robots don't give the child lessons.
 2. **See it happen.** Every tap gets a visible, animated answer within one second.
 3. **Nothing breaks.** There is no game over or punishment. Every action can be undone and the game saves itself.
+   Only a 🏆 race can be lost (#27): it can be run again at once, and it never changes the island.
 4. **Fun without AI.** Building, robots, treasures and the farm all work offline. AI makes the world bigger.
 5. **Honest robots.** The characters who talk are robots, and they say so. They have personalities, but
    they don't pretend to love the child and never pull him back into the game. This follows the parent's own rules in `kid-mode.md`.

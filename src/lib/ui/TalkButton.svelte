@@ -27,7 +27,7 @@
 	}
 </script>
 
-{#if view.mic && !view.intro && !view.ending && !view.placing}
+{#if view.mic && !view.intro && !view.ending && !view.placing && !view.race}
 	<div>
 		<HoldToTalk {heard} {busy} failed={() => voice.say('kopp.noMic', 'kopp', true)} />
 	</div>

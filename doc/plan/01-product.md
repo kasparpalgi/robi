@@ -29,8 +29,10 @@ pull is the child's own unfinished ideas.
 - **Adventure layer (invitations).** A robot with a "!" bubble has a small job: find something,
   fix something, or build a bridge over the stream. The child can say yes or ignore it. Nothing is lost
   by ignoring it. Full adventures come in M5.
-- **Challenge layer (planned, #26).** The parent asked for a goal to win: a 🏆 race against a robot, with three difficulties.
-  Only the challenge can be lost and tried again, never the island. It comes before multiplayer.
+- **Challenge layer (invitations, #27).** 🏆 is a race against Kopp: who is first to build the tower? Run to the pile, take a
+  block, jump over the step, put it on the tower. It trains moving and aiming. Three difficulties: ⭐ first, and each win opens
+  the next. After two losses in a row Kopp gets a little slower each time, and nobody says so. Only the race can be lost, never
+  the island: the course lies over it for a minute, and then everything is as it was. More challenges: #28.
 
 ## The robots
 

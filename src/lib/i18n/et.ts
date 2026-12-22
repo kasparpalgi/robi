@@ -17,8 +17,13 @@ export const et = {
 		yes: 'Jah',
 		no: 'Ei',
 		close: 'Kinni',
-		other: 'Midagi muud'
+		other: 'Midagi muud',
+		race: 'Võistlus',
+		again: 'Uuesti'
 	},
+	// The race against Kopp: ⭐, ⭐⭐ and ⭐⭐⭐, and the countdown (0 is the start).
+	levels: ['Kerge', 'Raskem', 'Väga raske'],
+	count: ['Läks!', 'Üks', 'Kaks', 'Kolm'],
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
 	// In the order of palette.blocks.
 	colors: [

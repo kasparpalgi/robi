@@ -5,7 +5,12 @@
 	import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 
 	// The robots' faces open the command builder. 💡 has three ideas. They make room for a panel, and for a build being placed.
-	let { open, think }: { open: (robot: RobotId) => void; think: () => void } = $props();
+	// 🏆 is the race against Kopp. It waits until the first five minutes are over.
+	let {
+		open,
+		think,
+		race
+	}: { open: (robot: RobotId) => void; think: () => void; race: () => void } = $props();
 </script>
 
 {#if !view.placing && !view.order && !view.wish && !view.catalog && shown('robots')}
@@ -35,6 +40,18 @@
 		>
 			💡
 		</button>
+		{#if !view.intro && !view.thinking && !view.menu}
+			<button
+				data-testid="race-button"
+				class={{ on: view.challenge }}
+				data-say="ui.race"
+				aria-label={et.ui.race}
+				title={et.ui.race}
+				onclick={race}
+			>
+				🏆
+			</button>
+		{/if}
 	</div>
 {/if}
 

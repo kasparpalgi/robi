@@ -80,6 +80,16 @@ export const Change = z.union([
 export const BuildUndo = z.object({ group: z.string(), changes: z.array(Change) });
 export type BuildUndo = z.infer<typeof BuildUndo>;
 
+const level = int.min(0).max(2); // ⭐, ⭐⭐ or ⭐⭐⭐
+/** The races against Kopp (sim/challenge.ts): what the child chose last, and how it went. */
+export const Challenge = z.object({
+	level,
+	won: int.min(0).max(3), // the most stars won. One more is open
+	losses: int.min(0), // in a row
+	ease: z.tuple([int.min(0), int.min(0), int.min(0)]) // how many steps Kopp holds back, for each level
+});
+export type Challenge = z.infer<typeof Challenge>;
+
 export const WorldSaveV1 = z.object({
 	version: z.literal(1),
 	id: z.string(),
@@ -102,7 +112,8 @@ export const WorldSaveV1 = z.object({
 	intro: z
 		.object({ step: z.string(), base: int.min(0), target: z.string().optional() })
 		.nullable()
-		.default(null)
+		.default(null),
+	challenge: Challenge.default({ level: 0, won: 0, losses: 0, ease: [0, 0, 0] }) // task 027
 });
 export type WorldSave = z.infer<typeof WorldSaveV1>;
 

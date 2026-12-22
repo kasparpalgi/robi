@@ -15,6 +15,7 @@ import {
 } from 'three';
 import type { World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
+import { carriedBlock, carries } from './race.ts';
 
 // The child's avatar: a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
@@ -87,6 +88,8 @@ export function avatarBody(look: number, color: number) {
 export function createAvatar(world: World): Avatar & { ring: Mesh } {
 	const { look, color } = world.player.avatar;
 	const { group, body, feet } = avatarBody(look, color);
+	const load = carriedBlock(0, 1.95);
+	body.add(load);
 
 	const ring = new Mesh(
 		new RingGeometry(0.28, 0.4, 24),
@@ -119,6 +122,7 @@ export function createAvatar(world: World): Avatar & { ring: Mesh } {
 			feet[1].position.z = 0.02 - Math.sin(t * 11) * 0.16 * walking;
 			group.position.set(...avatar.pos);
 			group.rotation.y = avatar.yaw;
+			load.visible = carries(world, 'child');
 
 			const target = world.player.target;
 			ring.visible = target !== null;

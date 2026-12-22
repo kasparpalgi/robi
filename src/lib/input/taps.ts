@@ -29,6 +29,7 @@ export function createTaps(
 	};
 	return {
 		tap(x, y) {
+			if (world.race) return walk(x, y);
 			if (view.placing) return order.move(x, y);
 			if (view.moving) return tool.place(x, y);
 			const robot = view.tool === 'walk' && shown('robots') && renderer.pickRobot(x, y);

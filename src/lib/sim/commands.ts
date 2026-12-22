@@ -2,6 +2,7 @@ import type { Change, UndoEntry, World } from './world.ts';
 import { blockAt, setBlock, setObject } from './world.ts';
 import { cancelBuild } from './robots/orders.ts';
 import { react } from './robots/reactions.ts';
+import { inRace } from './race.ts';
 import { perform, type Command, type Edit, type Reason } from './rules.ts';
 
 // Commands are the only way to change the world (doc/plan/03-architecture.md). `apply` runs one
@@ -17,6 +18,7 @@ export const UNDO_LIMIT = 100;
  * `null` is a robot working by itself: ↶ belongs to the child, so it gets no entry.
  */
 export function apply(world: World, cmd: Command, group?: string | null): Result {
+	if (world.race && !inRace(cmd)) return { ok: false, reason: 'racing' };
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t);
 	const { edit, before } = recorder(world);
 	const reason = perform(world, cmd, edit);

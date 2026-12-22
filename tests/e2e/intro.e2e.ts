@@ -5,7 +5,14 @@ import { expect, test, type Page } from '@playwright/test';
 const stepOf = (page: Page) => page.evaluate(() => window.robi.view.intro?.step ?? null);
 const blocks = (page: Page) =>
 	page.evaluate(() => window.robi.world.blocks.filter((b) => b >= 1 && b <= 48).length);
-const HUD = ['catalog-button', 'build-button', 'undo-button', 'stop-button', 'face-kopp'];
+const HUD = [
+	'catalog-button',
+	'build-button',
+	'undo-button',
+	'stop-button',
+	'face-kopp',
+	'race-button'
+];
 let shot = 0;
 const snap = (page: Page, name: string) =>
 	page.screenshot({ path: `test-results/intro/${String(shot++).padStart(2, '0')}-${name}.png` });

@@ -42,7 +42,8 @@ const liveGroups = ({ robots, halted }: World) =>
 	);
 
 export function toSave(world: World, savedAt: string): WorldSave {
-	const { pos, avatar } = world.player;
+	const { blocks, objects, player, robots } = world.race?.before ?? world; // the island, never the race on it
+	const { pos, avatar } = player;
 	const live = liveGroups(world);
 	return {
 		version: SAVE_VERSION,
@@ -52,10 +53,10 @@ export function toSave(world: World, savedAt: string): WorldSave {
 		savedAt,
 		clock: clockOf(world.time),
 		size: [...SIZE],
-		blocks: encodeBlocks(world.blocks),
-		objects: [...world.objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+		blocks: encodeBlocks(blocks),
+		objects: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
 		player: { pos: [...pos], avatar: { ...avatar } },
-		robots: world.robots.map((r) => ({
+		robots: robots.map((r) => ({
 			id: r.id,
 			pos: [...r.pos],
 			queue: r.queue.map((j) => ({ ...j }))
@@ -69,7 +70,8 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			step: world.intro.step,
 			base: world.intro.base,
 			...(world.intro.target && { target: world.intro.target })
-		}
+		},
+		challenge: structuredClone(world.challenge)
 	};
 }
 
@@ -95,6 +97,7 @@ export function load(json: unknown): World {
 	world.treasures = save.treasures;
 	if (save.intro && isStep(save.intro.step))
 		world.intro = { ...save.intro, wait: 0, entered: false };
+	world.challenge = save.challenge;
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
 	world.player.pos = save.player.pos;

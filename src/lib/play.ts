@@ -5,6 +5,7 @@ import { createKeys } from '#lib/input/keys.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
+import { createRaceTool } from '#lib/input/raceTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
@@ -51,6 +52,7 @@ export function startGame(
 				if (e.line.includes('.mem')) wishes.recalled();
 			}
 			if (e.t === 'buildRow') sfx.plop();
+			race.heard(e);
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
@@ -62,6 +64,7 @@ export function startGame(
 	});
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
+	const race = createRaceTool(world, () => tool.select(null));
 	const wishes = createWish({
 		think: orders.thinking,
 		say: (line, who, backup) => voice.say(line, who, true, backup),
@@ -81,12 +84,13 @@ export function startGame(
 	};
 	const typed = view.ai && !world.intro && takeWish(); // a wish from the parent area
 	if (typed) void wishes.ask(typed.text, typed.robot).then((line) => line && notNow(line));
-	setTimeout(() => (view.thumbs = renderThumbnails()), 0); // a picture of each object for the catalogue
+	setTimeout(() => (view.thumbs = renderThumbnails(world.player.avatar)), 0); // a picture of each object for the catalogue
 
 	return {
 		renderer,
 		orders,
 		wishes,
+		race,
 		where,
 		press: tool.press,
 		undo() {
