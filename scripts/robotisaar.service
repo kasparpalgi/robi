@@ -8,7 +8,9 @@ After=network-online.target
 WorkingDirectory=%h/Documents/GitHub/robi
 EnvironmentFile=-%h/Documents/GitHub/robi/.env
 Environment=PORT=3000
-ExecStart=/usr/bin/npm start
+# A Node of its own in ~/.local/share/node (if there is one) comes before the system's; `claude` is in ~/.local/bin.
+Environment=PATH=%h/.local/share/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env npm start
 Restart=on-failure
 RestartSec=5
 

@@ -4,7 +4,7 @@
 
 **For M1–M2 (no AI, no keys):**
 
-- [ ] A home machine that stays on while the child plays (the family laptop is fine). Node 22 or newer (this machine has 26).
+- [ ] A home machine that stays on while the child plays (the family laptop is fine). Node 26.
 - [ ] `git clone` the repo → `npm install` → `npm run build` → `npm start` (port 3000). Optionally a
       systemd user service so it starts at boot. The task that adds it (008) writes the unit file.
 - [ ] Open `http://<machine>:3000/vanem` → set the **PIN** → check the session length (default 15 min).
@@ -34,7 +34,7 @@
       each: you tell the child what to say and press "Salvesta", the game says "Robi, ütle nüüd!" and waits for the child. Then
       "Võrdle teenuseid" shows which service understands them best. Choose it at `/vanem` → Häälega rääkimine.
 - [ ] The microphone works only on `http://localhost:3000` (the server's own screen) or over https. For another
-      computer, put https in front of the game (`tailscale serve`, Caddy), or start its kiosk Chrome with
+      computer, put https in front of the game (`tailscale serve`: `scripts/README.md` › On Karel), or start its kiosk Chrome with
       `--unsafely-treat-insecure-origin-as-secure=http://<machine>:3000 --user-data-dir=<folder>`.
 
 ### The data folder: starting again, or moving to another machine
