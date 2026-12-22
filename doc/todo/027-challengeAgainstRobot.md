@@ -46,3 +46,5 @@ Questions for the parent (a comment on the card is enough; without one, the answ
 - [ ] Unit tests: win, lose, again, leave in the middle, each difficulty, the island's blocks the same before and after
 - [ ] e2e: one race won and one lost
 - [ ] the parent and the child play one of each difficulty
+
+_GitHub issue #27 — end the commit subject with `(#27)`._
