@@ -14,6 +14,28 @@
 M4–M6 are kept loose on purpose. Watching the child play M1–M3 will show what to build next.
 Task 017 re-plans them after the MVP playtest.
 
+### Re-plan of M4–M6, 22 Dec 2026 (provisional: waits for the M3 playtest)
+
+Task 017 was to re-rank M4–M6 from the playtest notes, but `doc/playtests/M1.md`–`M3.md` are still empty. This is
+what is known so far, and the order it points to. No M4–M6 card is written until `M3.md` is filled in.
+
+| What we know | Where it is from |
+| --- | --- |
+| The parent asked "what is the goal … the challenge part", then for challenges against a robot with a difficulty, and for multiplayer | the parent's own test, `doc/todo/archive/026-notes-DONE.md` item 3 |
+| That became three races (🏆), built before any M4–M6 work | 027, 028 |
+| On the MateBook the child played about 22 minutes on 22 Dec: the intro, a path, a tower, a house and a bridge with Kopp, carrots and flowers with Tilk, the trampoline found with Piilu. **The AI was never called** (0 calls), so no free wish has been tried yet, and no race either | `data/` on the MateBook (`ai.json` memory, `settings.json` usage) |
+| Writing and family multiplayer were asked for as their own threads | 022 |
+
+**Provisional order.** (1) **M5 first, as goals:** adventures from templates over the child's own builds and missions the child
+invents for the robots, because a goal is what the parent missed (026) and the races already give the shape of one. The cave
+and the second island come after the first adventure. (2) **M4 next:** Vidin and world rules. The free wish (M3) has not been
+tried by the child yet, and inventing builds on it, so it waits for the M3 playtest to show whether they wish for things that
+move or fly ("lendav auto"). (3) **M6 last**, unchanged: weather, more animals, ridable machines, sounds. (4) 022 (writing,
+multiplayer) runs beside these whenever the parent releases it.
+
+**What turns this into cards:** the M3 playtest. `doc/playtests/M3.md` now also asks what decides the order. When it is
+filled in, moving card 017 back to the agent list writes the next milestone as Backlog cards.
+
 **Order and dependencies.** 002 → 003 → 004 → 005 → 006, with 007 → 008 any time after 003.
 Then 009 → 010 → 011 → 012 → 013 → 014 → 015 → 016, and 017 after the M3 playtest. Each file names
 what it depends on. Moving a Backlog card to the agent list starts that task.

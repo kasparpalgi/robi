@@ -44,3 +44,35 @@ This is a planning task: write the next follow-up files, and build nothing.
 _From Kanban card `0757d869-3848-4d76-ba09-7388bed6b36e`, moved to the agent list._
 
 _GitHub issue #17 — end the commit subject with `(#17)`._
+
+## Results
+
+**Summary** — Blocked on the M3 playtest. This task re-ranks M4–M6 from the playtest notes, and there are none:
+`doc/playtests/M1.md`, `M2.md` and `M3.md` are blank, here and on the MateBook. The MateBook's `data/` shows about
+22 minutes of play on 22 Dec (the intro, then a path, a tower, a house and a bridge with Kopp, carrots and flowers with Tilk,
+and the trampoline with Piilu). It also shows **0 AI calls**, so the child has not tried a free wish yet. A wish is what M4
+(inventing) builds on. Cards written now would be guesses, and the roadmap's risk 8 says not to build on guesses.
+
+What I could do without the notes:
+- `doc/plan/07-roadmap.md` has a dated section (22 Dec 2026) with what is known, where each fact comes from, and a
+  **provisional** order: M5 adventures and missions first (the parent asked for goals in #26, and the races give their shape),
+  then M4 inventing once a wish has been tried, then M6. 022 (writing, multiplayer) can run beside them.
+- `doc/playtests/M3.md` has five more questions, one for each choice the re-plan has to make.
+
+**What is needed from you:**
+1. Let the child play 15 minutes with the AI on, including at least one free wish (🎤, or typed at `/vanem`), and one 🏆 race.
+2. Fill in `doc/playtests/M3.md` on the MateBook and commit it, or paste the answers in a comment on this card.
+3. Move this card back to the agent list. The next run writes the Backlog cards for the next milestone.
+
+**Files changed** — modified `doc/plan/07-roadmap.md`, `doc/playtests/M3.md`; this file renamed to `-BLOCKED.md`.
+No code was changed and the version was not bumped, since this is a planning task.
+
+**Verification** — docs only, so there are no tests to run. The diff was read through.
+
+**Acceptance criteria**
+- [ ] `07-roadmap.md` has a dated section explaining the new order, each change citing a playtest note: the dated section is
+  there, but its sources are the parent's notes (#26), the races (027, 028) and the MateBook's save. There is no playtest note
+  to cite yet.
+- [ ] The next milestone is split into suffixless follow-up files: not done, because it waits for `M3.md`.
+
+**Deviations** — No follow-up files were written. The roadmap's order is marked provisional.
