@@ -40,13 +40,16 @@ export const chest: RaceGame = {
 	},
 	/** The gates take turns. One with a runner in it waits until the runner is through. */
 	tick(world, race) {
-		const turn = Math.floor(race.wait / race.gate) % 2;
 		for (const [lane, side] of race.sides.entries()) {
-			const runner = world.robots.find((r) => r.id === side.who) ?? world.player;
+			const turn = Math.floor(race.wait / side.gate) % 2;
+			const { pos } =
+				side.who === 'friend'
+					? race.friend!
+					: (world.robots.find((r) => r.id === side.who) ?? world.player);
 			for (const [i, gate] of GATES.entries()) {
 				const shut = i === turn;
 				if (shut === isShut(world, race, lane, gate)) continue;
-				if (shut && Math.abs(runner.pos[2] - race.at[2] - gate - 0.5) < BODY) continue;
+				if (shut && Math.abs(pos[2] - race.at[2] - gate - 0.5) < BODY) continue;
 				for (const off of [-1, 0, 1])
 					for (const up of [0, 1]) {
 						const [x, y, z] = cellIn(race, lane, off, gate);

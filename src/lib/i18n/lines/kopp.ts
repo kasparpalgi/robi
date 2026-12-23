@@ -60,6 +60,8 @@ export const kopp: Lines = {
 	unknownWord: ['🔤🤷', 'Seda sõna ma veel ei tunne. Proovi teist!'],
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
+	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],
+	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad jooksite väga hästi!'],
 	raceWon: ['🏆', 'Sina võitsid! Kui kiiresti sa jooksid!'],
 	raceLost: ['🤗🔁', 'Tubli jooks, seekord olin ma natuke kiirem. Proovime uuesti!'],
 	// When it does not work.

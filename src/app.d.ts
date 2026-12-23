@@ -3,7 +3,9 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			guest: boolean; // came with the link for guests (server/gate.ts)
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

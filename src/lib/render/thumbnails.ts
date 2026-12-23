@@ -83,6 +83,21 @@ export function renderThumbnails(me: { look: number; color: number }): Record<st
 	return pictures;
 }
 
+const drawn = new Map<string, string>();
+/** One avatar, drawn once. */
+export function renderAvatar(look: number, color: number): string {
+	const key = `${look}.${color}`;
+	let picture = drawn.get(key);
+	if (!picture) {
+		const studio = createStudio();
+		const { group } = avatarBody(look, color);
+		group.rotation.y = 0.6; // facing the camera
+		drawn.set(key, (picture = studio.shoot(group, [0.8, 1.7, 0.8])));
+		studio.dispose();
+	}
+	return picture;
+}
+
 /** The 6 looks of the avatar in each of its 8 colours: [color][look]. */
 export function renderAvatars(): string[][] {
 	const studio = createStudio();

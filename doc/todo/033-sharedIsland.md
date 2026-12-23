@@ -37,3 +37,6 @@ Too big for one session. This one builds step 1, and splits the rest into follow
 - [ ] `npm run test:e2e`
 
 _GitHub issue #33 — end the commit subject with `(#33)`._
+
+**Note from 032 (23 Dec 2026):** most of step 1 is built, in another shape: a second page on the island is a visitor who can look and race,
+and gets the island about 30 seconds after the first one has closed (`src/lib/server/together.ts`). Step 2 is chosen: server-sent events and POST.

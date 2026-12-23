@@ -35,7 +35,7 @@ const isQuiet = (world: World) =>
 	!(world.intro || world.race || world.calm) &&
 	!(view.intro || view.race || view.ending || view.speech || view.hearing || view.thinking) &&
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
-	!(view.challenge || view.selected || view.letter || view.writing);
+	!(view.waiting || view.invite || view.challenge || view.selected || view.letter || view.writing);
 
 export function createLetterTool(world: World, deps: LetterDeps) {
 	const { wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = deps;

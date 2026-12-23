@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
+import { linksOf } from '#lib/server/gate.ts';
 import { aiOn, canReach } from '#lib/server/ai/index.ts';
 import { hasClaude } from '#lib/server/ai/providers/claude-code.ts';
 import { KEYS, configured } from '#lib/server/speech/stt.ts';
@@ -33,6 +34,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 		state: 'open' as const,
 		settings,
 		learning: await learningStore.load(),
+		links: linksOf(),
 		id,
 		worlds: await worlds.ids(),
 		snapshots: await worlds.list(id),

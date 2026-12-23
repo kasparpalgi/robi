@@ -8,7 +8,8 @@ import { letterBlock } from './letters.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
-import { endRace, startRace, upToStep } from './race.ts';
+import { endRace, friendAt, raceWon, startRace, upToStep, type Runner } from './race.ts';
+import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import type { Task } from './robots/validate.ts';
 import { locked } from './treasure.ts';
@@ -43,7 +44,9 @@ export type Command =
 	| { t: 'stopRobots' } // ✋
 	| { t: 'dropLetter'; letter: string; at: Vec3; color: number } // a letter the child knew (sim/letters.ts)
 	| { t: 'chooseAvatar'; look: number; color: number }
-	| { t: 'startRace'; kind: RaceKind; level: number } // 0..2, and again while one goes on
+	| { t: 'startRace'; kind: RaceKind; level: number; friend?: Runner; goal?: number } // 0..2, and again while one goes on
+	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
+	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
 	| { t: 'bedtime' } // the session is over: the robots go home
 	| { t: 'undo' }
@@ -181,7 +184,13 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 		case 'chooseAvatar':
 			return chooseAvatar(world, cmd.look, cmd.color) ? null : 'badAvatar';
 		case 'startRace':
-			return startRace(world, cmd.kind, cmd.level);
+			return startRace(world, cmd.kind, cmd.level, cmd.friend, cmd.goal);
+		case 'friendAt':
+			friendAt(world, cmd.at, cmd.has, cmd.done);
+			return null;
+		case 'raceWon':
+			raceWon(world, cmd.lane);
+			return null;
 		case 'leaveRace':
 			endRace(world);
 			return null;

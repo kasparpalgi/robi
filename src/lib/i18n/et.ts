@@ -21,8 +21,11 @@ export const et = {
 		other: 'Midagi muud',
 		listen: 'Kuula',
 		race: 'Võistlus',
-		again: 'Uuesti'
+		again: 'Uuesti',
+		robot: 'Roboti vastu',
+		friend: 'Sõbra vastu'
 	},
+	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
 	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld' },
 	count: ['Läks!', 'Üks', 'Kaks', 'Kolm'],

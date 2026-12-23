@@ -28,6 +28,7 @@ import { flatSpot } from '#lib/sim/spots.ts';
 import { step } from '#lib/sim/tick.ts';
 import { drainEvents, type World } from '#lib/sim/world.ts';
 import { exposeRobi } from '#lib/testHooks.ts';
+import type { Together } from '#lib/together.ts';
 
 export type Game = ReturnType<typeof startGame>;
 
@@ -36,7 +37,8 @@ export function startGame(
 	canvas: HTMLCanvasElement,
 	world: World,
 	params: URLSearchParams,
-	saver?: Saver
+	saver?: Saver,
+	together?: Together
 ) {
 	const keys = createKeys(() => Boolean(view.writing));
 	const diary = createDiary();
@@ -70,6 +72,7 @@ export function startGame(
 		}
 		tool.frame();
 		orders.frame();
+		race.frame(dt);
 		letters.frame(dt);
 		writing.frame(dt);
 		syncView(world);
@@ -77,7 +80,7 @@ export function startGame(
 	});
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
-	const race = createRaceTool(world, () => tool.select(null));
+	const race = createRaceTool(world, () => tool.select(null), together);
 	const reading = {
 		say: (id: string) => voice.say(id),
 		saying: (id: string) => voice.saying(id),

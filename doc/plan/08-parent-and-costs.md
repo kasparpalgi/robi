@@ -34,7 +34,7 @@
       each: you tell the child what to say and press "Salvesta", the game says "Robi, ütle nüüd!" and waits for the child. Then
       "Võrdle teenuseid" shows which service understands them best. Choose it at `/vanem` → Häälega rääkimine.
 - [ ] The microphone works only on `http://localhost:3000` (the server's own screen) or over https. For another
-      computer, put https in front of the game (`tailscale serve`: `scripts/README.md` › On Karel), or start its kiosk Chrome with
+      computer, put https in front of the game (`scripts/README.md` › On Karel), or start its kiosk Chrome with
       `--unsafely-treat-insecure-origin-as-secure=http://<machine>:3000 --user-data-dir=<folder>`.
 
 ### The data folder: starting again, or moving to another machine

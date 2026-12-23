@@ -40,6 +40,11 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
   `endRace` puts it back. The parent sets the stars at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
   A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's three lines.
+- **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island saves it, any
+  other is a visitor (`view.visitor`): it looks and races, and saves nothing. Against a friend (`view.rival`) each computer runs the race with its own player in
+  lane 0, tells 10 times a second where it is (`friendAt`), and the server says who won. Messages: `shared/together.ts`. A `?test` page joins only with `together`.
+- **Who gets in** (`server/gate.ts`): with `FAMILY_KEY` in `.env` (on Karel, which is on the open internet), only a device that has opened `/tere/<key>`. A guest
+  reaches only what `guestMay` lists: a new route is closed to guests until it is there.
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
   The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only

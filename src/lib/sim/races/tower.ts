@@ -54,6 +54,6 @@ export const tower: RaceGame = {
 	},
 	flag(race, lane) {
 		const [x, y, z] = cellIn(race, lane, 0, TOWER);
-		return [x, y + race.goal, z];
+		return [x, y + race.sides[lane].goal, z];
 	}
 };

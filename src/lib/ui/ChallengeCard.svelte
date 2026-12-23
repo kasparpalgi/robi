@@ -3,9 +3,11 @@
 	import { et } from '#lib/i18n/et.ts';
 	import type { RaceKind } from '#lib/shared/save.ts';
 	import { GAMES, KINDS } from '#lib/sim/races/index.ts';
+	import Stars from './Stars.svelte';
 
 	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
+	// When another computer has the game open too, the race can be against the friend there.
 	let { choose, start }: { choose: (kind: RaceKind) => void; start: (kind: RaceKind) => void } =
 		$props();
 
@@ -16,7 +18,24 @@
 	};
 </script>
 
-<div class="card" data-testid="challenge">
+<div class={{ card: true, row: view.others }} data-testid="challenge">
+	{#if view.others}
+		<div class="against">
+			{#each ['robot', 'friend'] as const as who (who)}
+				<button
+					class={{ on: view.rival === who }}
+					data-testid="against-{who}"
+					data-say="ui.{who}"
+					aria-label={et.ui[who]}
+					title={et.ui[who]}
+					onclick={() => (view.rival = who)}
+				>
+					{who === 'robot' ? '🤖' : '🧑‍🤝‍🧑'}
+				</button>
+			{/each}
+			{#if view.rival === 'friend'}<Stars />{/if}
+		</div>
+	{/if}
 	{#each KINDS as kind (kind)}
 		{const on = $derived(view.challenge?.kind === kind)}
 		{const won = $derived(view.challenge?.won[kind] ?? 0)}
@@ -63,8 +82,23 @@
 		border-radius: 28px;
 		background: rgb(255 255 255 / 0.85);
 		display: flex;
+		flex-wrap: wrap;
 		gap: 12px;
 		z-index: 1;
+	}
+	.row {
+		--row: 84px;
+	}
+	.against {
+		flex-basis: 100%;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.against > button {
+		width: 84px;
+		height: 72px;
+		font-size: 40px;
 	}
 	button {
 		border-radius: 20px;
@@ -84,7 +118,8 @@
 	}
 	.picture {
 		position: relative;
-		width: min(250px, 22vw, calc(100vh - 250px));
+		width: min(250px, 22vw, calc(100vh - 250px - var(--row, 0px)));
+		min-width: 90px;
 		aspect-ratio: 1;
 		border-radius: 14px;
 		background: linear-gradient(#bfe3fa, #eaf6ff);

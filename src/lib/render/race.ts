@@ -40,7 +40,7 @@ export function courseView({ race }: World) {
 	const [x, y, z] = race.at;
 	const { game } = race;
 	const [width, depth] = [widthOf(game), game.depth];
-	const tall = race.kind === 'tower' ? race.goal : 4; // the camera steps back, so that the flag fits in
+	const tall = race.kind === 'tower' ? Math.max(...race.sides.map((s) => s.goal)) : 4; // the camera steps back, so that the flag fits in
 	const middle = [x + width / 2, y - 1 + tall / 4, z + depth / 2];
 	return { at: middle, away: depth + 1 + tall + (width - 9) / 2, inside: depth / 2 + 1 };
 }

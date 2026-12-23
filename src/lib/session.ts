@@ -10,6 +10,7 @@ import { createWorld } from '#lib/sim/island.ts';
 import { wake } from '#lib/sim/life.ts';
 import { beginIntro } from '#lib/sim/onboarding.ts';
 import type { World } from '#lib/sim/world.ts';
+import { joinTogether, type Together } from '#lib/together.ts';
 
 // The end-to-end tests use a fixed world that is never saved, unless the address names a `world`.
 // Nothing moves there by itself unless it says `life`, and the intro plays only with `intro`.
@@ -32,15 +33,15 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 	let stop = () => {};
 
 	/** The avatar first, when the intro starts with it, then the game. */
-	async function begin(world: World, saver?: Saver) {
-		if (world.intro?.step === 'avatar') {
+	async function begin(world: World, saver?: Saver, together?: Together) {
+		if (world.intro?.step === 'avatar' || together?.visitor) {
 			const [look, color] = await new Promise<[number, number]>((done) =>
 				ui.picking((look, color) => done([look, color]))
 			);
 			ui.picking(null);
 			apply(world, { t: 'chooseAvatar', look, color });
 		}
-		const game = startGame(canvas, world, params, saver);
+		const game = startGame(canvas, world, params, saver, together);
 		ui.game(game);
 		if (world.intro?.step === 'hello') game.renderer.flyIn();
 		return game;
@@ -72,15 +73,22 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 			if (gone) stop();
 			return;
 		}
-		const { world, saver, fresh } = await openWorld(
-			name ?? play?.world ?? 'main',
-			(b) => (view.saving = b)
-		);
+		const id = name ?? play?.world ?? 'main';
+		const together = !test || params.has('together') ? await joinTogether(id) : undefined;
+		const visitor = together?.visitor ?? false;
+		view.visitor = visitor;
+		if (visitor) [view.learning, view.ai, view.mic] = [null, false, false]; // those are the child's own
+		const opened = await openWorld(id, (b) => (view.saving = b), visitor);
+		const { world, fresh } = opened;
+		const saver = {
+			...opened.saver,
+			stop: () => (opened.saver.stop(), together?.stop())
+		};
 		if (gone) return saver.stop();
 		if (!test || params.has('life') || intro) wake(world, play?.calm);
-		if (!intro) world.intro = null;
+		if (!intro || visitor) world.intro = null;
 		else if (fresh) beginIntro(world);
-		const game = await begin(world, saver);
+		const game = await begin(world, saver, together);
 		if (gone) return (game.stop(), saver.stop());
 		const dusk = () => (game.renderer.sunset(), voice.say('kopp.sunset'));
 		const end = async () => {
@@ -91,7 +99,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 			ui.photos(pictures);
 		};
 		const speed = Number(params.get('clock')) || 1;
-		const stopClock = play ? startClock(play.left, { dusk, end }, speed) : () => {};
+		const stopClock = play && !visitor ? startClock(play.left, { dusk, end }, speed) : () => {};
 		stop = () => (game.stop(), stopClock(), saver.stop());
 	}
 	void run();

@@ -29,8 +29,15 @@ export interface Saver {
 	stop(): void;
 }
 
-/** The saved world, or a new one from a random seed (`fresh`). `busy` is told when a save starts and ends. */
-export async function openWorld(id: string, busy: (b: boolean) => void = () => {}) {
+/**
+ * The saved world, or a new one from a random seed (`fresh`). `busy` is told when a save starts and ends.
+ * A `visitor` (lib/together.ts) never saves: the island belongs to the page that opened it first.
+ */
+export async function openWorld(
+	id: string,
+	busy: (b: boolean) => void = () => {},
+	visitor = false
+) {
 	const url = `/api/world?id=${encodeURIComponent(id)}`;
 	const first = await probe(url);
 	let world: World | undefined;
@@ -49,6 +56,8 @@ export async function openWorld(id: string, busy: (b: boolean) => void = () => {
 		id,
 		createdAt: new Date().toISOString()
 	});
+
+	if (visitor) return { world, saver: { flush: async () => {}, stop() {} }, fresh: false };
 
 	const keyOf = () => JSON.stringify({ ...toSave(world, ''), clock: null }); // time alone is no change
 	const body = () => JSON.stringify({ ...toSave(world, new Date().toISOString()), ai: world.ai }); // the server keeps `ai` in its own file

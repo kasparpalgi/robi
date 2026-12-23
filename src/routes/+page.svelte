@@ -15,6 +15,7 @@
 	import Gear from '#lib/ui/Gear.svelte';
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
+	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
 	import LetterCard from '#lib/ui/LetterCard.svelte';
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
@@ -69,6 +70,7 @@
 			leave={game.race.leave}
 			more={game.race.open}
 		/>{/if}
+	<FriendCard accept={game.race.accept} part={game.race.part} />
 	{#if view.order}<CommandBuilder start={game.orders.start} />{/if}
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}

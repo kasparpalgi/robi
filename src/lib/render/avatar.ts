@@ -13,6 +13,7 @@ import {
 	type Material,
 	type Object3D
 } from 'three';
+import type { Friend } from '#lib/sim/race.ts';
 import type { World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
 import { carriedBlock, showCarried } from './race.ts';
@@ -59,7 +60,7 @@ export interface Avatar {
 	group: Group;
 	/** The smoothed feet position, and the way it faces (radians: forward is (sin, cos) in x, z). */
 	pos: [number, number, number];
-	yaw: number;
+	readonly yaw: number;
 	update(dt: number): void;
 }
 
@@ -84,34 +85,24 @@ export function avatarBody(look: number, color: number) {
 	return { group, body, feet };
 }
 
-/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
-export function createAvatar(world: World): Avatar & { ring: Mesh } {
-	const { look, color } = world.player.avatar;
+/** A figure that walks to where it is told, `quick` to follow. `load` is the block in its hands. */
+function createFigure(look: number, color: number, at: readonly number[], quick: number) {
 	const { group, body, feet } = avatarBody(look, color);
 	const load = carriedBlock(1.95);
 	body.add(load);
-
-	const ring = new Mesh(
-		new RingGeometry(0.28, 0.4, 24),
-		new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: DoubleSide })
-	);
-	ring.rotation.x = -Math.PI / 2;
-	ring.visible = false;
-
-	const avatar: Avatar & { ring: Mesh } = {
+	const figure = {
 		group,
-		ring,
-		pos: [...world.player.pos],
+		load,
+		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
-		update(dt) {
-			const p = world.player.pos;
-			const k = 1 - Math.exp(-dt * 25); // the world ticks 20 times a second: this smooths the steps
-			const moved = [0, 1, 2].map((i) => (p[i] - avatar.pos[i]) * k);
-			for (let i = 0; i < 3; i++) avatar.pos[i] += moved[i];
+		walk(dt: number, to: readonly number[]) {
+			const k = 1 - Math.exp(-dt * quick);
+			const moved = [0, 1, 2].map((i) => (to[i] - figure.pos[i]) * k);
+			for (let i = 0; i < 3; i++) figure.pos[i] += moved[i];
 			const speed = dt ? Math.hypot(moved[0], moved[2]) / dt : 0;
 			if (speed > 0.4) {
-				const turn = Math.atan2(moved[0], moved[2]) - avatar.yaw;
-				avatar.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14));
+				const turn = Math.atan2(moved[0], moved[2]) - figure.yaw;
+				figure.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14));
 			}
 			// Walk bob and leg swing while moving; a slow breath while standing.
 			const t = performance.now() / 1000;
@@ -120,10 +111,59 @@ export function createAvatar(world: World): Avatar & { ring: Mesh } {
 			body.rotation.z = Math.sin(t * 11) * 0.08 * walking;
 			feet[0].position.z = 0.02 + Math.sin(t * 11) * 0.16 * walking;
 			feet[1].position.z = 0.02 - Math.sin(t * 11) * 0.16 * walking;
-			group.position.set(...avatar.pos);
-			group.rotation.y = avatar.yaw;
-			showCarried(load, world, 'child');
+			group.position.set(...figure.pos);
+			group.rotation.y = figure.yaw;
+		}
+	};
+	return figure;
+}
 
+/** The friend in the other lane of a race (sim/race.ts), while there is one. */
+export function createFriend(world: World) {
+	const group = new Group();
+	let friend: Friend | null = null;
+	let figure: ReturnType<typeof createFigure> | null = null;
+	return {
+		group,
+		update(dt: number) {
+			const now = world.race?.friend ?? null;
+			if (now !== friend) {
+				friend = now;
+				group.clear();
+				// Its place comes 10 times a second: slower to follow than the child's own.
+				figure = now && createFigure(now.look, now.color, now.pos, 12);
+				if (figure) group.add(figure.group);
+			}
+			if (!now || !figure) return;
+			figure.walk(dt, now.pos);
+			showCarried(figure.load, world, 'friend');
+		}
+	};
+}
+
+/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
+export function createAvatar(world: World): Avatar & { ring: Mesh } {
+	const { look, color } = world.player.avatar;
+	const figure = createFigure(look, color, world.player.pos, 25); // the world ticks 20 times a second: this smooths the steps
+
+	const ring = new Mesh(
+		new RingGeometry(0.28, 0.4, 24),
+		new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: DoubleSide })
+	);
+	ring.rotation.x = -Math.PI / 2;
+	ring.visible = false;
+
+	return {
+		group: figure.group,
+		ring,
+		pos: figure.pos,
+		get yaw() {
+			return figure.yaw;
+		},
+		update(dt) {
+			figure.walk(dt, world.player.pos);
+			showCarried(figure.load, world, 'child');
+			const t = performance.now() / 1000;
 			const target = world.player.target;
 			ring.visible = target !== null;
 			if (target) {
@@ -133,5 +173,4 @@ export function createAvatar(world: World): Avatar & { ring: Mesh } {
 			}
 		}
 	};
-	return avatar;
 }

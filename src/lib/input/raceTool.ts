@@ -2,12 +2,22 @@ import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, view } from '#lib/game.svelte.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
+import type { Hear } from '#lib/shared/together.ts';
+import { LEVELS } from '#lib/sim/challenge.ts';
 import { apply } from '#lib/sim/commands.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
+import type { Together } from '#lib/together.ts';
 
-/** The races against the robots (sim/race.ts): the 🏆 card, its buttons and its sounds. */
-export function createRaceTool(world: World, deselect: () => void) {
+const TELL = 0.1; // seconds between two words about where this player runs
+
+/** The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds. */
+export function createRaceTool(world: World, deselect: () => void, together?: Together) {
+	let losses = 0; // against a friend, in a row
+	let ease = 0; // how much less this player needs, after two of them
+	let telling = false;
+	let since = 0;
+
 	/** The card is about one of the races, and its robot says what to do there. */
 	function choose(kind: RaceKind) {
 		if (!view.challenge) return;
@@ -15,6 +25,56 @@ export function createRaceTool(world: World, deselect: () => void) {
 		const who = GAMES[kind].rival;
 		voice.say(`${who}.raceGoal`, who, true);
 	}
+
+	/** Asks the friend to a race, or says yes to one: the server starts it when both have. */
+	async function ask(kind: RaceKind) {
+		const { look, color } = world.player.avatar;
+		const goal = Math.max(2, LEVELS[kind][view.stars].goal - ease);
+		apply(world, { t: 'leaveRace' }); // the last one may still be on show
+		closePanels();
+		view.invite = null;
+		view.waiting = kind;
+		const runner = { look, color, level: view.stars, goal };
+		if (!(await together?.say({ t: 'invite', kind, runner }))) view.waiting = null;
+	}
+
+	/** Out of the race with a friend, or no to one. */
+	function part() {
+		if (view.waiting || view.invite || world.race?.friend) void together?.say({ t: 'leave' });
+		view.waiting = view.invite = null;
+	}
+
+	together?.listen((msg: Hear) => {
+		if (msg.t === 'others') {
+			view.others = msg.count;
+			if (!msg.count) view.rival = 'robot';
+		}
+		if (msg.t === 'invited' && !view.waiting) {
+			view.invite = { kind: msg.kind, runner: msg.runner };
+			if (world.race?.step !== 'run' && !world.intro) voice.say('kopp.invited', 'kopp', true);
+		}
+		if (msg.t === 'uninvited') view.invite = null;
+		if (msg.t === 'start') {
+			const { kind, me, friend } = msg;
+			view.waiting = view.invite = null;
+			view.rival = 'friend';
+			deselect();
+			apply(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });
+			closePanels();
+			voice.hush();
+		}
+		if (msg.t === 'at') apply(world, { t: 'friendAt', at: msg.at, has: msg.has, done: msg.done });
+		if (msg.t === 'won') {
+			apply(world, { t: 'raceWon', lane: msg.lane });
+			losses = msg.lane ? losses + 1 : 0;
+			ease = Math.max(0, msg.lane ? ease + Number(losses > 1) : ease - 1);
+		}
+		if (msg.t === 'left') {
+			view.waiting = null;
+			if (world.race?.friend && world.race.step !== 'over') apply(world, { t: 'leaveRace' });
+		}
+	});
+
 	return {
 		/** 🏆: a picture of every race and the stars won. It begins with the one that has the fewest. */
 		open() {
@@ -32,14 +92,30 @@ export function createRaceTool(world: World, deselect: () => void) {
 		choose,
 		/** ▶ on the card, or 🔁. */
 		start(kind: RaceKind) {
+			if (view.rival === 'friend' && view.others) return ask(kind);
 			if (!apply(world, { t: 'startRace', kind, level: view.raceLevel }).ok) return sfx.nope();
 			closePanels();
 			voice.hush(); // the countdown starts now
 		},
+		/** ✔ to a friend who asks. */
+		accept: () => view.invite && ask(view.invite.kind),
+		part,
 		/** ✖: back to the island. */
 		leave() {
+			part();
 			apply(world, { t: 'leaveRace' });
 			closePanels();
+		},
+		/** Tells the friend where this player runs. One word at a time, so that they come in order. */
+		frame(dt: number) {
+			const { race, player } = world;
+			since += dt;
+			if (!race?.friend || race.step !== 'run' || telling || since < TELL) return;
+			since = 0;
+			telling = true;
+			const { has, done } = race.sides[0];
+			const at = player.pos.map((v, i) => v - race.at[i]) as [number, number, number];
+			void together?.say({ t: 'at', at, has, done }).finally(() => (telling = false));
 		},
 		/** The sounds of a race. Only what the child itself takes and brings makes one. */
 		heard(e: GameEvent) {
@@ -50,7 +126,7 @@ export function createRaceTool(world: World, deselect: () => void) {
 			}
 			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
 			if (e.t === 'racePlace' && e.lane === 0) sfx.plop();
-			if (e.t === 'robotSays' && e.line.endsWith('.raceWon')) sfx.win();
+			if (e.t === 'robotSays' && /\.race(Won|Cheer)$/.test(e.line)) sfx.win();
 		}
 	};
 }

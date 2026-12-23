@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AiPanel from './AiPanel.svelte';
 	import Howto from './Howto.svelte';
+	import LinksPanel from './LinksPanel.svelte';
 	import ReadingPanel from './ReadingPanel.svelte';
 	import VoicePanel from './VoicePanel.svelte';
 
@@ -112,6 +113,8 @@
 		</form>
 		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
 		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
+
+		{#if data.links}<LinksPanel links={data.links} />{/if}
 
 		<ReadingPanel learning={data.learning} />
 

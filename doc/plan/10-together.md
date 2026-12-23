@@ -3,7 +3,7 @@
 Plan for task 022 (#22), written 23 Dec 2026. "Multiplayer what challenges?" can mean two things, and both are answered:
 what to *play* together, and what is *hard* about building it.
 
-**Who:** family only, at home or over Tailscale (024). No strangers, no chat, no accounts, no invitations by link.
+**Who:** the family, and friends the parent has given a link to (032: they need no Tailscale). No strangers, no chat, no accounts.
 That changes one line of the first plan ("Never: multiplayer"), and nothing else in 06.
 
 ## What to play together
@@ -33,7 +33,10 @@ game has to *need* the second person, not just invite them.
 | 6 | Bedtime: the time limit is for one child | each player has their own time. The island sleeps when the last one leaves |
 | 7 | Settings are for one child: reading on or off, what is learnt, the race level | a small profile (a face and a colour, no name), chosen with one tap at the start |
 | 8 | A slow or lost connection | the other avatar stands still and yawns. Your own game never waits longer than half a second |
-| 9 | Safety | the server accepts players only from the home network and Tailscale. There is nothing to type to each other |
+| 9 | Safety | a device gets in with a secret link: the family's, or a guest's that only looks and races (`server/gate.ts`). There is nothing to type to each other |
 
-**Order:** `032` (two at one computer, no network) shows in an evening whether the child enjoys it at all. Only if so, `033`
+**Built in 032:** the races, each person on their own computer (the parent's choice, instead of two at one computer), and row 1: the first
+page on an island saves it, and any other is a visitor.
+
+**Order:** `032` shows in an evening whether the child enjoys it at all. Only if so, `033`
 (two computers), which is several sessions of work and has to be split again when it is released.

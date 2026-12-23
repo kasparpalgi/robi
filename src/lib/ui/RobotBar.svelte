@@ -21,9 +21,9 @@
 	} = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.wish && !view.writing && !view.catalog && shown('robots')}
+{#if !view.placing && !view.order && !view.wish && !view.writing && !view.catalog && (shown('robots') || shown('race'))}
 	<div class="bar">
-		{#each ROBOT_IDS as r (r)}
+		{#each view.visitor ? [] : ROBOT_IDS as r (r)}
 			<button
 				data-testid="face-{r}"
 				data-say="robots.{r}"
@@ -38,16 +38,16 @@
 				{/if}
 			</button>
 		{/each}
-		<button
-			data-testid="idea-button"
-			class={{ on: view.ideas }}
-			data-say="ui.idea"
-			aria-label={et.ui.idea}
-			title={et.ui.idea}
-			onclick={think}
-		>
-			💡
-		</button>
+		{#if !view.visitor}<button
+				data-testid="idea-button"
+				class={{ on: view.ideas }}
+				data-say="ui.idea"
+				aria-label={et.ui.idea}
+				title={et.ui.idea}
+				onclick={think}
+			>
+				💡
+			</button>{/if}
 		{#if mayWrite() && !view.intro}
 			<button
 				data-testid="write-button"
@@ -59,7 +59,7 @@
 				⌨️
 			</button>
 		{/if}
-		{#if !view.intro && !view.thinking && !view.menu}
+		{#if shown('race') && !view.thinking && !view.menu}
 			<button
 				data-testid="race-button"
 				class={{ on: view.challenge }}

@@ -174,7 +174,7 @@ describe('what each race trains', () => {
 	it('every carrot bed can be reached by tapping it, along the ground', () => {
 		const w = island();
 		start(w, 'carrots');
-		w.race!.goal = 11; // each bed twice
+		w.race!.sides[0].goal = 11; // each bed twice
 		w.race!.speed = 0;
 		const jumped: number[] = [];
 		const tap = taps(10);

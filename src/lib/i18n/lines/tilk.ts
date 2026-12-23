@@ -55,6 +55,7 @@ export const tilk: Lines = {
 	rain: ['🌧️', 'Vihm kastab täna minu eest.'],
 	// The race (sim/races/carrots.ts).
 	raceGoal: ['🏃🥕', 'Kes korjab enne porgandid ära? Jookse ümber heina küpse porgandi juurde!'],
+	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad korjasite väga kiiresti!'],
 	raceWon: ['🏆🥕', 'Sina võitsid! Sa oled kiire korjaja!'],
 	raceLost: ['🤗🔁', 'Tubli töö, seekord olin ma natuke kiirem. Proovime uuesti!'],
 	// When it does not work.

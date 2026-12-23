@@ -6,7 +6,7 @@ export type Point = readonly [number, number, number];
 
 /**
  * One of the races (race.ts): its course, what a runner has to do there and how a robot does it.
- * Every lane has the same course and follows the same rules, so a second child can take the robot's place (#22).
+ * Every lane has the same course and follows the same rules, so a friend can take the robot's place (#32).
  */
 export interface RaceGame {
 	rival: RobotId;

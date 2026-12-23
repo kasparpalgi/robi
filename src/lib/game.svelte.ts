@@ -1,6 +1,7 @@
 import type { Robot } from '#lib/i18n/bank.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Writing } from '#lib/shared/writing.ts';
+import type { Runner } from '#lib/shared/together.ts';
 import type { RaceKind, RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
@@ -56,6 +57,12 @@ export const view = $state({
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
 	challenge: null as { kind: RaceKind; won: Record<RaceKind, number> } | null, // the 🏆 card: the race it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
+	visitor: false, // another computer has this island: here one can look and race (lib/together.ts)
+	others: 0, // how many other computers have the game open
+	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
+	stars: 0, // how hard this player has it against a friend
+	waiting: null as RaceKind | null, // a friend has been asked to this race
+	invite: null as { kind: RaceKind; runner: Runner } | null, // a friend asks
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	reading: false, // the parent has turned reading on: big capitals, and words spelled out (ui/Reader.svelte)
 	learning: null as Learning | null, // what the child has learnt to read. Null: no letters are asked
@@ -67,8 +74,12 @@ export const view = $state({
 });
 
 /** Is a control on screen? The intro shows them one at a time (sim/onboarding.ts). */
-export const shown = (control: Control) =>
-	!view.ending && !view.race && (!view.intro || view.intro.unlocked.includes(control));
+export const shown = (control: Control | 'race') =>
+	!view.ending &&
+	!view.race &&
+	(view.visitor
+		? control === 'look' || control === 'race'
+		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));
 
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
@@ -81,13 +92,14 @@ export function closePanels() {
 
 /** What the screen needs to know about a race. */
 const raceScreen = (race: Race) => {
-	const { kind, game, step, wait, level, goal, sides, winner, at } = race;
+	const { kind, game, step, wait, level, sides, friend, winner, at } = race;
 	return {
 		kind,
 		step,
 		left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
 		level,
-		goal,
+		goals: sides.map((s) => s.goal),
+		friend: friend && { look: friend.look, color: friend.color },
 		close: goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end
 		done: sides.map((s) => s.done),
 		won: winner === 0

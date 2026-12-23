@@ -5,6 +5,7 @@
 	import type { RaceKind } from '#lib/shared/save.ts';
 	import { SIDE_COLORS } from '#lib/sim/course.ts';
 	import { GAMES } from '#lib/sim/races/index.ts';
+	import Face from './Face.svelte';
 	import Hand from './Hand.svelte';
 
 	// The race on screen: 3-2-1, two bars, a hand on what to run to next, and 🏆 or a big 🔁. No text and no time.
@@ -31,11 +32,15 @@
 		{#each race.done as done, lane (lane)}
 			<div class="bar" data-testid="race-bar-{lane}" data-done={done}>
 				<div class="cells" style:--color={css(lane)}>
-					{#each { length: race.goal }, i (i)}
-						<i class={{ full: race.goal - i <= done }}></i>
+					{#each { length: race.goals[lane] }, i (i)}
+						<i class={{ full: race.goals[lane] - i <= done }}></i>
 					{/each}
 				</div>
-				<img src={view.thumbs[faces[lane]]} alt="" width="56" height="56" />
+				{#if lane && race.friend}
+					<Face {...race.friend} size={56} />
+				{:else}
+					<img src={view.thumbs[faces[lane]]} alt="" width="56" height="56" />
+				{/if}
 			</div>
 		{/each}
 	</div>
@@ -48,7 +53,7 @@
 		<div class="end" data-testid={race.won ? 'race-won' : 'race-lost'}>
 			{#if race.won}
 				<div class="cup">🏆</div>
-				<div class="stars">{'⭐'.repeat(race.level + 1)}</div>
+				{#if !race.friend}<div class="stars">{'⭐'.repeat(race.level + 1)}</div>{/if}
 			{/if}
 			<div class="buttons">
 				<button
