@@ -49,3 +49,5 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
 - [ ] on two real devices through the address on Karel, one of them an iPad if there is one
+
+_GitHub issue #35 — end the commit subject with `(#35)`._
