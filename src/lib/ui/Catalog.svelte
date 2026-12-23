@@ -64,7 +64,7 @@
 		position: fixed;
 		top: 16px;
 		left: max(16px, env(safe-area-inset-left));
-		width: min(520px, calc(100vw - 130px));
+		width: min(var(--panel, 520px), calc(100vw - 130px));
 		max-height: calc(100vh - 32px);
 		overflow-y: auto;
 		padding: 12px;
@@ -82,7 +82,7 @@
 	}
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--card, 132px), 1fr));
 		gap: 8px;
 	}
 	button {
@@ -106,7 +106,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 4px;
-		font-size: 16px;
+		font-size: var(--text, 16px);
 		font-weight: 600;
 		color: #3b3b4f;
 	}

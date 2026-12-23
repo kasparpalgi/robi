@@ -85,6 +85,19 @@ test('the parent chooses how hard the races are, and the next one is', async ({ 
 	}
 });
 
+test('the parent turns learning to read on, and the game knows', async ({ page }) => {
+	await login(page);
+	const reading = async () => (await (await page.request.get('/api/play')).json()).reading;
+	expect(await reading()).toBe(false);
+	await page.getByLabel('Lugema õppimine').check();
+	await save(page, 'save');
+	expect(await reading()).toBe(true);
+	await page.reload();
+	await page.getByLabel('Lugema õppimine').uncheck();
+	await save(page, 'save');
+	expect(await reading()).toBe(false);
+});
+
 test('a 1-minute session ends with a sunset, a save and pictures of what was built', async ({
 	page
 }) => {

@@ -127,6 +127,7 @@
 					<PictureCard
 						id="job-{j}"
 						say={sayJob(j)}
+						read="jobs.{j}"
 						label={et.jobs[j]}
 						icon={JOB_ICONS[j]}
 						onclick={() => (order.job = j)}
@@ -140,6 +141,7 @@
 					<PictureCard
 						id="thing-{t}"
 						say={sayThing(t)}
+						read="{t in et.things ? 'things' : 'places'}.{t}"
 						label={thingName(t)}
 						{...pictureOf(job, t)}
 						onclick={() => (order.thing = t)}
@@ -155,7 +157,7 @@
 		position: fixed;
 		top: 16px;
 		left: max(16px, env(safe-area-inset-left));
-		width: min(520px, calc(100vw - 130px));
+		width: min(var(--panel, 520px), calc(100vw - 130px));
 		max-height: calc(100vh - 32px);
 		overflow-y: auto;
 		padding: 12px;
@@ -195,13 +197,13 @@
 	.cards {
 		width: 100%;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--card, 132px), 1fr));
 		gap: 8px;
 	}
 	p {
 		margin: 8px 0 0;
 		font:
-			600 24px system-ui,
+			600 var(--text, 24px) system-ui,
 			sans-serif;
 		color: #3b3b4f;
 	}

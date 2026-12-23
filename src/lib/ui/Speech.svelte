@@ -29,14 +29,14 @@
 		left: 50%;
 		bottom: max(28px, env(safe-area-inset-bottom));
 		transform: translateX(-50%);
-		max-width: min(420px, calc(100vw - 340px));
+		max-width: min(var(--panel, 420px), calc(100vw - 340px));
 		padding: 10px 22px;
 		border-radius: 28px;
 		border: 5px solid;
 		background: rgb(255 255 255 / 0.92);
 		color: #3b3b4f;
 		font:
-			600 18px system-ui,
+			600 var(--text, 18px) system-ui,
 			sans-serif;
 		text-align: center;
 		pointer-events: none;

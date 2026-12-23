@@ -31,7 +31,7 @@ invents for the robots, because a goal is what the parent missed (026) and the r
 and the second island come after the first adventure. (2) **M4 next:** Vidin and world rules. The free wish (M3) has not been
 tried by the child yet, and inventing builds on it, so it waits for the M3 playtest to show whether they wish for things that
 move or fly ("lendav auto"). (3) **M6 last**, unchanged: weather, more animals, ridable machines, sounds. (4) 022 (writing,
-multiplayer) runs beside these whenever the parent releases it.
+multiplayer) runs beside these whenever the parent releases it: planned in 09 and 10, cards 029–033.
 
 **What turns this into cards:** the M3 playtest. `doc/playtests/M3.md` now also asks what decides the order. When it is
 filled in, moving card 017 back to the agent list writes the next milestone as Backlog cards.

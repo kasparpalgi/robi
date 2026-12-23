@@ -55,6 +55,7 @@ export const view = $state({
 	challenge: null as { kind: RaceKind; won: Record<RaceKind, number> } | null, // the 🏆 card: the race it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	ai: false, // the parent has turned the AI on: the ✨ card is there
+	reading: false, // the parent has turned reading on: big capitals, and words spelled out (ui/Reader.svelte)
 	mic: false, // the parent has turned 🎤 on, and this browser can record
 	ending: false // the session is over: the robots go home, and the buttons are gone
 });

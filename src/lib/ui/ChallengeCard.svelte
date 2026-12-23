@@ -25,6 +25,7 @@
 			data-testid="race-{kind}"
 			data-won={won}
 			aria-label={et.races[kind]}
+			data-read="races.{kind}"
 			title={et.races[kind]}
 			onclick={() => (on ? start(kind) : choose(kind))}
 		>

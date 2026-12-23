@@ -205,6 +205,7 @@ interface Settings {
         month: string; calls: { date: string; count: number };   // what the spend and the count belong to
         hereUntil: number };                         // "with a parent nearby": the parent's "Olen siin" lasts till then
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
+  reading: boolean;                                  // learning to read (09)
   raceLevel: 0 | 1 | 2; calmMode: boolean; quality: "low" | "high";
 }
 interface ModelRef { provider: "claude-code" | "anthropic" | "openai-compatible"; model: string;

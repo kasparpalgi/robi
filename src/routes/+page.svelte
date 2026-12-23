@@ -10,6 +10,7 @@
 	import Fps from '#lib/ui/Fps.svelte';
 	import Joystick from '#lib/ui/Joystick.svelte';
 	import Speech from '#lib/ui/Speech.svelte';
+	import Reader from '#lib/ui/Reader.svelte';
 	import SaveIcon from '#lib/ui/SaveIcon.svelte';
 	import Gear from '#lib/ui/Gear.svelte';
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
@@ -70,6 +71,7 @@
 {/if}
 <SaveIcon />
 <Speech />
+{#if view.reading}<Reader />{/if}
 {#if view.menu}<BuildBar />{/if}
 {#if view.catalog}<Catalog />{/if}
 <ObjectRing press={(button) => game?.press(button)} />

@@ -48,7 +48,8 @@ test('🏆 shows every race with its picture and stars, and a tap says what to d
 		await expect(card.locator('.goal')).toBeVisible({ timeout: 60_000 });
 		await expect(card).toHaveAttribute('data-won', '0');
 		if (kind !== 'tower') await card.click();
-		await expect(page.getByTestId('bubble')).toContainText(says);
+		// It waits for the line before it, and Kopp's takes 5.5 seconds.
+		await expect(page.getByTestId('bubble')).toContainText(says, { timeout: 10_000 });
 		expect(await step(page)).toBeNull(); // the first tap only says it
 	}
 	await page.screenshot({ path: 'test-results/race/card.png' });

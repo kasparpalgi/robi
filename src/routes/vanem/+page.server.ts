@@ -103,6 +103,7 @@ export const actions: Actions = {
 			s.session.minutes = minutes;
 			s.session.perDayMinutes = perDay;
 			s.raceLevel = level.data;
+			s.reading = form.has('reading');
 			s.calmMode = form.has('calm');
 			s.voice.tts = form.has('tts');
 			s.quality = quality;

@@ -99,4 +99,4 @@ budget, voice on/off, the AI log, and world snapshots (06).
 
 New objects invented by the child (M4), world rules such as "kõik loomad lendavad" (all animals fly, M4),
 generated adventures and new islands (M5), weather, ridable machines and more animals (M6).
-Never: multiplayer, chat with other people, a shop, ads, or links out of the game.
+Later, family only: playing together (10). Never: strangers, chat with other people, a shop, ads, or links out of the game.

@@ -1,0 +1,78 @@
+# 09 — Learning to read and write, and learning to work with robots
+
+Plan for task 022 (#22), written 23 Dec 2026. Off unless the parent turns on **Lugema õppimine** at `/vanem`.
+The rule for all of it: **the game stays a game.** Reading makes the child more powerful on the island, and never
+stands between the child and the fun.
+
+## What the successful apps do, and what was measured
+
+| Source | What it shows | What we take from it |
+| --- | --- | --- |
+| [36 studies of learning apps](https://journals.sagepub.com/doi/full/10.1177/23328584211004183) | apps help a little to moderately (+0.31 SD), more before school than in it, and more for narrow skills such as letters | letters and short words are the right goal. Don't promise more |
+| [GraphoGame, 28 studies](https://doi.org/10.1002/rrq.256) | no effect on word reading on average (−0.02), but +0.48 where an adult takes part a lot | show the parent what is new this week, and make things to do together (10) |
+| [GraphoGame's levels](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2020.00132/full) | hear a sound, choose its letter. 80 % right to go on, and extra rounds mix known letters with new ones | the same question, asked by a robot, mostly with letters the child knows |
+| [Teach Your Monster to Read](https://www.teachyourmonster.org/tymtr-mini-games) | letter–sound matching → building words → following written instructions, with creatures to collect | the same three steps. Our reward is what gets built |
+| [Duolingo ABC](https://duolingo-papers.s3.amazonaws.com/reports/edc-report-on-duolingo-abc.pdf) (no control group) and [Khan Academy Kids](https://www.tandfonline.com/doi/full/10.1080/17482798.2020.1863239) (13 minutes a day, controlled) | gains in 9–10 weeks of short daily use | short and often. Our session is 15 minutes already |
+| [Text that lights up as it is read](https://doi.org/10.1016/j.compedu.2019.103703) | 4–5-year-olds looked at the print twice as much (19 % → 38 %) and knew more about print. Talking about the print worked better still. Other studies found [no gain](https://eric.ed.gov/?id=ED588978) | light the letters up as they sound, and then ask about them |
+| [Asking again at growing gaps](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11087082/) | recalling beats seeing again. Growing and equal gaps end up alike | ask rather than show, and let the gaps grow so that known letters take no time |
+
+**Sounds, not letter names.** Estonian teachers use the sound: "M on *m*, mitte *emm*", K is /k/ and not /kaa/
+([Runno 2025, Tartu Ülikool](https://dspace.ut.ee/bitstreams/99f52d99-7c59-4be1-9f98-37d9f817d236/download)). With names, a child
+reads "emm-aa-jott-aa" and does not hear *maja*. Estonian is almost written as it sounds, so sounds go a long way.
+**Capitals first**, as the parent asked: one shape for each letter. Small letters come after whole words.
+
+## The steps
+
+| Step | What the child sees | Card |
+| --- | --- | --- |
+| **1. Seeing** ✅ built in 022 | big capitals. The mouse on a button: its letters grow one by one, each with its sound, then the whole word | — |
+| **2. Which letter?** | Kopp holds up a block with a letter: "Kus on M?" Three big letter blocks, a tap, the block flies into the build | `029` |
+| **3. Writing** | the child types a letter that falls into a word (M _ J A), then whole words. **A word that is written gets built**: TORN → a tower | `030` |
+| **4. Teaching the robots** | Vidin reads wrong, and the child corrects it. Robots follow a row of picture and word cards | `031` |
+
+Step 1 works with a mouse only. On a touch screen a tap says the word as before, and step 2 is the first for both.
+
+### Little learning, much fun: hard limits
+
+- At most **one question every 3 minutes**, only when nothing else is going on, never in a race or in the intro.
+- One question is one tap or one key. ✖ or walking away is fine, and nobody mentions it.
+- A wrong answer: the right letter glows and sounds, and the game goes on. No "vale", no score, no lost stars.
+- The answer always *does* something on the island: a block flies in, a chicken hops, a sign appears.
+- No streaks and no daily goals (README, pillar 5).
+
+### Remembering what is learnt
+
+One small record for each letter and word, in `data/learning.json`, not in the world, so that a new island doesn't forget it:
+
+```ts
+interface Learnt { box: 0 | 1 | 2 | 3 | 4; due: string; seen: number; right: number }   // by "M", "MAJA"
+```
+
+- Right the first time → the next box, asked again after 1, 3, 7 and 21 days. Wrong → one box back.
+- **Box 4 is learnt.** It is never asked on its own again. It shows up only inside words, and spelling (step 1) skips its
+  sound: the letter flashes by. A word whose letters are all learnt is just read whole.
+- At most **3 new letters** at once. Each question has one new or due letter among ones the child knows.
+- Order: the letters of the child's own things first (A, I, U, M, L, S, T, K, O, R, N, E, P, J: they make MAJA, PUU, TORN,
+  LILL, KALA), then V, H, Ä, Õ, D, G, B, Ö, Ü. Letters that look or sound alike (B/D, Õ/Ö, D/T) never meet in one question.
+- `/vanem` shows three rows (learnt, learning now, not yet) and one idea for this week without a screen.
+
+Until then, step 1 has a simple version: a word is spelled out three times a session, and after that only read whole.
+
+### Learning AI agents
+
+The child already runs three agents: a goal in words, a plan to look at, ✔ or ✖. The next step makes that visible:
+
+1. **A clear order works better.** "Ehita maja" and "Ehita suur punane maja" side by side. The child sees what the words changed.
+2. **A row of steps.** Three to five cards (mine · korja · too · ehita) that a robot follows exactly, also when the order is silly.
+   That is funny, and it is debugging. Later one card "kui … siis …" (if it is night → light the lamp).
+3. **Robots get things wrong.** Vidin says "See on M!" and holds up an N. The child checks and corrects. That is the most
+   useful habit with any AI, and teaching someone is good practice.
+4. **Team work.** Who does what: the child gives each robot a part of one build.
+
+All of it works without a live AI (pillar 4). The words the child writes are matched on the device, as speech is.
+
+## The letter sounds need an ear
+
+Neurokõne can only say the *name* of a consonant, so the sounds are cut out of syllables (`src/lib/i18n/letters.ts`), at places
+found by measuring, not by listening. **A person has to listen once** (`static/voice/letter.*.ogg`, or the mouse on a word). H, J, V and
+the stops B, D, G, K, P, T are the likeliest to be wrong. If they are, the parent's own voice is the better source: 24 short recordings.

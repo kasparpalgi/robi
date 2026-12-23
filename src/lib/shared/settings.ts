@@ -60,6 +60,7 @@ export const Settings = z.object({
 		})
 		.prefault({}),
 	raceLevel: z.int().min(0).max(2).default(0), // the 🏆 races: ⭐, ⭐⭐ or ⭐⭐⭐ (sim/challenge.ts)
+	reading: z.boolean().default(false), // learning to read: big capitals, and a word is spelled out under the mouse
 	calmMode: z.boolean().default(false),
 	quality: z.enum(['low', 'high']).default('high')
 });

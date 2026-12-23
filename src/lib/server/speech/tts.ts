@@ -14,23 +14,24 @@ export interface Speech {
 	text: string;
 	speaker: string;
 	speed: number;
+	cut?: readonly [from: number, to: number, louder?: number]; // for scripts/gen-voices.ts only
 }
 export type Synth = (speech: Speech) => Promise<Buffer>;
 
-/** The name of a recording: it changes when the text, the voice or the speed does. */
-export const speechHash = ({ text, speaker, speed }: Speech) =>
+/** The name of a recording: it changes when the text, the voice, the speed or the cut does. */
+export const speechHash = ({ text, speaker, speed, cut }: Speech) =>
 	createHash('sha256')
-		.update(JSON.stringify([text, speaker, speed]))
+		.update(JSON.stringify([text, speaker, speed, ...(cut ?? [])]))
 		.digest('hex')
 		.slice(0, 16);
 
-/** Asks Neurokõne for a line. Returns a WAV file. */
-export const synthesize: Synth = async ({ text, speaker, speed }) => {
+/** Asks Neurokõne for a line. Returns a WAV file. In the game nobody waits long; a script may. */
+export const synthesize = async ({ text, speaker, speed }: Speech, ms = 15_000) => {
 	const res = await fetch(URL, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({ text, speaker, speed }),
-		signal: AbortSignal.timeout(15_000)
+		signal: AbortSignal.timeout(ms)
 	});
 	if (!res.ok) throw new Error(`Neurokõne answered ${res.status}`);
 	const wav = Buffer.from(await res.arrayBuffer());

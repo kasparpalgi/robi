@@ -36,7 +36,7 @@
 		background: linear-gradient(#1b2550, #4a5a94 70%, #ffb48a);
 		color: #fff;
 		font:
-			600 22px system-ui,
+			600 var(--text, 22px) system-ui,
 			sans-serif;
 		z-index: 10;
 	}

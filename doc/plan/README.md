@@ -14,6 +14,8 @@ Plan for task #1 (`doc/todo/001-robiAiGameAnd-DONE.md`, which holds the original
 | [06-safety.md](06-safety.md) | Safety architecture and parental controls (8) |
 | [07-roadmap.md](07-roadmap.md) | **F** milestones, testing, risks, follow-up tasks (9, 10) |
 | [08-parent-and-costs.md](08-parent-and-costs.md) | **E** parent checklist, **G** parent vs child, **I** costs (11, 12) |
+| [09-reading.md](09-reading.md) | learning to read and write, and to work with AI robots (#22) |
+| [10-together.md](10-together.md) | playing together in the family (#22) |
 
 ## A. Vision in one paragraph
 
@@ -32,7 +34,8 @@ The game needs no reading, has no way to fail, no strangers and no shop.
 4. **Fun without AI.** Building, robots, treasures and the farm all work offline. AI makes the world bigger.
 5. **Honest robots.** The characters who talk are robots, and they say so. They have personalities, but
    they don't pretend to love the child and never pull him back into the game. This follows the parent's own rules in `kid-mode.md`.
-6. **Talk, don't read.** Every action has a picture and a voice. Text is decoration for adults.
+6. **Talk, don't read.** Every action has a picture and a voice. Text is decoration for adults, unless the parent turns on
+   learning to read (09). Even then nothing *needs* reading.
 
 ## Decisions taken (defaults; any can be changed)
 

@@ -68,7 +68,7 @@
 		margin: 0;
 		text-align: center;
 		font:
-			600 18px system-ui,
+			600 var(--text, 18px) system-ui,
 			sans-serif;
 		color: #3b3b4f;
 	}

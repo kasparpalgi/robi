@@ -44,6 +44,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
   The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only
   with `ai` in the address; e2e uses the fake `claude` in `tests/fixtures/bin/`.
+- **Learning to read** (`doc/plan/09-reading.md`): `view.reading`, the parent's switch (a `?test` page: `reading` in the address). `ui/Reader.svelte` makes
+  text big capitals and spells out the word under the mouse: `data-read`, or `data-say` when a button has no `data-read`. Letter sounds are cut out of
+  syllables in `i18n/letters.ts`; every letter of a short word needs one.
 - **Voice input**: 🎤 (`ui/TalkButton.svelte`) → `/api/stt` (`server/speech/stt.ts`, never stores sound) → `hearOrder()` in
   `sim/robots/hear.ts` (fuzzy, no AI) → the command builder shows the order, and ✔ starts it. What it can't make an order of
   is a wish. The child records test wishes (`et.wishes`) at `/vanem/haal`, one step each: "Salvesta"

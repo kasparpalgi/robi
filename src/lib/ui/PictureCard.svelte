@@ -5,6 +5,7 @@
 	let {
 		id,
 		say,
+		read,
 		label,
 		picture = '',
 		icon = '…',
@@ -12,6 +13,7 @@
 	}: {
 		id: string; // the test id
 		say: string; // the voice id a tap says
+		read?: string; // the voice id of the label, when a tap says more than the label
 		label: string;
 		picture?: string;
 		icon?: string;
@@ -19,7 +21,7 @@
 	} = $props();
 </script>
 
-<button data-testid={id} data-say={say} {onclick}>
+<button data-testid={id} data-say={say} data-read={read} {onclick}>
 	{#if view.thumbs[picture]}
 		<img src={view.thumbs[picture]} alt="" width="96" height="96" />
 	{:else}
@@ -40,7 +42,7 @@
 		border-radius: 20px;
 		border: 3px solid rgb(255 255 255 / 0.9);
 		background: rgb(255 255 255 / 0.7);
-		font-size: 16px;
+		font-size: var(--text, 16px);
 		font-weight: 600;
 		color: #3b3b4f;
 		touch-action: manipulation;

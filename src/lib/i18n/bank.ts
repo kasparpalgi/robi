@@ -1,5 +1,6 @@
 import { catalog } from '#lib/sim/catalog/index.ts';
 import { et } from './et.ts';
+import { letterId, letters, type Sound } from './letters.ts';
 import { kopp } from './lines/kopp.ts';
 import { piilu } from './lines/piilu.ts';
 import { tilk } from './lines/tilk.ts';
@@ -14,6 +15,8 @@ export interface Line {
 	text: string;
 	who: Speaker;
 	icons?: string;
+	speed?: number; // slower than its speaker
+	cut?: Sound['cut']; // only this part of the recording
 }
 
 /** A path as a plain file name: `mänguväljak` → `manguvaljak`. */
@@ -33,6 +36,10 @@ export const bank: Record<string, Line> = Object.fromEntries([
 	...Object.values(catalog).map((d): [string, Line] => [
 		d.voiceId,
 		{ text: d.nameEt, who: 'narrator' }
+	]),
+	...Object.entries(letters).map(([letter, { say, speed, cut }]): [string, Line] => [
+		letterId(letter),
+		{ text: say, who: 'narrator', speed, cut }
 	]),
 	...spoken('kopp', kopp),
 	...spoken('tilk', tilk),

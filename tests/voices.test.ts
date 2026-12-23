@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SPEAKERS, voices } from '#lib/audio/voices.ts';
+import { SPEAKERS, recordingOf } from '#lib/audio/voices.ts';
 import { bank, voiceId } from '#lib/i18n/bank.ts';
 import { et } from '#lib/i18n/et.ts';
 import { CATEGORIES, catalog } from '#lib/sim/catalog/index.ts';
@@ -15,7 +15,7 @@ const countStrings = (w: unknown): number =>
 
 describe('the line bank', () => {
 	it('has every string of et.ts, every object and every category', () => {
-		const words = lines.filter(([id, l]) => l.who === 'narrator' && !id.startsWith('obj.'));
+		const words = lines.filter(([id, l]) => l.who === 'narrator' && !/^(obj|letter)\./.test(id));
 		expect(words).toHaveLength(countStrings(et)); // no two paths became the same id
 		for (const def of Object.values(catalog)) expect(bank[def.voiceId].text).toBe(def.nameEt);
 		for (const c of CATEGORIES)
@@ -23,13 +23,10 @@ describe('the line bank', () => {
 	});
 
 	it('is recorded: run `npm run voices` if this fails', () => {
-		const stale = lines.filter(([id, { who, text }]) => {
-			const { speaker, speed } = voices[who];
-			return (
-				manifest[id] !== speechHash({ text, speaker, speed }) ||
-				!existsSync(`static/voice/${id}.ogg`)
-			);
-		});
+		const stale = lines.filter(
+			([id, line]) =>
+				manifest[id] !== speechHash(recordingOf(line)) || !existsSync(`static/voice/${id}.ogg`)
+		);
 		expect(stale.map(([id]) => id)).toEqual([]);
 	});
 

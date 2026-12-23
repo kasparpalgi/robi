@@ -37,7 +37,7 @@
 		position: fixed;
 		top: 108px;
 		left: max(16px, env(safe-area-inset-left));
-		width: min(560px, calc(100vw - 130px));
+		width: min(var(--wide, 560px), calc(100vw - 130px));
 		padding: 12px;
 		border-radius: 28px;
 		background: rgb(255 255 255 / 0.8);

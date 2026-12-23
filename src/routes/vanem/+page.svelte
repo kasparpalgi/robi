@@ -93,6 +93,10 @@
 				</select>
 			</label>
 			<label>
+				<input name="reading" type="checkbox" checked={s.reading} /> Lugema õppimine (suured trükitähed,
+				hiire all loetakse sõna tähthaaval ette)
+			</label>
+			<label>
 				<input name="calm" type="checkbox" checked={s.calmMode} /> Rahulik ehitamine (robotid ei katkesta)
 			</label>
 			<label><input name="tts" type="checkbox" checked={s.voice.tts} /> Robotid räägivad</label>
