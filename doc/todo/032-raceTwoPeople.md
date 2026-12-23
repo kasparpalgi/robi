@@ -36,3 +36,5 @@ Follow-up of #22. The full original request is in `doc/todo/022-planLearnWriting
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
 - [ ] the parent and the child race each other. **Whether they enjoy it decides if 033 is released.**
+
+_GitHub issue #32 — end the commit subject with `(#32)`._
