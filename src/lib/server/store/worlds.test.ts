@@ -79,6 +79,17 @@ describe('world store', () => {
 		expect(await store.loadAi('main')).toEqual(none);
 	});
 
+	it('keeps a save that came too late beside the island, and it can be taken back', async () => {
+		const store = createStore(dir, () => new Date('2026-03-03T18:05:09Z'));
+		await store.save('main', text(5));
+		await store.aside('main', text(6));
+		expect((await store.load('main'))?.seed).toBe(5);
+		expect(await store.list('main')).toEqual(['2026-03-03T180509', '2026-03-03']);
+		await expect(store.aside('main', '{')).rejects.toBeInstanceOf(BadSave);
+		await store.restore('main', '2026-03-03T180509');
+		expect((await store.load('main'))?.seed).toBe(6);
+	});
+
 	it('restores a snapshot', async () => {
 		const store = createStore(dir, () => new Date('2026-03-03T00:00:00Z'));
 		await store.save('main', text(5));

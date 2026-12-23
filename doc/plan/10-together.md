@@ -11,9 +11,9 @@ That changes one line of the first plan ("Never: multiplayer"), and nothing else
 | Challenge | How | Why it is good | Card |
 | --- | --- | --- | --- |
 | **The three races, against a person** 🏆 | tower, carrots, gold, side by side in two lanes. The better player gets a slower lane or a higher goal | the races were made for it: any lane can have any runner | `032` |
-| **Loe ja leia** (read and find) | one sees a word (KANA) and the other has the camera and walks. Together they find it. Then they swap | an adult who takes part is what made GraphoGame work (09) | after `030` and `033` |
-| **One bridge, two banks** | each builds from their own side, and they must meet in the middle | talking is the only way to do it, and nobody loses | after `033` |
-| **Guess what I build** | one gets a picture, builds it with 10 blocks, and the other says what it is | drawing and guessing, with blocks | after `033` |
+| **Loe ja leia** (read and find) | one sees a word (KANA) and the other has the camera and walks. Together they find it. Then they swap | an adult who takes part is what made GraphoGame work (09) | `038` |
+| **One bridge, two banks** | each builds from their own side, and they must meet in the middle | talking is the only way to do it, and nobody loses | after `035` |
+| **Guess what I build** | one gets a picture, builds it with 10 blocks, and the other says what it is | drawing and guessing, with blocks | after `035` |
 | **Boss and robot** | one gives orders in cards, the other follows them exactly | clear orders, from both sides (09, step 4) | after `031` |
 
 Most are **together against the task**, not against each other: a six-year-old against an adult or a big brother loses too often.
@@ -38,5 +38,12 @@ game has to *need* the second person, not just invite them.
 **Built in 032:** the races, each person on their own computer (the parent's choice, instead of two at one computer), and row 1: the first
 page on an island saves it, and any other is a visitor.
 
-**Order:** `032` shows in an evening whether the child enjoys it at all. Only if so, `033`
-(two computers), which is several sessions of work and has to be split again when it is released.
+**Built in 033:** row 1 for certain. The server takes a save only from the page that has the island, so a computer that was asleep can't save over
+the other one when it wakes. What it had built and not saved is kept as a copy, and the parent can take it back at `/vanem`. A crashed or closed
+game frees the island within 30 seconds.
+
+**The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
+That is enough for building together, and it needs no WebSocket server beside adapter-node.
+
+**Order:** `032` shows in an evening whether the child enjoys it at all. Only if so, one session each: `034` players (row 3) → `035` one order of commands
+(rows 2 and 8) → `036` ↶ for one's own (row 4) → `037` profiles (rows 6 and 7) → `038` "Loe ja leia", the first game for two.

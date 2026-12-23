@@ -7,6 +7,13 @@
 
 	let { data, form } = $props();
 	let confirming = $state('');
+	/** The copy of a day, or (with a time) what was built on a computer that had lost the island to another one. */
+	const copyName = (name: string) => {
+		const [day, time] = name.split('T');
+		if (!time) return day;
+		const at = new Date(`${day}T${time.replace(/(..)(..)(..)/, '$1:$2:$3')}Z`);
+		return `${at.toLocaleString('et')} (teises arvutis, saarele ei jõudnud)`;
+	};
 	const left = (s: {
 		session: { perDayMinutes: number; extraToday: number };
 		usage: { seconds: number };
@@ -150,7 +157,7 @@
 			<form method="POST" action="?/restore">
 				<input type="hidden" name="id" value={data.id} />
 				<input type="hidden" name="date" value={date} />
-				{date}
+				{copyName(date)}
 				{#if confirming === date}
 					Kindel? Praegune maailm asendatakse. <button>Jah, taasta</button>
 					<button type="button" onclick={() => (confirming = '')}>Ei</button>

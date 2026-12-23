@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { hub } from '#lib/server/together.ts';
 import { BadSave, MAX_BYTES, validId, worlds } from '#lib/server/store/worlds.ts';
 import type { RequestHandler } from './$types';
 
@@ -19,8 +20,14 @@ export const GET: RequestHandler = async ({ url }) => {
 async function put({ url, request }: Parameters<RequestHandler>[0]) {
 	const id = idOf(url);
 	if (Number(request.headers.get('content-length')) > MAX_BYTES) error(413, 'too big');
+	const page = url.searchParams.get('page');
+	const text = await request.text();
 	try {
-		await worlds.save(id, await request.text());
+		if (page && !hub.holds(id, page)) {
+			await worlds.aside(id, text);
+			error(409, 'another page has this island');
+		}
+		await worlds.save(id, text);
 	} catch (e) {
 		if (e instanceof BadSave) error(400, e.message);
 		throw e;

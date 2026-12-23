@@ -5,13 +5,13 @@ import { AiState, aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, type WorldSave } from '#lib/shared/save.ts';
 
 // World storage: `data/worlds/<id>/world.json` plus a daily copy in `snapshots/YYYY-MM-DD.json`
-// (doc/plan/05-data-models.md), and the robots' memory in `ai.json` beside it. Every write goes to a temporary file first and is renamed over
+// (doc/plan/05-data-models.md) and `snapshots/YYYY-MM-DDTHHMMSS.json` for a save that came too late, and the robots' memory in `ai.json` beside it. Every write goes to a temporary file first and is renamed over
 // the old one, so a crash leaves the previous save whole.
 
 export const MAX_BYTES = 5 * 1024 * 1024;
 export const KEEP_SNAPSHOTS = 30;
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const COPY = /^\d{4}-\d{2}-\d{2}(T\d{6})?$/; // of a day, or set aside at a time (UTC)
 
 export class BadSave extends Error {}
 
@@ -57,8 +57,8 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 		}
 	};
 
-	/** Checks the text (a world, with the robots' memory as `ai`) and stores it. Keeps one snapshot per day. Throws BadSave if it is not a world. */
-	async function save(id: string, text: string): Promise<WorldSave> {
+	/** The world in the text, and the robots' memory in its `ai`. Throws BadSave if it is not a world. */
+	function read(id: string, text: string) {
 		if (text.length > MAX_BYTES) throw new BadSave('too big');
 		let world: WorldSave;
 		let ai: ReturnType<typeof AiState.safeParse>;
@@ -70,6 +70,12 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 			throw new BadSave('not a world save');
 		}
 		if (world.id !== id) throw new BadSave('wrong world id');
+		return { world, ai };
+	}
+
+	/** Checks the text and stores it. Keeps one snapshot per day. */
+	async function save(id: string, text: string): Promise<WorldSave> {
+		const { world, ai } = read(id, text);
 		const root = folder(id);
 		await mkdir(join(root, 'snapshots'), { recursive: true });
 		await writeAtomic(join(root, 'world.json'), JSON.stringify(world));
@@ -82,16 +88,30 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 		).catch((e) => {
 			if (e.code !== 'EEXIST') throw e;
 		});
-		const old = (await list(id)).slice(KEEP_SNAPSHOTS);
-		await Promise.all(old.map((d) => rm(join(root, 'snapshots', `${d}.json`))));
+		await prune(id);
 		return world;
+	}
+
+	/** Keeps a save beside the island, not over it: another page has got the island since. The parent can take it back. */
+	async function aside(id: string, text: string) {
+		const { world } = read(id, text);
+		const root = join(folder(id), 'snapshots');
+		await mkdir(root, { recursive: true });
+		const time = now().toISOString().slice(0, 19).replaceAll(':', '');
+		await writeAtomic(join(root, `${time}.json`), JSON.stringify(world));
+		await prune(id);
+	}
+
+	async function prune(id: string) {
+		const old = (await list(id)).slice(KEEP_SNAPSHOTS);
+		await Promise.all(old.map((d) => rm(join(folder(id), 'snapshots', `${d}.json`))));
 	}
 
 	/** The snapshot dates, newest first. */
 	async function list(id: string): Promise<string[]> {
 		const names = await readdir(join(folder(id), 'snapshots')).catch(() => []);
 		return names
-			.filter((n) => n.endsWith('.json') && DAY.test(n.slice(0, -5)))
+			.filter((n) => n.endsWith('.json') && COPY.test(n.slice(0, -5)))
 			.map((n) => n.slice(0, -5))
 			.sort()
 			.reverse();
@@ -99,7 +119,7 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 
 	/** Makes a snapshot the current world. */
 	async function restore(id: string, date: string) {
-		if (!DAY.test(date)) throw new BadSave('bad date');
+		if (!COPY.test(date)) throw new BadSave('bad date');
 		const world = await readSave(join(folder(id), 'snapshots', `${date}.json`));
 		if (!world) throw new BadSave('no such snapshot');
 		await writeAtomic(join(folder(id), 'world.json'), JSON.stringify(world));
@@ -109,7 +129,7 @@ export function createStore(dir: string, now: () => Date = () => new Date()) {
 	const ids = async () =>
 		(await readdir(join(dir, 'worlds')).catch(() => [])).filter(validId).sort();
 
-	return { load, loadAi, save, list, restore, ids };
+	return { load, loadAi, save, aside, list, restore, ids };
 }
 
 export const worlds = createStore(process.env.DATA_DIR ?? './data');

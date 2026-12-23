@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { load } from '#lib/sim/serialize.ts';
 
 // Two computers with the same island open (lib/together.ts): the second one is a visitor, and they race.
 
@@ -103,4 +106,66 @@ test('a visitor races the child on another computer, and only the child keeps th
 	expect(errors).toEqual([]);
 	await one.close();
 	await two.close();
+});
+
+/** A block of its own high in the air, for each x. */
+const build = (page: Page, x: number) =>
+	page.evaluate((x) => window.robi.apply({ t: 'placeBlock', at: [x, 20, 10], block: 5 }).ok, x);
+const built = (blocks: Uint8Array | number[]) =>
+	[10, 11, 12, 13].filter((x) => blocks[x + 64 * (10 + 64 * 20)] === 5);
+const seen = async (page: Page) =>
+	built(await page.evaluate(() => Array.from(window.robi.world.blocks)));
+
+test('a computer that was asleep does not save over what was built on the other one meanwhile', async ({
+	browser
+}) => {
+	test.setTimeout(240_000);
+	const world = `e2e-${Math.random().toString(36).slice(2, 10)}`;
+	const [one, two] = [await browser.newContext(), await browser.newContext()];
+	const [first, second] = [await one.newPage(), await two.newPage()];
+	const errors = await open(first, world);
+	await ready(first);
+	expect(await build(first, 10)).toBe(true);
+	await first.evaluate(() => window.robi.save());
+	errors.push(...(await open(second, world)));
+	await second.getByTestId('avatar-look-4').click({ timeout: 60_000 });
+	await ready(second);
+	await expect(second.getByTestId('bubble')).toContainText('teises arvutis');
+	await second.screenshot({ path: 'test-results/together/visitor.png' });
+
+	// The first one falls asleep with something not saved yet. The second one gets the island.
+	await one.setOffline(true);
+	expect(await build(first, 11)).toBe(true);
+	await expect(second.getByTestId('build-button')).toBeVisible({ timeout: 90_000 });
+	await ready(second);
+	expect(await seen(second)).toEqual([10]);
+	expect(await build(second, 12)).toBe(true);
+	await second.evaluate(() => window.robi.save());
+
+	// It wakes up and saves. That is refused, and it is a visitor now, on the island as the second one has built it.
+	await one.setOffline(false);
+	await first.getByTestId('avatar-look-1').click({ timeout: 60_000 });
+	await ready(first);
+	await expect(first.getByTestId('build-button')).toHaveCount(0);
+	expect(await seen(first)).toEqual([10, 12]);
+
+	// What it had built is a copy that the parent can take back.
+	const copies = (await (await one.request.get(`/api/world/snapshots?id=${world}`)).json()).filter(
+		(d: string) => d.includes('T')
+	);
+	expect(copies).toHaveLength(1);
+	const save = join(process.env.ROBI_E2E_DIR!, 'worlds', world, 'snapshots', `${copies[0]}.json`);
+	expect(built(load(JSON.parse(readFileSync(save, 'utf8'))).blocks)).toEqual([10, 11]);
+
+	// The second one closes, and the first one gets the island and builds on.
+	await two.close();
+	await expect(first.getByTestId('build-button')).toBeVisible({ timeout: 90_000 });
+	await ready(first);
+	expect(await build(first, 13)).toBe(true);
+	await first.evaluate(() => window.robi.save());
+	await first.reload();
+	await ready(first);
+	expect(await seen(first)).toEqual([10, 12, 13]);
+	expect(errors).toEqual([]);
+	await one.close();
 });

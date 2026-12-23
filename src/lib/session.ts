@@ -43,6 +43,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		}
 		const game = startGame(canvas, world, params, saver, together);
 		ui.game(game);
+		if (together?.visitor) voice.say('kopp.visitor');
 		if (world.intro?.step === 'hello') game.renderer.flyIn();
 		return game;
 	}
@@ -78,7 +79,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		const visitor = together?.visitor ?? false;
 		view.visitor = visitor;
 		if (visitor) [view.learning, view.ai, view.mic] = [null, false, false]; // those are the child's own
-		const opened = await openWorld(id, (b) => (view.saving = b), visitor);
+		const opened = await openWorld(id, (b) => (view.saving = b), visitor, together?.id);
 		const { world, fresh } = opened;
 		const saver = {
 			...opened.saver,

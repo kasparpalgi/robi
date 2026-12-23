@@ -9,6 +9,7 @@ export const GET: RequestHandler = ({ url, locals }) => {
 	const id = url.searchParams.get('id') ?? '';
 	const world = url.searchParams.get('world') ?? '';
 	if (!/^[\w-]{8,64}$/.test(id) || !validId(world)) error(400, 'bad id');
+	const was = url.searchParams.get('was');
 	let left: (() => void) | null = null;
 	let open = true;
 	const text = new TextEncoder();
@@ -18,6 +19,7 @@ export const GET: RequestHandler = ({ url, locals }) => {
 				id,
 				world,
 				guest: locals.guest,
+				was: was === 'owner' || was === 'visitor' ? was : undefined,
 				tell: (msg: Hear) => {
 					if (open) stream.enqueue(text.encode(`data: ${JSON.stringify(msg)}\n\n`));
 				},

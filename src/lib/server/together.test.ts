@@ -18,13 +18,14 @@ const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal });
 function house() {
 	let time = 0;
 	const hub = createHub(() => time);
-	const open = (id: string, world = 'main', guest = false) => {
+	const open = (id: string, world = 'main', guest = false, was?: 'owner' | 'visitor') => {
 		const heard: Hear[] = [];
 		let closed = false;
 		const leave = hub.join({
 			id,
 			world,
 			guest,
+			was,
 			tell: (m) => heard.push(m),
 			close: () => (closed = true)
 		});
@@ -44,7 +45,7 @@ function house() {
 			for (const p of alive) p.say({ t: 'here' });
 		}
 	};
-	return { hub, open, pass };
+	return { hub, open, pass, wait: (ms: number) => void (time += ms) };
 }
 
 describe('one island on two computers', () => {
@@ -73,12 +74,73 @@ describe('one island on two computers', () => {
 
 	it('a page that crashed is gone after a while, and one that comes back still has its island', () => {
 		const { open, pass } = house();
-		const [a, b] = [open('a'), open('b')];
-		pass(30_000, b);
+		const [a, b] = [open('a'), open('b', 'teine')]; // nobody waits for its island
+		pass(25_000, b);
 		expect(a.closed()).toBe(true);
 		expect(a.say({ t: 'here' })).toBe(false);
 		expect(b.last('others')).toMatchObject({ count: 0 });
-		expect(open('a').last('role')).toEqual({ t: 'role', visitor: false, same: true });
+		const back = open('a', 'main', false, 'owner');
+		expect(back.last('role')).toEqual({ t: 'role', visitor: false, same: true });
+	});
+
+	it.each(['crashed', 'closed'])('a game that %s frees the island within 30 seconds', (how) => {
+		for (const phase of [0, 1000, 4999]) {
+			const { hub, open, pass, wait } = house();
+			const [a, b] = [open('a'), open('b')];
+			wait(phase);
+			a.say(how === 'closed' ? { t: 'bye' } : { t: 'here' }); // its last word, between two sweeps
+			wait(5000 - phase);
+			hub.sweep();
+			pass(10_000, b);
+			expect(b.last('role')).toMatchObject({ visitor: true }); // not at once: it may be a reload
+			pass(15_000, b);
+			expect(b.last('role')).toMatchObject({ visitor: false });
+			expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([false, true]);
+		}
+	});
+
+	it('a page that wakes up may not save over the one that got the island', () => {
+		const { hub, open, pass } = house();
+		const [, b] = [open('a'), open('b')];
+		expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([true, false]);
+		pass(30_000, b);
+		expect(hub.holds('main', 'a')).toBe(false);
+		expect(open('a', 'main', false, 'owner').last('role')).toMatchObject({ visitor: true });
+
+		// The other one has built and gone: it starts again with what was built, and saves nothing before that.
+		b.leave();
+		const back = open('a', 'main', false, 'owner');
+		expect(back.last('role')).toEqual({ t: 'role', visitor: false, same: false });
+		pass(60_000, back);
+		expect(hub.holds('main', 'a')).toBe(false);
+		back.leave();
+		expect(open('a2').last('role')).toMatchObject({ visitor: false });
+		expect(hub.holds('main', 'a2')).toBe(true);
+	});
+
+	it('after a restart of the server the island goes to the page that had it, whoever is back first', () => {
+		const { hub, open, pass } = house();
+		const b = open('b', 'main', false, 'visitor');
+		expect(b.last('role')).toMatchObject({ visitor: true });
+		expect(hub.holds('main', 'a')).toBe(true); // it may save before it is back
+		const a = open('a', 'main', false, 'owner');
+		expect(a.last('role')).toEqual({ t: 'role', visitor: false, same: true });
+		pass(60_000, a, b);
+		expect(b.last('role')).toMatchObject({ visitor: true });
+
+		const other = house();
+		const alone = other.open('b', 'main', false, 'visitor'); // nobody else comes back
+		other.pass(30_000, alone);
+		expect(alone.last('role')).toMatchObject({ visitor: false });
+	});
+
+	it('when the parent takes an old copy, the open game starts again with it', () => {
+		const { hub, open } = house();
+		const [a, b] = [open('a'), open('b')];
+		hub.replaced('main');
+		expect(a.last('role')).toEqual({ t: 'role', visitor: false, same: false });
+		expect(b.last('role')).toMatchObject({ visitor: true });
+		expect(hub.holds('main', 'a')).toBe(false);
 	});
 
 	it('the old connection of a page that opened a new one does not close it', () => {

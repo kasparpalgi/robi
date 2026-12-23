@@ -13,6 +13,7 @@ data/
 ├─ worlds/<worldId>/world.json         WorldSave: game state
 ├─ worlds/<worldId>/ai.json            AiState: robot memory and idea history
 ├─ worlds/<worldId>/snapshots/YYYY-MM-DD.json   a daily copy of world.json
+├─ worlds/<worldId>/snapshots/YYYY-MM-DDTHHMMSS.json   a save that came too late: another computer had the island (10)
 └─ logs/ai-YYYY-MM-DD.jsonl            AiLogEntry: one line per AI call (kept 30 days)
 ```
 

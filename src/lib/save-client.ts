@@ -31,14 +31,16 @@ export interface Saver {
 
 /**
  * The saved world, or a new one from a random seed (`fresh`). `busy` is told when a save starts and ends.
- * A `visitor` (lib/together.ts) never saves: the island belongs to the page that opened it first.
+ * A `visitor` (lib/together.ts) never saves: the island belongs to the page that opened it first. `page` is the id of
+ * this one: when another page has got the island since, the server keeps the save apart as a copy (/vanem) and says 409.
  */
 export async function openWorld(
 	id: string,
 	busy: (b: boolean) => void = () => {},
-	visitor = false
+	visitor = false,
+	page = ''
 ) {
-	const url = `/api/world?id=${encodeURIComponent(id)}`;
+	const url = `/api/world?${new URLSearchParams({ id, ...(page && { page }) })}`;
 	const first = await probe(url);
 	let world: World | undefined;
 	let state = first.state;
@@ -62,6 +64,7 @@ export async function openWorld(
 	const keyOf = () => JSON.stringify({ ...toSave(world, ''), clock: null }); // time alone is no change
 	const body = () => JSON.stringify({ ...toSave(world, new Date().toISOString()), ai: world.ai }); // the server keeps `ai` in its own file
 	let lastKey = state === 'found' ? keyOf() : '';
+	let lost = false; // another page has the island: lib/together.ts will load this one again
 	let queue = Promise.resolve();
 	let retry: ReturnType<typeof setTimeout> | undefined;
 	let pulse: ReturnType<typeof setTimeout> | undefined;
@@ -71,6 +74,7 @@ export async function openWorld(
 
 	async function save() {
 		clearTimeout(retry);
+		if (lost) return;
 		try {
 			if (!ready) {
 				const now = await probe(url);
@@ -89,6 +93,7 @@ export async function openWorld(
 				body: text,
 				keepalive: text.length < 60_000
 			});
+			if (res.status === 409) return ((lost = true), busy(false));
 			if (!res.ok) throw new Error(String(res.status));
 			lastKey = key;
 			pulse = setTimeout(() => busy(false), SHOWN);
@@ -101,7 +106,7 @@ export async function openWorld(
 	/** Called as the page goes away: a beacon outlives it. */
 	function beacon() {
 		const key = keyOf();
-		if (!ready || key === lastKey) return;
+		if (!ready || lost || key === lastKey) return;
 		if (navigator.sendBeacon(url, new Blob([body()], { type: 'application/json' }))) lastKey = key;
 	}
 	const hidden = () => document.visibilityState === 'hidden' && beacon();

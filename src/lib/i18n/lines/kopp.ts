@@ -58,6 +58,8 @@ export const kopp: Lines = {
 	missingLetter: ['🔤❓', 'Milline täht on puudu?'],
 	writeWord: ['⌨️', 'Kirjuta see sõna!'],
 	unknownWord: ['🔤🤷', 'Seda sõna ma veel ei tunne. Proovi teist!'],
+	// Another computer has the island open (lib/together.ts).
+	visitor: ['🏝️💻', 'Saar on juba lahti teises arvutis. Täna oled sina külas!'],
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],

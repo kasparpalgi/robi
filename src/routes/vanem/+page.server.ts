@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { COOKIE, SESSION_MS, auth, hashPin, validPin } from '#lib/server/auth.ts';
+import { hub } from '#lib/server/together.ts';
 import { linksOf } from '#lib/server/gate.ts';
 import { aiOn, canReach } from '#lib/server/ai/index.ts';
 import { hasClaude } from '#lib/server/ai/providers/claude-code.ts';
@@ -166,6 +167,7 @@ export const actions: Actions = {
 		if (!validId(id)) return fail(400, { error: 'Vigane maailm.' });
 		try {
 			await worlds.restore(id, String(form.get('date')));
+			hub.replaced(id);
 		} catch (e) {
 			if (e instanceof BadSave) return fail(400, { error: 'Seda koopiat ei leitud.' });
 			throw e;
