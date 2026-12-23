@@ -42,6 +42,7 @@ interface Robi {
 			speed: number;
 			sides: { done: number }[];
 			winner: number | null;
+			friend: { pos: [number, number, number] } | null;
 		} | null;
 		intro: { step: string; wait: number; target?: string } | null;
 		objects: Map<
