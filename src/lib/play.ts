@@ -4,6 +4,7 @@ import { closePanels, syncView, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
 import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
+import { placeCommand } from '#lib/input/objects.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
@@ -12,12 +13,14 @@ import { steerCommand } from '#lib/input/steer.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
+import { createWriteTool } from '#lib/input/writeTool.ts';
 import { sendAnswer } from '#lib/learning-client.ts';
 import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
 import type { Saver } from '#lib/save-client.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
+import { defOf } from '#lib/sim/catalog/index.ts';
 import { apply } from '#lib/sim/commands.ts';
 import { createDiary } from '#lib/sim/diary.ts';
 import { letterOf } from '#lib/sim/letters.ts';
@@ -35,7 +38,7 @@ export function startGame(
 	params: URLSearchParams,
 	saver?: Saver
 ) {
-	const keys = createKeys();
+	const keys = createKeys(() => Boolean(view.writing));
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
 	let steering = false;
@@ -68,25 +71,43 @@ export function startGame(
 		tool.frame();
 		orders.frame();
 		letters.frame(dt);
+		writing.frame(dt);
 		syncView(world);
 		return active;
 	});
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
 	const race = createRaceTool(world, () => tool.select(null));
+	const reading = {
+		say: (id: string) => voice.say(id),
+		saying: (id: string) => voice.saying(id),
+		send: saver ? sendAnswer : () => {} // the fixed world of the tests saves nothing
+	};
+	/** Free ground ahead and to the right of the avatar, where it does not hide what lands. */
+	const spot = (w = 1, d = 1) => {
+		const [x, y, z] = world.player.pos;
+		const [fx, fz] = renderer.camera.forward();
+		const near = [x + fx * 2 - fz * 2, y, z + fz * 2 + fx * 2].map(Math.floor) as Vec3;
+		return flatSpot(world, w, d, near);
+	};
+	const landed = (at: Vec3) => (renderer.puff(at), sfx.plop());
+	const writing = createWriteTool({
+		...reading,
+		show: orders.show,
+		land(id) {
+			const def = defOf(id)!;
+			const at = spot(def.footprint[0], def.footprint[2]);
+			const ok = at && apply(world, placeCommand(def, at)).ok;
+			if (ok) landed(at);
+			return Boolean(ok);
+		}
+	});
 	const letters = createLetterTool(world, {
-		say: (id) => voice.say(id),
-		saying: (id) => voice.saying(id),
-		send: saver ? sendAnswer : () => {}, // the fixed world of the tests saves nothing
-		spot() {
-			const [x, y, z] = world.player.pos;
-			const [fx, fz] = renderer.camera.forward();
-			// Ahead and to the right, where the avatar does not hide it.
-			const near = [x + fx * 2 - fz * 2, y, z + fz * 2 + fx * 2].map(Math.floor) as Vec3;
-			return flatSpot(world, 1, 1, near);
-		},
+		...reading,
+		askWord: writing.ask,
+		spot,
 		screenAt: ([x, y, z]) => renderer.screenAt([x + 0.5, y + 0.5, z + 0.5]),
-		landed: (at) => (renderer.puff(at), sfx.plop())
+		landed
 	});
 	const wishes = createWish({
 		think: orders.thinking,
@@ -115,6 +136,7 @@ export function startGame(
 		wishes,
 		race,
 		letters,
+		writing,
 		where,
 		press: tool.press,
 		undo() {

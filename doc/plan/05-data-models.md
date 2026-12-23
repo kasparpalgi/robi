@@ -9,7 +9,7 @@ state separate"). All of them are zod schemas in `src/lib/shared/`, and each typ
 ```
 data/
 ├─ settings.json                       Settings (parent only)
-├─ learning.json                       Learning: which letters the child has learnt (09)
+├─ learning.json                       Learning: which letters and words the child has learnt (09)
 ├─ worlds/<worldId>/world.json         WorldSave: game state
 ├─ worlds/<worldId>/ai.json            AiState: robot memory and idea history
 ├─ worlds/<worldId>/snapshots/YYYY-MM-DD.json   a daily copy of world.json

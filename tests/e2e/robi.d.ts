@@ -23,7 +23,8 @@ interface Robi {
 		} | null;
 		defId: string | null;
 		thumbs: Record<string, string>;
-		learning: Record<string, { box: number }> | null;
+		learning: Record<string, { box: number; due: string; seen: number; right: number }> | null;
+		writing: { word: string | null; slots: string[]; keys: string[] } | null;
 		letter: { letter: string; options: string[]; picked: string | null } | null;
 		ring: { x: number; y: number } | null;
 	};

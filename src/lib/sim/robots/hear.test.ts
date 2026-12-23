@@ -47,6 +47,21 @@ describe('hearing an order', () => {
 		['Tilp korjab porgandit.', 'tilk harvest']
 	])('forgives what was misheard: %s → %s', (text, order) => expect(heard(text)).toBe(order));
 
+	it.each([
+		['TORN', 'kopp build tower'],
+		['TRON', 'kopp build tower'],
+		['MAJA', 'kopp build house'],
+		['MJAA', 'kopp build house'],
+		['LOSS', 'kopp build castle'],
+		['SILD', 'kopp build bridge'],
+		['AED', 'kopp build fenceRing'],
+		['TEE', 'kopp build path'],
+		['PUU', 'tilk plant tree'],
+		['LILL', 'tilk plant flower']
+	])('understands a word that is written: %s → %s', (text, order) =>
+		expect(heard(text)).toBe(order)
+	);
+
 	it('gives the job to a robot that can do it', () =>
 		expect(heard('Kopp, istuta lill')).toBe('tilk plant flower'));
 

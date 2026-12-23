@@ -25,6 +25,7 @@
 	import TalkButton from '#lib/ui/TalkButton.svelte';
 	import ThinkingBubble from '#lib/ui/ThinkingBubble.svelte';
 	import WishCard from '#lib/ui/WishCard.svelte';
+	import WritingCard from '#lib/ui/WritingCard.svelte';
 	import SessionEnd from '#lib/ui/SessionEnd.svelte';
 
 	let canvas: HTMLCanvasElement;
@@ -55,7 +56,12 @@
 {#if touchScreen}<Joystick />{/if}
 <Hud undo={() => game?.undo()} stop={() => game?.stopRobots()} />
 {#if game}
-	<RobotBar open={game.orders.open} think={game.orders.think} race={game.race.open} />
+	<RobotBar
+		open={game.orders.open}
+		think={game.orders.think}
+		race={game.race.open}
+		write={game.writing.open}
+	/>
 	{#if view.challenge}<ChallengeCard choose={game.race.choose} start={game.race.start} />{/if}
 	{#if view.race}<RaceHud
 			where={game.where}
@@ -67,6 +73,7 @@
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}
 	<LetterCard choose={game.letters.choose} sound={game.letters.sound} close={game.letters.close} />
+	{#if view.writing}<WritingCard tool={game.writing} />{/if}
 	<TalkButton ask={game.wishes.ask} />
 	{#if view.wish}<WishCard />{/if}
 	{#if view.thinking}<ThinkingBubble where={game.where} />{/if}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// What the child has learnt to read (doc/plan/09-reading.md): one small record for each letter, in
-// `data/learning.json` and not in the world, so a new island doesn't forget it. Pure functions on it.
+// What the child has learnt to read (doc/plan/09-reading.md): one small record for each letter and
+// each word, in `data/learning.json` and not in the world, so a new island doesn't forget it. Pure functions on it.
 
 const LEARNT = 4; // the last box: never asked on its own again
 export const Learnt = z.object({
@@ -11,7 +11,7 @@ export const Learnt = z.object({
 	right: z.int().min(0)
 });
 export type Learnt = z.infer<typeof Learnt>;
-export const Learning = z.record(z.string(), Learnt); // by "M"
+export const Learning = z.record(z.string(), Learnt); // by "M" or "MAJA"
 export type Learning = z.infer<typeof Learning>;
 
 /** In the order they are taught: first the letters of the child's own things (MAJA, PUU, TORN, KALA). */
@@ -37,13 +37,28 @@ export function answer(record: Learnt | undefined, right: boolean, today: string
 	return { ...now, box, due: later(today, DAYS[box]) };
 }
 
-function shuffle<T>(list: T[], random: () => number): T[] {
+export function shuffle<T>(list: T[], random: () => number): T[] {
 	const all = [...list];
 	for (let i = all.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[all[i], all[j]] = [all[j], all[i]];
 	}
 	return all;
+}
+
+/** So many letters to choose from, the right one among them: first ones that the child knows, and never two alike. */
+export function optionsFor(all: Learning, letter: string, count: number, random = Math.random) {
+	const box = (l: string) => all[l]?.box ?? -1; // -1: not met yet
+	const known = LETTERS.filter((l) => box(l) >= KNOWN);
+	const others = [
+		...shuffle(known, random),
+		...LETTERS.filter((l) => box(l) >= 0 && box(l) < KNOWN),
+		...LETTERS.filter((l) => box(l) < 0)
+	];
+	const options = [letter];
+	for (const l of others)
+		if (options.length < count && !options.some((o) => o === l || alike(o, l))) options.push(l);
+	return shuffle(options, random);
 }
 
 export interface Question {
@@ -60,27 +75,13 @@ export function pick(
 	last = '',
 	random: () => number = Math.random
 ): Question | null {
-	const box = (l: string) => all[l]?.box ?? -1; // -1: not met yet
 	const queue = LETTERS.filter((l) => all[l] && !isLearnt(all, l) && all[l].due <= today).sort(
 		(a, b) => all[a].due.localeCompare(all[b].due)
 	);
 	const fresh = LETTERS.find((l) => !all[l]);
-	if (fresh && LETTERS.filter((l) => all[l] && box(l) < KNOWN).length < NEW) queue.push(fresh);
+	if (fresh && LETTERS.filter((l) => all[l]?.box < KNOWN).length < NEW) queue.push(fresh);
 	const letter = queue.find((l) => l !== last) ?? queue[0];
-	if (!letter) return null;
-
-	const options = [letter];
-	const others = [
-		...shuffle(
-			LETTERS.filter((l) => box(l) >= KNOWN),
-			random
-		),
-		...LETTERS.filter((l) => box(l) >= 0 && box(l) < KNOWN),
-		...LETTERS.filter((l) => box(l) < 0)
-	];
-	for (const l of others)
-		if (options.length < 3 && !options.some((o) => o === l || alike(o, l))) options.push(l);
-	return { letter, options: shuffle(options, random) };
+	return letter ? { letter, options: optionsFor(all, letter, 3, random) } : null;
 }
 
 /** The parent's three rows. */

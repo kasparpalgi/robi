@@ -1,19 +1,27 @@
 <script lang="ts">
 	import { shown, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
+	import { mayWrite } from '#lib/input/writeTool.ts';
 	import type { RobotId } from '#lib/shared/save.ts';
 	import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 
 	// The robots' faces open the command builder. 💡 has three ideas. They make room for a panel, and for a build being placed.
+	// ⌨️ is for a word of the child's own, once it knows the letters.
 	// 🏆 has the races against them. It waits until the first five minutes are over.
 	let {
 		open,
 		think,
-		race
-	}: { open: (robot: RobotId) => void; think: () => void; race: () => void } = $props();
+		race,
+		write
+	}: {
+		open: (robot: RobotId) => void;
+		think: () => void;
+		race: () => void;
+		write: () => void;
+	} = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.wish && !view.catalog && shown('robots')}
+{#if !view.placing && !view.order && !view.wish && !view.writing && !view.catalog && shown('robots')}
 	<div class="bar">
 		{#each ROBOT_IDS as r (r)}
 			<button
@@ -40,6 +48,17 @@
 		>
 			💡
 		</button>
+		{#if mayWrite() && !view.intro}
+			<button
+				data-testid="write-button"
+				data-say="ui.write"
+				aria-label={et.ui.write}
+				title={et.ui.write}
+				onclick={write}
+			>
+				⌨️
+			</button>
+		{/if}
 		{#if !view.intro && !view.thinking && !view.menu}
 			<button
 				data-testid="race-button"

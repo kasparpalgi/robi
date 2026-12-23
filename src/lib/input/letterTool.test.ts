@@ -10,13 +10,14 @@ import type { World } from '#lib/sim/world.ts';
 import { createLetterTool } from './letterTool.ts';
 
 let world: World;
-const setup = (waits: (() => void)[] | null = null) => {
+const setup = (waits: (() => void)[] | null = null, askWord = () => false) => {
 	const said: string[] = [];
 	const sent: [string, boolean][] = [];
 	const tool = createLetterTool(world, {
 		say: (id) => said.push(id),
 		saying: async (id) => said.push(id),
 		send: (letter, right) => sent.push([letter, right]),
+		askWord,
 		spot: () => flatSpot(world, 1, 1, world.player.pos.map(Math.floor) as Vec3),
 		screenAt: () => [10, 10],
 		landed: () => said.push('landed'),
@@ -94,6 +95,21 @@ describe('when a letter is asked', () => {
 		for (const l of 'AIU') view.learning[l] = far;
 		expect(setup().run(1000)).toBeNull();
 	});
+});
+
+it('asks for a word every other time, once there are words to ask', () => {
+	let words = 0;
+	const { tool } = setup(null, () => ++words > 0);
+	const asked = [1, 2, 3, 4].map(() => {
+		tool.ask();
+		const what = view.letter ? 'letter' : 'word';
+		closePanels();
+		return what;
+	});
+	expect(asked).toEqual(['word', 'letter', 'word', 'letter']);
+	view.learning = {};
+	for (const l of 'AIU') view.learning[l] = { box: 1, due: '9999-01-01', seen: 1, right: 1 };
+	expect([tool.ask(), tool.ask(), words]).toEqual([true, true, 4]); // no letter is due: words only
 });
 
 describe('the answer', () => {

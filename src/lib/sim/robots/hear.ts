@@ -3,7 +3,7 @@ import type { RobotId } from '#lib/shared/save.ts';
 import { MENU, PLANTS, type JobWord, type Order } from './menu.ts';
 import { BIG, FILLER, SMALL, TEMPLATES, offlineMatch, sized } from './offlineMatch.ts';
 
-// What the child said → an order of the command builder, with no AI. Speech recognition gets about 1 word
+// What the child said or wrote → an order of the command builder, with no AI. Speech recognition gets about 1 word
 // in 6 of a child's wrong, so a word may differ by a letter or two ("ehida torm" is "ehita torn"). The
 // child sees the order in pictures and says ✔ before anything happens, so a wrong guess costs little.
 
@@ -46,14 +46,22 @@ const THINGS: Record<string, string> = {
 	mäe: 'hill'
 };
 
-/** How many letters to change, add or drop to turn `a` into `b`. */
+/** How many letters to change, add, drop or swap with the next one to turn `a` into `b`. */
 function distance(a: string, b: string): number {
 	let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+	let above = row; // the row before it
 	for (let i = 1; i <= a.length; i++) {
 		const next = [i];
 		for (let j = 1; j <= b.length; j++)
-			next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + Number(a[i - 1] !== b[j - 1]));
-		row = next;
+			next[j] = Math.min(
+				row[j] + 1,
+				next[j - 1] + 1,
+				row[j - 1] + Number(a[i - 1] !== b[j - 1]),
+				i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+					? above[j - 2] + 1
+					: Infinity
+			);
+		[above, row] = [row, next];
 	}
 	return row[b.length];
 }
@@ -119,8 +127,8 @@ export function hearOrder(text: string): HeardOrder | null {
 	else if (jobs.has('help')) jobs.delete('come');
 	// "Liumäega torn" is one thing, and in "ehita tee" the second word is a road.
 	if (things.includes('slideTower') && things.includes('tower')) things.unshift('slideTower');
-	if (!things.length && words.includes('tee') && words.some((w) => w.startsWith('ehita')))
-		things.push('path');
+	const road = words.length === 1 || words.some((w) => w.startsWith('ehita'));
+	if (!things.length && words.includes('tee') && road) things.push('path');
 
 	// Every order there is: the job counts most, then the thing (the first one said), then the robot.
 	let best: [order: Order | null, score: number] = [null, 0];

@@ -13,6 +13,7 @@ export const et = {
 		look: 'Vaata ringi',
 		idea: 'Idee',
 		talk: 'Räägi',
+		write: 'Kirjuta',
 		sayNow: 'Robi, ütle nüüd!', // the recording page, when the microphone starts to listen
 		yes: 'Jah',
 		no: 'Ei',

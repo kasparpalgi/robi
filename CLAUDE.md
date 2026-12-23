@@ -49,6 +49,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   syllables in `i18n/letters.ts`; every letter of a short word needs one.
   Now and then Kopp asks "Kus on see täht?" (`input/letterTool.ts`: at most every 3 minutes, only in quiet free play). What is learnt is in
   `data/learning.json` (rules: `shared/learning.ts`, by letter, not in the world), and `/vanem` shows it. On a `?test` page `robi.askLetter()` asks at once.
+- **Writing** (`shared/writing.ts`, `input/writeTool.ts`, `ui/WritingCard.svelte`): opens when every letter has been right twice (`canWrite`). Then every other
+  question is a word, and ⌨️ is beside 💡. A written word goes through `hearOrder()`, or its object lands. The child taps letters in the order A, B, D; the real
+  keyboard joins after four right of each (`canType`). While `view.writing` is set, no key walks. A new object or blueprint with a short name becomes a word by itself.
 - **Voice input**: 🎤 (`ui/TalkButton.svelte`) → `/api/stt` (`server/speech/stt.ts`, never stores sound) → `hearOrder()` in
   `sim/robots/hear.ts` (fuzzy, no AI) → the command builder shows the order, and ✔ starts it. What it can't make an order of
   is a wish. The child records test wishes (`et.wishes`) at `/vanem/haal`, one step each: "Salvesta"

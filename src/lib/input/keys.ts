@@ -1,4 +1,5 @@
-// The arrow keys walk, WASD looks around, and Space jumps: which of them are held.
+// The arrow keys walk, WASD looks around, and Space jumps: which of them are held. None is while
+// the child writes (`off`).
 
 type Ways = Record<string, [number, number]>;
 const WALK: Ways = {
@@ -17,10 +18,10 @@ export interface Keys {
 	dispose(): void;
 }
 
-export function createKeys(target: Window = window): Keys {
+export function createKeys(off: () => boolean, target: Window = window): Keys {
 	const down = new Set<string>();
 	const keydown = (e: KeyboardEvent) => {
-		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.ctrlKey || e.metaKey || e.altKey || off()) return;
 		if (e.code in WALK || e.code in LOOK || e.code === 'Space') {
 			down.add(e.code);
 			e.preventDefault();
@@ -32,6 +33,7 @@ export function createKeys(target: Window = window): Keys {
 	target.addEventListener('keyup', keyup);
 	target.addEventListener('blur', clear);
 	const held = (ways: Ways) => {
+		if (off()) down.clear();
 		let x = 0;
 		let y = 0;
 		for (const code of down) {
@@ -41,7 +43,7 @@ export function createKeys(target: Window = window): Keys {
 		return { x, y };
 	};
 	return {
-		read: () => ({ ...held(WALK), jump: down.has('Space') }),
+		read: () => ({ ...held(WALK), jump: !off() && down.has('Space') }),
 		look: () => held(LOOK),
 		dispose() {
 			target.removeEventListener('keydown', keydown);

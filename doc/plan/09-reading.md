@@ -27,7 +27,7 @@ reads "emm-aa-jott-aa" and does not hear *maja*. Estonian is almost written as i
 | --- | --- | --- |
 | **1. Seeing** ✅ built in 022 | big capitals. The mouse on a button: its letters grow one by one, each with its sound, then the whole word | — |
 | **2. Which letter?** ✅ built in 029 | Kopp asks "Kus on see täht?" and says its sound. Three big letters, a tap, and the right one lands beside the child as a block with the letter on. A tap on the block says its sound | — |
-| **3. Writing** | the child types a letter that falls into a word (M _ J A), then whole words. **A word that is written gets built**: TORN → a tower | `030` |
+| **3. Writing** ✅ built in 030 | once every letter is known: a letter that is missing from a word (M _ J A), then whole words, on a keyboard in the order A, B, D. **A word that is written gets built**: TORN → a tower | — |
 | **4. Teaching the robots** | Vidin reads wrong, and the child corrects it. Robots follow a row of picture and word cards | `031` |
 
 Step 1 works with a mouse only. On a touch screen a tap says the word as before, and step 2 is the first for both.
@@ -59,7 +59,17 @@ interface Learnt { box: 0 | 1 | 2 | 3 | 4; due: string; seen: number; right: num
 - `/vanem` shows three rows (learnt, learning now, not yet) and one idea for this week without a screen.
 
 Built in 029: `shared/learning.ts` (the rules), `/api/learning` (the file), `input/letterTool.ts` (when Kopp asks, and what an answer does).
-Words come into the record with step 3.
+
+### Writing, as built in 030
+
+- **It begins when every letter has been right twice** (the parent's wish: typing once all letters are known). `/vanem` shows how many are there. A slip later
+  does not close it again.
+- **On the screen first, in the order of the alphabet.** The real keyboard joins when every letter has been right four times.
+- Every other question is then a word with a picture (`WORDS`: up to 6 letters, the shortest first). First one letter is missing, the one the child knows least,
+  among six. When that was right, the whole word is asked, on later days. A word has a record like a letter's.
+- A wrong letter only wobbles. After two, the right one glows and sounds, and that counts as one wrong answer.
+- What is written is made: an order for ✔ (TORN, MAJA, PUU), or the thing lands beside the child (KIVI, AUTO). ⌨️ is the same for the child's own word, also with
+  a letter or two wrong (TRON). Matched on the device, never with the AI.
 
 ### Learning AI agents
 
