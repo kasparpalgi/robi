@@ -42,3 +42,5 @@ Follow-up of #22. The full original request is in `doc/todo/022-planLearnWriting
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
 - [ ] the parent: the child plays 15 minutes. Did a question ever annoy them?
+
+_GitHub issue #29 — end the commit subject with `(#29)`._
