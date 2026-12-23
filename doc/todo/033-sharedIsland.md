@@ -35,3 +35,5 @@ Too big for one session. This one builds step 1, and splits the rest into follow
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+_GitHub issue #33 — end the commit subject with `(#33)`._
