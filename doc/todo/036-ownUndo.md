@@ -34,3 +34,5 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+_GitHub issue #36 — end the commit subject with `(#36)`._
