@@ -1,6 +1,7 @@
 import { HEX, box, boxes, cylinder, def, sphere } from './build.ts';
 
-// Things that belong to the island: not in the picture catalogue, and not the child's to move.
+// Not in the picture catalogue. What belongs to the island is not the child's to move either, until its
+// state is `on`: a chest that is open, and a letter block, which always is (sim/letters.ts).
 
 export const island = [
 	def({
@@ -42,5 +43,15 @@ export const island = [
 			box([0.5, 0.72, 0.14], [0.94, 0.5, 0.16], HEX.darkWood, { when: 'on' }),
 			sphere([0.5, 0.48, 0.5], [0.7, 0.24, 0.5], HEX.gold, { when: 'on', glow: true })
 		]
+	}),
+	def({
+		id: 'letter',
+		nameEt: 'Täht',
+		category: 'lõbus',
+		hidden: true,
+		footprint: [1, 1, 1],
+		colors: [2],
+		tap: 'bounce',
+		parts: [box([0.5, 0.5, 0.5], [0.96, 0.96, 0.96], 0, { letter: true })]
 	})
 ];

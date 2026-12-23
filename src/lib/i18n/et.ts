@@ -18,6 +18,7 @@ export const et = {
 		no: 'Ei',
 		close: 'Kinni',
 		other: 'Midagi muud',
+		listen: 'Kuula',
 		race: 'Võistlus',
 		again: 'Uuesti'
 	},

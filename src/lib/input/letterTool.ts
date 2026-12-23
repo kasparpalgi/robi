@@ -1,0 +1,93 @@
+import { view } from '#lib/game.svelte.ts';
+import { letterId } from '#lib/i18n/letters.ts';
+import type { Vec3 } from '#lib/shared/save.ts';
+import { answer, isoDay, pick } from '#lib/shared/learning.ts';
+import { apply } from '#lib/sim/commands.ts';
+import type { World } from '#lib/sim/world.ts';
+
+// "Kus on see täht?": now and then, while nothing else goes on, Kopp says the sound of a letter and the
+// child finds it among three (doc/plan/09-reading.md). The right one lands on the island as a block. After a
+// wrong one, the right one glows and sounds. Nothing is lost, and nobody says "vale".
+
+const GAP = 180; // seconds between two questions, and before the first
+const QUIET = 5; // seconds that nothing has gone on
+const LEAVE = 30; // seconds until a question nobody answers goes away
+const GLOW = { right: 900, wrong: 2500 }; // ms
+export const FLIGHT = 700; // ms
+
+export interface LetterDeps {
+	say: (id: string) => void;
+	/** Done when a robot's line is over. */
+	saying: (id: string) => Promise<unknown>;
+	send: (letter: string, right: boolean) => void; // to the server
+	spot: () => Vec3 | null; // where a letter can land, near the child
+	screenAt: (at: Vec3) => [number, number] | null;
+	landed: (at: Vec3) => void;
+	wait?: (ms: number) => Promise<unknown>;
+}
+
+/** Free play, and nobody is busy with anything on the screen. */
+const isQuiet = (world: World) =>
+	view.tool === 'walk' &&
+	!(world.intro || world.race || world.calm) &&
+	!(view.intro || view.race || view.ending || view.speech || view.hearing || view.thinking) &&
+	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
+	!(view.challenge || view.selected || view.letter);
+
+export function createLetterTool(world: World, deps: LetterDeps) {
+	const { wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = deps;
+	let since = 0; // seconds since the last question was over
+	let quiet = 0;
+	let open = 0; // seconds that this one has been up
+	let last = '';
+
+	const sound = () => view.letter && deps.say(letterId(view.letter.letter));
+	const close = () => void (view.letter = null);
+
+	/** Asks now, if it is quiet and there is something to ask. */
+	function ask(): boolean {
+		if (!view.reading || !view.learning || !isQuiet(world)) return false;
+		since = open = 0;
+		const question = pick(view.learning, isoDay(), last);
+		if (!question) return false;
+		last = question.letter;
+		view.letter = { ...question, picked: null, fly: null };
+		void deps.saying('kopp.whichLetter').then(() => view.letter?.picked === null && sound());
+		return true;
+	}
+
+	return {
+		ask,
+		sound,
+		close,
+		/** Once a frame, with the seconds since the last one. */
+		frame(dt: number) {
+			const s = Math.min(dt, 1); // a page that was hidden does not come back with a question
+			quiet = isQuiet(world) ? quiet + s : 0;
+			since = view.letter || view.intro ? 0 : since + s;
+			if (view.letter && view.letter.picked === null && (open += s) > LEAVE) close();
+			if (since >= GAP && quiet >= QUIET) ask();
+		},
+		/** The child taps one of the three. */
+		async choose(picked: string) {
+			const q = view.letter;
+			if (!q || q.picked !== null) return;
+			const { letter } = q;
+			const right = picked === letter;
+			q.picked = picked;
+			const record = answer(view.learning?.[letter], right, isoDay());
+			view.learning = { ...view.learning, [letter]: record };
+			deps.send(letter, right);
+			sound();
+			await wait(right ? GLOW.right : GLOW.wrong);
+			const at = right ? deps.spot() : null;
+			if (at && view.letter) {
+				view.letter.fly = deps.screenAt(at);
+				await wait(FLIGHT);
+			}
+			close();
+			const color = Math.floor(Math.random() * 10); // not white, not grey
+			if (at && apply(world, { t: 'dropLetter', letter, at, color }).ok) deps.landed(at);
+		}
+	};
+}

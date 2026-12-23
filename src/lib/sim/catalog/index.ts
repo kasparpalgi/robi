@@ -8,7 +8,7 @@ import { playground } from './playground.ts';
 import { vehicles } from './vehicles.ts';
 import { CATEGORIES, type Category, type ObjectDef } from './types.ts';
 
-// The object catalogue: the 27 things a child can place and the island's own two, each drawn from primitive parts
+// The object catalogue: the 27 things a child can place and the ones it cannot (island.ts), each drawn from primitive parts
 // (doc/plan/01-product.md › Objects). Code, not save data: a save holds only an object's `defId`.
 
 export type { Box6, Category, ObjectDef, Part, Shape, TapAction } from './types.ts';

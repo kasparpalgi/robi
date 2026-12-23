@@ -71,16 +71,20 @@ export function createVoice(play: Play, show: (speech: Speech | null) => void) {
 				if (!current) next();
 			}
 		},
-		/** Says a narrator's line now and waits until it is over. Does not wait when it can't be said now. */
+		/** Says a line and waits until it is over. A name of the narrator's that can't be said now is not waited for. */
 		async saying(id: string) {
 			this.say(id);
-			const mine = current;
-			if (mine?.src === `/voice/${id}.ogg`) await new Promise<void>((done) => (mine.over = done));
+			const mine = [current, ...queue.filter((s) => s.who !== 'narrator')].find(
+				(s) => s?.src === `/voice/${id}.ogg`
+			);
+			if (mine) await new Promise<void>((done) => (mine.over = done));
 		},
 		/** Drops what is being said and what waits: something new starts now. */
 		hush() {
+			const dropped = queue;
 			queue = [];
 			next();
+			for (const s of dropped) s.over?.();
 		},
 		/** The parent's switch: without sound, the robots still show their bubbles. */
 		enable(value: boolean) {

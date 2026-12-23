@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { createSpeller, type Lit } from '#lib/audio/spell.ts';
 	import { voice } from '#lib/audio/voice.ts';
+	import { view } from '#lib/game.svelte.ts';
 	import { bank } from '#lib/i18n/bank.ts';
+	import { isLearnt } from '#lib/shared/learning.ts';
 
 	// Learning to read (doc/plan/09-reading.md), when the parent has turned it on: every text is in big
 	// capitals. The mouse resting on a button shows its word and reads it out letter by letter, each
@@ -52,7 +54,8 @@
 			text,
 			say: (what) => voice.saying(what),
 			light: (l) => (lit = l),
-			live: () => mine === turn
+			live: () => mine === turn,
+			learnt: (letter) => isLearnt(view.learning ?? {}, letter)
 		});
 	}
 </script>

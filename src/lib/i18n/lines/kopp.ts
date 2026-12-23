@@ -53,6 +53,8 @@ export const kopp: Lines = {
 	seeRocket: ['🚀❓', 'Rakett! Kuhu me lendame?'],
 	seeNew: ['👀', 'Oo, midagi uut! See koht on hea.'],
 	fellOver: ['🧱', 'Hmm, see kukkus ümber. Proovime laiema alusega?'],
+	// Learning to read (input/letterTool.ts): the sound of a letter comes after it.
+	whichLetter: ['👂❓', 'Kus on see täht?'],
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	raceWon: ['🏆', 'Sina võitsid! Kui kiiresti sa jooksid!'],

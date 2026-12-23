@@ -1,5 +1,6 @@
 import {
 	BufferGeometry,
+	CanvasTexture,
 	ConeGeometry,
 	CylinderGeometry,
 	ExtrudeGeometry,
@@ -7,6 +8,7 @@ import {
 	Mesh,
 	MeshBasicMaterial,
 	MeshStandardMaterial,
+	SRGBColorSpace,
 	Shape as Outline,
 	SphereGeometry,
 	BoxGeometry,
@@ -60,6 +62,29 @@ function material(hex: number, glow: boolean): Material {
 	return m;
 }
 
+/** A letter block: a white side with a coloured edge and a big letter, the same on every side. */
+function lettered(hex: number, code: number): Material {
+	const key = `${hex}:${code}`;
+	let m = materials.get(key);
+	if (!m) {
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = 128;
+		const c = canvas.getContext('2d')!;
+		c.fillStyle = `#${hex.toString(16).padStart(6, '0')}`;
+		c.fillRect(0, 0, 128, 128);
+		c.fillStyle = '#fffdf6';
+		c.fillRect(12, 12, 104, 104);
+		c.fillStyle = '#3b3b4f';
+		c.font = '800 84px system-ui, sans-serif';
+		c.textAlign = 'center';
+		c.fillText(String.fromCharCode(code), 64, 98); // on a line: Õ, Ä, Ö and Ü have dots above
+		const map = new CanvasTexture(canvas);
+		map.colorSpace = SRGBColorSpace;
+		materials.set(key, (m = new MeshStandardMaterial({ map, roughness: 0.75 })));
+	}
+	return m;
+}
+
 /** The see-through look of an object that has not been placed yet: white, or red when it does not fit. */
 const ghosts = [true, false].map(
 	(ok) =>
@@ -93,9 +118,10 @@ export function buildBody(
 			p.slot !== undefined
 				? palette.blocks[colors[p.slot] ?? def.colors[p.slot]]
 				: (p.hex ?? 0xffffff);
+		const look = p.letter && state?.letter ? lettered(hex, Number(state.letter)) : null;
 		const mesh = new Mesh(
 			geometry(p.shape),
-			ghost ? ghosts[ghost.ok ? 0 : 1] : material(hex, Boolean(p.glow))
+			ghost ? ghosts[ghost.ok ? 0 : 1] : (look ?? material(hex, Boolean(p.glow)))
 		);
 		mesh.position.set(...p.at);
 		mesh.scale.set(...p.size);

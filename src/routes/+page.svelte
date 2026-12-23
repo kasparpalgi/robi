@@ -16,6 +16,7 @@
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
+	import LetterCard from '#lib/ui/LetterCard.svelte';
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
 	import PreviewControls from '#lib/ui/PreviewControls.svelte';
 	import RobotBar from '#lib/ui/RobotBar.svelte';
@@ -65,6 +66,7 @@
 	{#if view.order}<CommandBuilder start={game.orders.start} />{/if}
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}
+	<LetterCard choose={game.letters.choose} sound={game.letters.sound} close={game.letters.close} />
 	<TalkButton ask={game.wishes.ask} />
 	{#if view.wish}<WishCard />{/if}
 	{#if view.thinking}<ThinkingBubble where={game.where} />{/if}

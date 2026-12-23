@@ -1,5 +1,6 @@
 import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
+import type { createLetterTool } from '#lib/input/letterTool.ts';
 import type { createObjectTool } from '#lib/input/objectTool.ts';
 import type { createWish } from '#lib/input/wish.ts';
 import type { Renderer } from '#lib/render/scene.ts';
@@ -13,6 +14,7 @@ export function exposeRobi(
 	renderer: Renderer,
 	tool: ReturnType<typeof createObjectTool>,
 	wishes: ReturnType<typeof createWish>,
+	letters: ReturnType<typeof createLetterTool>,
 	tapped: string[],
 	saver?: Saver
 ) {
@@ -27,6 +29,7 @@ export function exposeRobi(
 			apply: (cmd: Command) => apply(world, cmd),
 			say: voice.say,
 			wish: wishes.ask,
+			askLetter: letters.ask,
 			save: () => saver?.flush()
 		}
 	});

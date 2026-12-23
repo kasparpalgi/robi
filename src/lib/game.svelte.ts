@@ -1,4 +1,5 @@
 import type { Robot } from '#lib/i18n/bank.ts';
+import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { RaceKind, RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
@@ -56,7 +57,10 @@ export const view = $state({
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	reading: false, // the parent has turned reading on: big capitals, and words spelled out (ui/Reader.svelte)
+	learning: null as Learning | null, // what the child has learnt to read. Null: no letters are asked
+	letter: null as (Question & { picked: string | null; fly: [number, number] | null }) | null, // "Kus on see täht?": the question, what was tapped, and where the letter flies
 	mic: false, // the parent has turned 🎤 on, and this browser can record
+	hearing: false, // 🎤 is on right now
 	ending: false // the session is over: the robots go home, and the buttons are gone
 });
 
@@ -68,6 +72,7 @@ export const shown = (control: Control) =>
 export function closePanels() {
 	view.menu = view.catalog = false;
 	view.order = view.placing = view.ideas = view.wish = view.challenge = view.race = null;
+	view.letter = null;
 	view.tool = 'walk';
 	view.defId = null;
 }

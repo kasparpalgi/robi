@@ -91,6 +91,23 @@ describe('voice', () => {
 		await voice.saying('ui.sayNow');
 	});
 
+	it('waits for a robot whose turn is still to come, and hush ends the waiting', async () => {
+		const over = vi.fn();
+		voice.say('tilk.hello');
+		void voice.saying('kopp.whichLetter').then(over);
+		played[0].done(true);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(over).not.toHaveBeenCalled();
+		played[1].done(true);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(over).toHaveBeenCalledTimes(1);
+		voice.say('tilk.hello');
+		void voice.saying('kopp.whichLetter').then(over);
+		voice.hush();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(over).toHaveBeenCalledTimes(2);
+	});
+
 	it('any other text goes to the server', () => {
 		voice.say('Ehitan torni!', 'piilu');
 		expect(srcs()).toEqual(['/api/tts?who=piilu&text=Ehitan+torni%21']);

@@ -1,6 +1,6 @@
 # 05 — Data models
 
-Four separate things are stored, each in its own file, as the request asks ("keep game state and AI
+Five separate things are stored, each in its own file, as the request asks ("keep game state and AI
 state separate"). All of them are zod schemas in `src/lib/shared/`, and each type below is
 `z.infer` of its schema. The sketches show the shape. Task 003 wrote the real `WorldSave` in
 `src/lib/shared/save.ts` with the fields that exist so far. Each later task adds its own fields with
@@ -9,6 +9,7 @@ state separate"). All of them are zod schemas in `src/lib/shared/`, and each typ
 ```
 data/
 ├─ settings.json                       Settings (parent only)
+├─ learning.json                       Learning: which letters the child has learnt (09)
 ├─ worlds/<worldId>/world.json         WorldSave: game state
 ├─ worlds/<worldId>/ai.json            AiState: robot memory and idea history
 ├─ worlds/<worldId>/snapshots/YYYY-MM-DD.json   a daily copy of world.json

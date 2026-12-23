@@ -3,16 +3,21 @@
 	import { et } from '#lib/i18n/et.ts';
 
 	// 🎤: hold it, talk, let go. The ring appears when the microphone is really on, so the child knows when to
-	// start. `heard` gets the recording, or null when it was only a tap. The page shows `busy` while it works.
+	// start (`on`). `heard` gets the recording, or null when it was only a tap. The page shows `busy` while it works.
 	let {
 		heard,
 		failed,
-		busy = false
-	}: { heard: (wav: Blob | null) => void; failed: () => void; busy?: boolean } = $props();
+		busy = false,
+		on = $bindable(false)
+	}: {
+		heard: (wav: Blob | null) => void;
+		failed: () => void;
+		busy?: boolean;
+		on?: boolean;
+	} = $props();
 
 	let held = false;
 	let gone = false; // taken off the screen: let the microphone go and forget what it heard
-	let on = $state(false);
 	let mic: Listening | null = null;
 
 	async function down(e: PointerEvent) {

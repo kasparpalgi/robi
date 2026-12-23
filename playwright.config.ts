@@ -44,7 +44,9 @@ export default defineConfig({
 			args: [
 				...mic,
 				...(gpu
-					? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
+					? process.platform === 'darwin'
+						? ['--use-angle=metal']
+						: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
 					: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 			]
 		}

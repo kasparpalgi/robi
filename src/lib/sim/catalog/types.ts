@@ -19,6 +19,7 @@ export interface Part {
 	hex?: number; // …or a fixed colour
 	when?: 'on' | 'off' | 1 | 2 | 3; // drawn only while state.on is set / not set / state.stage ≥ n
 	glow?: boolean; // shines in its own colour
+	letter?: boolean; // has state.letter (a character code) on every side
 }
 
 export const CATEGORIES = ['loodus', 'talu', 'mänguväljak', 'sõidukid', 'maja', 'lõbus'] as const;
@@ -63,5 +64,5 @@ export interface ObjectDef {
 	seat?: V; // where the avatar sits, stands or lies for a ride
 	exit?: V; // where a slide ends
 	burst?: readonly number[]; // colours of what flies out when tapped
-	hidden?: boolean; // part of the island: not in the picture catalogue
+	hidden?: boolean; // not in the picture catalogue: part of the island, or a letter block
 }

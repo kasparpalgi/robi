@@ -1,7 +1,9 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, syncView, view } from '#lib/game.svelte.ts';
+import { letterId } from '#lib/i18n/letters.ts';
 import { createKeys } from '#lib/input/keys.ts';
+import { createLetterTool } from '#lib/input/letterTool.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
@@ -10,12 +12,16 @@ import { steerCommand } from '#lib/input/steer.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
+import { sendAnswer } from '#lib/learning-client.ts';
 import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
 import type { Saver } from '#lib/save-client.ts';
+import type { Vec3 } from '#lib/shared/save.ts';
 import { apply } from '#lib/sim/commands.ts';
 import { createDiary } from '#lib/sim/diary.ts';
+import { letterOf } from '#lib/sim/letters.ts';
+import { flatSpot } from '#lib/sim/spots.ts';
 import { step } from '#lib/sim/tick.ts';
 import { drainEvents, type World } from '#lib/sim/world.ts';
 import { exposeRobi } from '#lib/testHooks.ts';
@@ -56,15 +62,32 @@ export function startGame(
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
+			const letter = letterOf(world.objects.get(e.id));
+			if (letter) voice.say(letterId(letter));
 		}
 		tool.frame();
 		orders.frame();
+		letters.frame(dt);
 		syncView(world);
 		return active;
 	});
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
 	const race = createRaceTool(world, () => tool.select(null));
+	const letters = createLetterTool(world, {
+		say: (id) => voice.say(id),
+		saying: (id) => voice.saying(id),
+		send: saver ? sendAnswer : () => {}, // the fixed world of the tests saves nothing
+		spot() {
+			const [x, y, z] = world.player.pos;
+			const [fx, fz] = renderer.camera.forward();
+			// Ahead and to the right, where the avatar does not hide it.
+			const near = [x + fx * 2 - fz * 2, y, z + fz * 2 + fx * 2].map(Math.floor) as Vec3;
+			return flatSpot(world, 1, 1, near);
+		},
+		screenAt: ([x, y, z]) => renderer.screenAt([x + 0.5, y + 0.5, z + 0.5]),
+		landed: (at) => (renderer.puff(at), sfx.plop())
+	});
 	const wishes = createWish({
 		think: orders.thinking,
 		say: (line, who, backup) => voice.say(line, who, true, backup),
@@ -73,7 +96,7 @@ export function startGame(
 		fetch: (...args) => fetch(...args)
 	});
 	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary));
-	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, tapped, saver);
+	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
 	renderer.start();
 
@@ -91,6 +114,7 @@ export function startGame(
 		orders,
 		wishes,
 		race,
+		letters,
 		where,
 		press: tool.press,
 		undo() {

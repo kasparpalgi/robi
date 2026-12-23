@@ -3,6 +3,7 @@ interface Robi {
 	apply(cmd: object): { ok: boolean; reason?: string };
 	say(what: string, who?: string): void; // a robot says a line
 	wish(text: string, robot?: string): Promise<string | null>; // what the child says or the parent types
+	askLetter(): boolean; // "Kus on see täht?" now and not in 3 minutes. False when nothing is asked
 	save(): Promise<void> | undefined; // saves the world now (only when the address names a `world`)
 	tapped: string[]; // the ids of objects that were tapped, in order
 	deselect(): void;
@@ -22,6 +23,8 @@ interface Robi {
 		} | null;
 		defId: string | null;
 		thumbs: Record<string, string>;
+		learning: Record<string, { box: number }> | null;
+		letter: { letter: string; options: string[]; picked: string | null } | null;
 		ring: { x: number; y: number } | null;
 	};
 	world: {

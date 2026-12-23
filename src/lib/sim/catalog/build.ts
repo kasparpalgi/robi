@@ -3,7 +3,7 @@ import type { Box6, ObjectDef, Part } from './types.ts';
 // Short ways to write an object's parts. A paint below 16 is a colour slot, anything else is a fixed hex colour.
 
 type V = readonly [number, number, number];
-type Extra = Pick<Part, 'rot' | 'when' | 'glow'>;
+type Extra = Pick<Part, 'rot' | 'when' | 'glow' | 'letter'>;
 const paint = (c: number) => (c < 16 ? { slot: c } : { hex: c });
 const part =
 	(shape: Part['shape']) =>

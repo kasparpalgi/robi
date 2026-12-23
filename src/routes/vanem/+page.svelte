@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AiPanel from './AiPanel.svelte';
 	import Howto from './Howto.svelte';
+	import ReadingPanel from './ReadingPanel.svelte';
 	import VoicePanel from './VoicePanel.svelte';
 
 	let { data, form } = $props();
@@ -94,7 +95,7 @@
 			</label>
 			<label>
 				<input name="reading" type="checkbox" checked={s.reading} /> Lugema õppimine (suured trükitähed,
-				hiire all loetakse sõna tähthaaval ette)
+				hiire all loetakse sõna tähthaaval ette, Kopp küsib vahel tähte)
 			</label>
 			<label>
 				<input name="calm" type="checkbox" checked={s.calmMode} /> Rahulik ehitamine (robotid ei katkesta)
@@ -111,6 +112,8 @@
 		</form>
 		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
 		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
+
+		<ReadingPanel learning={data.learning} />
 
 		<VoicePanel voice={s.voice} keys={data.keys} ready={data.ready} />
 

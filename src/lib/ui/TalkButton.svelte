@@ -29,7 +29,12 @@
 
 {#if view.mic && !view.intro && !view.ending && !view.placing && !view.race}
 	<div>
-		<HoldToTalk {heard} {busy} failed={() => voice.say('kopp.noMic', 'kopp', true)} />
+		<HoldToTalk
+			{heard}
+			{busy}
+			bind:on={view.hearing}
+			failed={() => voice.say('kopp.noMic', 'kopp', true)}
+		/>
 	</div>
 {/if}
 

@@ -5,9 +5,9 @@ import { CATEGORIES, catalog, defOf, inCategory } from './index.ts';
 const defs = Object.values(catalog);
 
 describe('the catalogue', () => {
-	it('has 27 objects in 6 categories, each with at least one, and hides the island’s own', () => {
+	it('has 27 objects in 6 categories, each with at least one, and hides the rest', () => {
 		expect(defs.filter((d) => !d.hidden)).toHaveLength(27);
-		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(['station', 'chest']);
+		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(['station', 'chest', 'letter']);
 		expect(CATEGORIES).toHaveLength(6);
 		for (const c of CATEGORIES) expect(inCategory(c).length).toBeGreaterThan(0);
 		expect(CATEGORIES.map((c) => inCategory(c).length)).toEqual([5, 5, 5, 5, 5, 2]);

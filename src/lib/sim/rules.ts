@@ -1,8 +1,10 @@
 import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
 import { laneBox } from './course.ts';
+import { letterBlock } from './letters.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
@@ -39,6 +41,7 @@ export type Command =
 	| { t: 'steer'; x: number; z: number; jump: boolean }
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
 	| { t: 'stopRobots' } // ✋
+	| { t: 'dropLetter'; letter: string; at: Vec3; color: number } // a letter the child knew (sim/letters.ts)
 	| { t: 'chooseAvatar'; look: number; color: number }
 	| { t: 'startRace'; kind: RaceKind; level: number } // 0..2, and again while one goes on
 	| { t: 'leaveRace' }
@@ -59,6 +62,7 @@ export type Reason =
 	| 'locked' // still in a treasure chest
 	| 'fixed' // part of the island
 	| 'badSteer'
+	| 'badLetter'
 	| 'badAvatar'
 	| 'unknownRobot'
 	| 'unknownCap'
@@ -107,6 +111,15 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			if (defOf(def)?.hidden) return 'unknownDef';
 			// A robot may build what is still in a chest: only the child's own catalogue waits for it.
 			const reason = !buildId && locked(world, def) ? 'locked' : checkObject(world, obj);
+			if (reason) return reason;
+			world.nextId++;
+			edit.object(obj.id, obj);
+			return null;
+		}
+		case 'dropLetter': {
+			if (!LETTERS.includes(cmd.letter)) return 'badLetter';
+			const obj = letterBlock(`o${world.nextId}`, cmd.letter, cmd.at, cmd.color);
+			const reason = checkObject(world, obj);
 			if (reason) return reason;
 			world.nextId++;
 			edit.object(obj.id, obj);

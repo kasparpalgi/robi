@@ -1,7 +1,7 @@
 import { canSpell, letterId, letters } from '#lib/i18n/letters.ts';
 
 const LETTER_MS = 350; // the least a letter stays big, also without sound
-const TIMES = 3; // a word is spelled out this many times a session, and after that only read
+const FLASH_MS = 120; // a letter the child has learnt, which is not said
 
 /** Which letter is big now: its place in the word, or all of them. */
 export type Lit = number | 'all' | null;
@@ -11,22 +11,24 @@ export interface Spelling {
 	say: (id: string) => Promise<unknown>; // done when it has been said
 	light: (lit: Lit) => void;
 	live: () => boolean; // false once the mouse has left
+	learnt: (letter: string) => boolean;
 }
 
-/** Reads words out: letter by letter the first times, then whole. */
-export function createSpeller(wait = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
-	const spelled = new Map<string, number>();
-	return async function spell({ id, text, say, light, live }: Spelling) {
-		const times = spelled.get(id) ?? 0;
-		if (canSpell(text) && times < TIMES) {
-			for (const [i, letter] of [...text.toUpperCase()].entries()) {
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Reads a word out: letter by letter, until the child has learnt them all, then whole. */
+export function createSpeller(wait: (ms: number) => Promise<unknown> = pause) {
+	return async function spell({ id, text, say, light, live, learnt }: Spelling) {
+		const word = [...text.toUpperCase()];
+		if (canSpell(text) && word.some((l) => letters[l] && !learnt(l))) {
+			for (const [i, letter] of word.entries()) {
 				if (!letters[letter]) continue; // a space
 				if (!live()) return;
 				light(i);
-				await Promise.all([say(letterId(letter)), wait(LETTER_MS)]);
+				if (learnt(letter)) await wait(FLASH_MS);
+				else await Promise.all([say(letterId(letter)), wait(LETTER_MS)]);
 			}
 			if (!live()) return;
-			spelled.set(id, times + 1);
 		}
 		light('all');
 		await say(id);

@@ -93,6 +93,10 @@ test('the parent turns learning to read on, and the game knows', async ({ page }
 	await save(page, 'save');
 	expect(await reading()).toBe(true);
 	await page.reload();
+	await expect(page.getByTestId('letters')).toContainText('Veel ees');
+	await expect(page.getByTestId('letter-idea')).toContainText('Sel nädalal koos');
+	await page.getByTestId('letters').scrollIntoViewIfNeeded();
+	await page.screenshot({ path: 'test-results/vanem-letters.png' });
 	await page.getByLabel('Lugema õppimine').uncheck();
 	await save(page, 'save');
 	expect(await reading()).toBe(false);

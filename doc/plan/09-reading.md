@@ -26,7 +26,7 @@ reads "emm-aa-jott-aa" and does not hear *maja*. Estonian is almost written as i
 | Step | What the child sees | Card |
 | --- | --- | --- |
 | **1. Seeing** ✅ built in 022 | big capitals. The mouse on a button: its letters grow one by one, each with its sound, then the whole word | — |
-| **2. Which letter?** | Kopp holds up a block with a letter: "Kus on M?" Three big letter blocks, a tap, the block flies into the build | `029` |
+| **2. Which letter?** ✅ built in 029 | Kopp asks "Kus on see täht?" and says its sound. Three big letters, a tap, and the right one lands beside the child as a block with the letter on. A tap on the block says its sound | — |
 | **3. Writing** | the child types a letter that falls into a word (M _ J A), then whole words. **A word that is written gets built**: TORN → a tower | `030` |
 | **4. Teaching the robots** | Vidin reads wrong, and the child corrects it. Robots follow a row of picture and word cards | `031` |
 
@@ -48,15 +48,18 @@ One small record for each letter and word, in `data/learning.json`, not in the w
 interface Learnt { box: 0 | 1 | 2 | 3 | 4; due: string; seen: number; right: number }   // by "M", "MAJA"
 ```
 
-- Right the first time → the next box, asked again after 1, 3, 7 and 21 days. Wrong → one box back.
+- Right on the day it is due → the next box, asked again after 1, 3 and 7 days, and the fourth time it is learnt. Right before that day →
+  only counted. Wrong → one box back.
 - **Box 4 is learnt.** It is never asked on its own again. It shows up only inside words, and spelling (step 1) skips its
   sound: the letter flashes by. A word whose letters are all learnt is just read whole.
-- At most **3 new letters** at once. Each question has one new or due letter among ones the child knows.
+- At most **3 new letters** at once: new until it has been right on two different days. Each question has one new or due letter among ones the child knows.
 - Order: the letters of the child's own things first (A, I, U, M, L, S, T, K, O, R, N, E, P, J: they make MAJA, PUU, TORN,
-  LILL, KALA), then V, H, Ä, Õ, D, G, B, Ö, Ü. Letters that look or sound alike (B/D, Õ/Ö, D/T) never meet in one question.
+  LILL, KALA), then V, H, Ä, Õ, D, G, B, Ö, Ü. Letters that look or sound alike (B/D, Õ/Ö, D/T, M/N, …:
+  `ALIKE` in `shared/learning.ts`) never meet in one question.
 - `/vanem` shows three rows (learnt, learning now, not yet) and one idea for this week without a screen.
 
-Until then, step 1 has a simple version: a word is spelled out three times a session, and after that only read whole.
+Built in 029: `shared/learning.ts` (the rules), `/api/learning` (the file), `input/letterTool.ts` (when Kopp asks, and what an answer does).
+Words come into the record with step 3.
 
 ### Learning AI agents
 

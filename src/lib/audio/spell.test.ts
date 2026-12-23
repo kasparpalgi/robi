@@ -6,10 +6,17 @@ import { createSpeller, type Lit } from './spell.ts';
 const setup = () => {
 	const log: (string | Lit)[] = [];
 	const spell = createSpeller(async () => {});
-	const read = (id: string, text: string, live = () => true) => {
+	const read = (id: string, text: string, live = () => true, known = '') => {
 		log.length = 0;
 		const say = async (what: string) => void log.push(what);
-		return spell({ id, text, say, light: (l) => log.push(l), live });
+		return spell({
+			id,
+			text,
+			say,
+			light: (l) => log.push(l),
+			live,
+			learnt: (l) => known.includes(l)
+		});
 	};
 	return { log, read };
 };
@@ -28,14 +35,16 @@ describe('reading a word out', () => {
 		expect(log).toEqual([0, 'letter.p']);
 	});
 
-	it('spells a word three times, and after that only reads it', async () => {
+	it('flashes a letter that is learnt, without its sound', async () => {
 		const { log, read } = setup();
-		for (let i = 0; i < 3; i++) {
-			await read('things.tree', 'Puu');
-			expect(log).toHaveLength(9);
-		}
-		await read('things.tree', 'Puu');
-		expect(log).toEqual(['all', 'things.tree', null]);
+		await read('things.tree', 'Puu', () => true, 'U');
+		expect(log).toEqual([0, 'letter.p', 1, 2, 'all', 'things.tree', null]);
+	});
+
+	it('only reads a word whose letters are all learnt', async () => {
+		const { log, read } = setup();
+		await read('things.path', 'Öö ta', () => true, 'ÖTA');
+		expect(log).toEqual(['all', 'things.path', null]);
 	});
 
 	it('only reads long words and sentences', () => {
