@@ -35,3 +35,5 @@ Follow-up of #22. The full original request is in `doc/todo/022-planLearnWriting
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+_GitHub issue #30 — end the commit subject with `(#30)`._
