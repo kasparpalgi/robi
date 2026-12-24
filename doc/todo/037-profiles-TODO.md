@@ -1,4 +1,5 @@
-> Run with: Sonnet 5.6 / high
+> Run with: Opus 5.6 / high
+> Machine: dell
 
 # Who is playing: a profile with a face and a colour
 
@@ -6,8 +7,15 @@
 
 [NEVER REMOVE]
 
-Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in
-`doc/plan/10-together.md`. This slice:
+> Run with: Sonnet 5.6 / high
+
+# Who is playing: a profile with a face and a colour
+
+## Original Requirement
+
+\[NEVER REMOVE\]
+
+Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in `doc/plan/10-together.md`. This slice:
 
 > Multiplayer what challenges?
 
@@ -36,5 +44,9 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+*GitHub issue #37 — end the commit subject with* `(#37)`*.*
+
+_From Kanban card `d8ddaeb4-2085-4fe5-88c4-dfe499c255dc`, moved to the agent list._
 
 _GitHub issue #37 — end the commit subject with `(#37)`._
