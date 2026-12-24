@@ -35,3 +35,5 @@ over the meadow like the other races, so it looks like a pool in the grass, seen
 - [ ] The numbers in `sim/challenge.ts` and the rules in `sim/races/boat.ts` have not changed
 - [ ] The race runs as smoothly as the others on the MateBook (`ui/Fps.svelte`)
 - [ ] Screenshots of the start, a bump and the end are looked at, on a computer and on a phone's screen
+
+_GitHub issue #42 — end the commit subject with `(#42)`._
