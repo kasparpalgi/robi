@@ -14,6 +14,8 @@ export const et = {
 		idea: 'Idee',
 		talk: 'Räägi',
 		write: 'Kirjuta',
+		row: 'Kaardirida',
+		start: 'Alusta',
 		sayNow: 'Robi, ütle nüüd!', // the recording page, when the microphone starts to listen
 		yes: 'Jah',
 		no: 'Ei',
@@ -88,6 +90,12 @@ export const et = {
 		carrot: 'Porgand',
 		flower: 'Lill',
 		tree: 'Puu'
+	},
+	// The card "kui … siis …" in a row of cards.
+	conditions: {
+		night: 'Kui on öö',
+		thirsty: 'Kui porgandil on janu',
+		hen: 'Kui kana on lähedal'
 	},
 	places: {
 		beach: 'Rand',

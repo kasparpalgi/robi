@@ -11,6 +11,7 @@ import { chooseAvatar } from './onboarding.ts';
 import { endRace, friendAt, raceWon, startRace, upToStep, type Runner } from './race.ts';
 import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
+import { startRow, type Card } from './robots/row.ts';
 import type { Task } from './robots/validate.ts';
 import { locked } from './treasure.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
@@ -41,6 +42,7 @@ export type Command =
 	| { t: 'walkTo'; at: Vec3 }
 	| { t: 'steer'; x: number; z: number; jump: boolean }
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
+	| { t: 'startRow'; robot: string; cards: Card[]; near: Vec3 } // cards for a robot to do in order (sim/robots/row.ts)
 	| { t: 'stopRobots' } // ✋
 	| { t: 'dropLetter'; letter: string; at: Vec3; color: number } // a letter the child knew (sim/letters.ts)
 	| { t: 'chooseAvatar'; look: number; color: number }
@@ -178,6 +180,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 		case 'assignTask':
 			// Not undoable itself: what the robot builds is (one entry per build).
 			return assign(world, cmd.robot, cmd.task);
+		case 'startRow':
+			return startRow(world, cmd.robot, cmd.cards, cmd.near);
 		case 'stopRobots':
 			stopRobots(world);
 			return null;

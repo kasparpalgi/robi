@@ -9,6 +9,7 @@ import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
 import { createRaceTool } from '#lib/input/raceTool.ts';
+import { createRowTool } from '#lib/input/rowTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
@@ -72,6 +73,7 @@ export function startGame(
 		}
 		tool.frame();
 		orders.frame();
+		rows.frame();
 		race.frame(dt);
 		letters.frame(dt);
 		writing.frame(dt);
@@ -80,6 +82,7 @@ export function startGame(
 	});
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
+	const rows = createRowTool(world, orders.ahead);
 	const race = createRaceTool(world, () => tool.select(null), together);
 	const reading = {
 		say: (id: string) => voice.say(id),
@@ -136,6 +139,7 @@ export function startGame(
 	return {
 		renderer,
 		orders,
+		rows,
 		wishes,
 		race,
 		letters,

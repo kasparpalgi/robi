@@ -3,7 +3,7 @@ interface Robi {
 	apply(cmd: object): { ok: boolean; reason?: string };
 	say(what: string, who?: string): void; // a robot says a line
 	wish(text: string, robot?: string): Promise<string | null>; // what the child says or the parent types
-	askLetter(): boolean; // "Kus on see täht?" now and not in 3 minutes. False when nothing is asked
+	askLetter(slip?: boolean): boolean; // (`slip`: a word with a letter that Piilu got wrong) "Kus on see täht?" now and not in 3 minutes. False when nothing is asked
 	save(): Promise<void> | undefined; // saves the world now (only when the address names a `world`)
 	tapped: string[]; // the ids of objects that were tapped, in order
 	deselect(): void;
@@ -25,7 +25,12 @@ interface Robi {
 		thumbs: Record<string, string>;
 		learning: Record<string, { box: number; due: string; seen: number; right: number }> | null;
 		writing: { word: string | null; slots: string[]; keys: string[] } | null;
-		letter: { letter: string; options: string[]; picked: string | null } | null;
+		letter: {
+			letter: string;
+			options: string[];
+			picked: string | null;
+			slip?: { word: string; at: number; wrong: string };
+		} | null;
 		ring: { x: number; y: number } | null;
 	};
 	world: {
@@ -34,6 +39,7 @@ interface Robi {
 		treasures: { id: string; at: number[]; found: boolean }[];
 		animals: { kind: string; pos: number[] }[];
 		time: number;
+		row: { at: number } | null;
 		challenge: Record<string, { won: number; losses: number }>;
 		race: {
 			kind: string;

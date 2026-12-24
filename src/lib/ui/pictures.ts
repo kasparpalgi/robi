@@ -1,3 +1,5 @@
+import { et } from '#lib/i18n/et.ts';
+import type { Condition } from '#lib/sim/robots/row.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { PLANTS } from '#lib/sim/robots/menu.ts';
 
@@ -13,6 +15,10 @@ export const JOB_ICONS: Record<JobWord, string> = {
 	harvest: '🧺',
 	explore: '🔭'
 };
+
+export const WHEN_ICONS: Record<Condition, string> = { night: '🌙', thirsty: '🥕', hen: '🐔' };
+
+export const thingName = (id: string) => ({ ...et.things, ...et.places })[id as 'house'];
 
 const ICONS: Record<string, string> = {
 	blocks: '🧱',

@@ -21,7 +21,7 @@
 	} = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.wish && !view.writing && !view.catalog && (shown('robots') || shown('race'))}
+{#if !view.placing && !view.order && !view.row && !view.wish && !view.writing && !view.catalog && (shown('robots') || shown('race'))}
 	<div class="bar">
 		{#each view.visitor ? [] : ROBOT_IDS as r (r)}
 			<button

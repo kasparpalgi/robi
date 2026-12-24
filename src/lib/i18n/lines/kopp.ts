@@ -66,6 +66,10 @@ export const kopp: Lines = {
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad jooksite väga hästi!'],
 	raceWon: ['🏆', 'Sina võitsid! Kui kiiresti sa jooksid!'],
 	raceLost: ['🤗🔁', 'Tubli jooks, seekord olin ma natuke kiirem. Proovime uuesti!'],
+	// A row of cards (sim/robots/row.ts).
+	rowStart: ['🃏👍', 'Teen täpselt nii, nagu kaardid ütlevad!'],
+	rowDone: ['🃏✅', 'Kõik kaardid on tehtud!'],
+	skip: ['🤔🃏', 'Praegu ei ole nii. Jätan selle kaardi vahele.'],
 	// When it does not work.
 	cannot: ['🤷🚀❓', 'Seda ma veel ei oska. Kas ehitan sulle hoopis raketi?'],
 	cannotPlant: ['🌱🤖', 'Istutada ma ei oska. Küsi Tilgalt!'],

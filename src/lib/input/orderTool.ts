@@ -60,6 +60,7 @@ export function createOrderTool(world: World, renderer: Renderer) {
 
 	return {
 		open,
+		ahead,
 		/** Reads back what was heard, as pictures and a sentence. */
 		show(order: HeardOrder) {
 			closePanels();

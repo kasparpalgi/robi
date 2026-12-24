@@ -21,7 +21,7 @@ const NEW = 3; // letters at once that have not been right on two different days
 const KNOWN = 2; // from this box on
 /** Letters that look or sound alike: two of a group are never in one question. */
 const ALIKE = ['BDGPKT', 'OÕÖ', 'ÖÜ', 'AÄ', 'ÄE', 'UÜ', 'UV', 'IJ', 'MN', 'PR'];
-const alike = (a: string, b: string) => ALIKE.some((g) => g.includes(a) && g.includes(b));
+export const alike = (a: string, b: string) => ALIKE.some((g) => g.includes(a) && g.includes(b));
 
 export const isoDay = (now = new Date()) => now.toISOString().slice(0, 10);
 const later = (day: string, days: number) => isoDay(new Date(Date.parse(day) + days * 86_400_000));

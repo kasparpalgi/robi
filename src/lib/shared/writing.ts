@@ -32,7 +32,8 @@ export const WORDS: Record<string, Word> = Object.fromEntries(
 		.map(([name, word]): [string, Word] => [name.toUpperCase(), word])
 		.toSorted(([a], [b]) => a.length - b.length)
 );
-const ASKED = Object.keys(WORDS).filter(
+/** The words that are asked. */
+export const ASKED = Object.keys(WORDS).filter(
 	(w) => w.length <= LONGEST && [...w].every((l) => LETTERS.includes(l))
 );
 

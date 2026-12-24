@@ -43,7 +43,15 @@ export function runExplore(world: World, robot: Robot, job: Job): boolean {
 }
 
 export function runTalk(world: World, robot: Robot, job: Job): boolean {
-	tell(world, robot, job, (job.args as Args<'talk'>).line);
+	const { line, at, shrug } = job.args as Args<'talk'>;
+	if (at && !arrive(world, robot, at)) return false;
+	robot.activity = 'idle';
+	tell(world, robot, job, line);
+	if (shrug) {
+		world.events.push({ t: 'shrug', robot: robot.id });
+		robot.aim = at ?? null;
+		robot.pause = WORK * 8; // as long as the line
+	}
 	return true;
 }
 

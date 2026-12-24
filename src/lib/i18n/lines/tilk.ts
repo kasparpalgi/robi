@@ -58,6 +58,12 @@ export const tilk: Lines = {
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad korjasite väga kiiresti!'],
 	raceWon: ['🏆🥕', 'Sina võitsid! Sa oled kiire korjaja!'],
 	raceLost: ['🤗🔁', 'Tubli töö, seekord olin ma natuke kiirem. Proovime uuesti!'],
+	// A row of cards (sim/robots/row.ts).
+	rowStart: ['🃏👍', 'Selge! Teen kaardid järjest ära.'],
+	rowDone: ['🃏✅', 'Valmis! Tegin kõik kaardid järjest läbi.'],
+	rowSwap: ['🃏🔁❓', 'Tegin täpselt nii, nagu kaardid ütlesid. Kas vahetame järjekorda?'],
+	skip: ['🤔🃏', 'Vaatasin järele, praegu ei ole nii. Võtan järgmise kaardi.'],
+	emptyBed: ['🥕🤷', 'Siin ei kasva veel midagi. Enne tuleb istutada!'],
 	// When it does not work.
 	cannot: ['🤷🌷❓', 'Seda ma veel ei oska. Kas istutan sulle hoopis lille?'],
 	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Küsi Kopalt!'],

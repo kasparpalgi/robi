@@ -11,6 +11,7 @@ import {
 import type { Intro } from './onboarding.ts';
 import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
+import type { Row } from './robots/row.ts';
 
 // The world's state: the block grid, the objects, the player and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
@@ -43,6 +44,7 @@ export type GameEvent =
 	| { t: 'blockChanged'; at: Vec3 }
 	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
 	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
+	| { t: 'shrug'; robot: RobotId }
 	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go!
 	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
@@ -100,6 +102,7 @@ export interface World {
 	acc: number; // real seconds not yet ticked
 	player: Player;
 	robots: Robot[];
+	row: Row | null; // the row of cards a robot is doing (robots/row.ts). Not saved: a reload ends it after the card it is at
 	halted: Halted[]; // the build that ✋ left half done (robots/help.ts)
 	treasures: Treasure[];
 	animals: Animal[];
@@ -189,6 +192,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 			avatar: { look: 0, color: 0 }
 		},
 		robots: [],
+		row: null,
 		halted: [],
 		treasures: [],
 		animals: [],

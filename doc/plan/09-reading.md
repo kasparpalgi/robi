@@ -28,7 +28,7 @@ reads "emm-aa-jott-aa" and does not hear *maja*. Estonian is almost written as i
 | **1. Seeing** ✅ built in 022 | big capitals. The mouse on a button: its letters grow one by one, each with its sound, then the whole word | — |
 | **2. Which letter?** ✅ built in 029 | Kopp asks "Kus on see täht?" and says its sound. Three big letters, a tap, and the right one lands beside the child as a block with the letter on. A tap on the block says its sound | — |
 | **3. Writing** ✅ built in 030 | once every letter is known: a letter that is missing from a word (M _ J A), then whole words, on a keyboard in the order A, B, D. **A word that is written gets built**: TORN → a tower | — |
-| **4. Teaching the robots** | Vidin reads wrong, and the child corrects it. Robots follow a row of picture and word cards | `031` |
+| **4. Teaching the robots** ✅ built in 031 | Piilu (Vidin has not come yet) gets a letter of a word wrong, and the child corrects it. A robot follows a row of picture cards | — |
 
 Step 1 works with a mouse only. On a touch screen a tap says the word as before, and step 2 is the first for both.
 
@@ -70,6 +70,14 @@ Built in 029: `shared/learning.ts` (the rules), `/api/learning` (the file), `inp
 - A wrong letter only wobbles. After two, the right one glows and sounds, and that counts as one wrong answer.
 - What is written is made: an order for ✔ (TORN, MAJA, PUU), or the thing lands beside the child (KIVI, AUTO). ⌨️ is the same for the child's own word, also with
   a letter or two wrong (TRON). Matched on the device, never with the AI.
+
+### Teaching the robots, as built in 031
+
+- **🃏 Kaardirida**, among a robot's jobs in the command builder: 3 to 5 cards, ▶, and the card being done lights up. Two taps swap two cards. When the row is over,
+  or ✋ has stopped it, the cards come back to be changed and tried again.
+- **Exactly as they lie.** A card becomes a job only when its turn comes. Harvesting before planting: Tilk shrugs, "Enne tuleb istutada!", and asks at the end whether to swap.
+- **One card "kui … siis …"**: at night, when a bed is dry, when a hen is near. If it is not so when its turn comes, the card is skipped.
+- **Every fourth question is Piilu's mistake**: a word with one wrong letter, only with letters in box 4 (`shared/slip.ts`). An answer counts like any other.
 
 ### Learning AI agents
 

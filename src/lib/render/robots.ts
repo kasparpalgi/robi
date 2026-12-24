@@ -28,6 +28,7 @@ const mat = (color: number, glow = false) =>
 		emissive: glow ? color : 0
 	});
 const DARK = mat(0x3b3b4f);
+const SHRUG = 1.6; // seconds
 const LOOK: Record<RobotId, number> = { kopp: 0xffd23f, tilk: 0x7cd67c, piilu: 0x6fb7ff };
 
 function part(g: BufferGeometry, m: MeshStandardMaterial, x = 0, y = 0, z = 0, parent?: Object3D) {
@@ -125,7 +126,7 @@ export function createRobots(world: World) {
 			const block = carriedBlock(1.6); // in a race
 			m.body.add(block);
 			group.add(root);
-			return [r.id, { ...m, block, root, pos: [...r.pos], yaw: 0, wave: 0 }];
+			return [r.id, { ...m, block, root, pos: [...r.pos], yaw: 0, wave: 0, shrug: 0 }];
 		})
 	);
 
@@ -154,6 +155,12 @@ export function createRobots(world: World) {
 		look.body.position.y =
 			Math.sin(t * 2.5 * asleep) * 0.03 + Math.abs(Math.sin(t * 10)) * 0.08 * (walking + waving);
 		look.body.rotation.z = Math.sin(t * 10) * 0.07 * walking + Math.sin(t * 8) * 0.18 * waving;
+		look.shrug = Math.max(0, look.shrug - dt);
+		if (look.shrug) {
+			// Up and down twice, with its head on one side.
+			look.body.position.y = 0.16 * Math.sin((look.shrug / SHRUG) * Math.PI * 2) ** 2;
+			look.body.rotation.z = 0.22 * Math.sin((look.shrug / SHRUG) * Math.PI);
+		}
 		const swing = Math.sin(t * 14) * working;
 		if (r.id === 'kopp') look.tool.rotation.x = 0.2 + swing * 0.6 - waving * 1.4;
 		if (r.id === 'tilk') look.tool.rotation.x = working * (0.45 + swing * 0.15);
@@ -181,9 +188,12 @@ export function createRobots(world: World) {
 			pile.visible = false;
 			for (const r of world.robots) draw(r, dt, t);
 		},
-		/** A robot that speaks waves. */
+		/** A robot that speaks waves, or shrugs when there was nothing to do. */
 		changed(events: GameEvent[]) {
-			for (const e of events) if (e.t === 'robotSays') looks.get(e.robot)!.wave = 1.5;
+			for (const e of events) {
+				if (e.t === 'robotSays') looks.get(e.robot)!.wave = 1.5;
+				if (e.t === 'shrug') Object.assign(looks.get(e.robot)!, { wave: 0, shrug: SHRUG });
+			}
 		}
 	};
 }

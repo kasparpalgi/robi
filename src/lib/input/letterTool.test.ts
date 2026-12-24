@@ -8,8 +8,12 @@ import { beginIntro } from '#lib/sim/onboarding.ts';
 import { flatSpot } from '#lib/sim/spots.ts';
 import type { World } from '#lib/sim/world.ts';
 import { createLetterTool } from './letterTool.ts';
+import { createRowTool } from './rowTool.ts';
 
 let world: World;
+const come = { job: 'come', thing: null, when: null } as const;
+const startRow = (w: World) =>
+	apply(w, { t: 'startRow', robot: 'kopp', cards: [come, come, come], near: [32, 3, 26] });
 const setup = (waits: (() => void)[] | null = null, askWord = () => false) => {
 	const said: string[] = [];
 	const sent: [string, boolean][] = [];
@@ -72,6 +76,8 @@ describe('when a letter is asked', () => {
 		['the session is over', () => (view.ending = true)],
 		['the robots must not interrupt', () => (world.calm = true)],
 		['the intro goes on', () => beginIntro(world)],
+		['a row of cards is laid', () => createRowTool(world, () => [32, 3, 26]).open('kopp')],
+		['a robot does a row', () => startRow(world)],
 		['a race goes on', () => apply(world, { t: 'startRace', kind: 'tower', level: 0 })]
 	];
 	it.each(busy)('never comes while %s', (_, begin) => {
@@ -163,5 +169,43 @@ describe('the answer', () => {
 		await done;
 		expect(waits).toHaveLength(1);
 		expect(blocks()).toEqual(['A']);
+	});
+});
+
+describe("Piilu's mistake", () => {
+	beforeEach(() => {
+		view.learning = {};
+		for (const l of 'AIUMLSN') view.learning[l] = { box: 4, due: '2026-01-01', seen: 4, right: 4 };
+	});
+
+	it('is every fourth question', () => {
+		const { tool } = setup();
+		const slips = [1, 2, 3, 4, 5, 6, 7, 8].map(() => {
+			tool.ask();
+			const slip = Boolean(view.letter?.slip);
+			closePanels();
+			return slip;
+		});
+		expect(slips).toEqual([false, false, false, true, false, false, false, true]);
+	});
+
+	it.each([true, false])('is put right, and Piilu says thank you (right: %s)', async (right) => {
+		const { tool, said, sent, blocks } = setup();
+		tool.ask(true);
+		const { letter, slip } = view.letter!;
+		await Promise.resolve();
+		expect(said[0]).toBe('piilu.thisLetter');
+		expect(said[1]).toMatch(/^letter\./);
+		await tool.choose(right ? letter : slip!.wrong);
+		expect(said).toContain('piilu.thanksLetter');
+		expect(sent).toEqual([[letter, right]]);
+		expect(blocks()).toEqual(right ? [letter] : []);
+	});
+
+	it('does not come while too little is learnt: a letter is asked instead', () => {
+		view.learning = {};
+		const { tool } = setup();
+		expect(tool.ask(true)).toBe(true);
+		expect(view.letter!.slip).toBeUndefined();
 	});
 });

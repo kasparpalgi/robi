@@ -1,5 +1,6 @@
 import type { Robot } from '#lib/i18n/bank.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
+import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
 import type { Runner } from '#lib/shared/together.ts';
 import type { RaceKind, RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
@@ -10,6 +11,7 @@ import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { clockOf } from '#lib/sim/tick.ts';
+import type { Card, Condition } from '#lib/sim/robots/row.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import type { World } from '#lib/sim/world.ts';
 
@@ -37,6 +39,14 @@ export const view = $state({
 		params: Params;
 		count?: number; // how many to plant
 	} | null,
+	// 🃏, the row of cards being laid (input/rowTool.ts): a condition waits for the next card, and `picked` is the card in hand.
+	row: null as {
+		robot: RobotId;
+		cards: Card[];
+		when: Condition | null;
+		picked: number | null;
+	} | null,
+	running: null as { robot: RobotId; cards: Card[]; at: number } | null, // the row a robot is doing
 	helpers: [] as RobotId[], // the robots that can help with a build right now
 	wish: null as RobotId | null, // ✨: the robot that waits to hear a wish
 	thinking: null as RobotId | null, // the robot that waits for the AI's answer
@@ -66,7 +76,9 @@ export const view = $state({
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	reading: false, // the parent has turned reading on: big capitals, and words spelled out (ui/Reader.svelte)
 	learning: null as Learning | null, // what the child has learnt to read. Null: no letters are asked
-	letter: null as (Question & { picked: string | null; fly: [number, number] | null }) | null, // "Kus on see täht?": the question, what was tapped, and where the letter flies
+	// "Kus on see täht?": the question, what was tapped, and where the letter flies. `slip`: Piilu has got it wrong in a word.
+	letter: null as
+		(Question & { slip?: Slip; picked: string | null; fly: [number, number] | null }) | null,
 	writing: null as Writing | null, // ⌨️, or a word that Kopp asks for: the keys write now, and nobody walks
 	mic: false, // the parent has turned 🎤 on, and this browser can record
 	hearing: false, // 🎤 is on right now
@@ -85,10 +97,17 @@ export const shown = (control: Control | 'race') =>
 export function closePanels() {
 	view.menu = view.catalog = false;
 	view.order = view.placing = view.ideas = view.wish = view.challenge = view.race = null;
-	view.letter = view.writing = null;
+	view.letter = view.writing = view.row = null;
 	view.tool = 'walk';
 	view.defId = null;
 }
+
+/** Nothing is open and nothing is in hand. */
+export const nothingOpen = () =>
+	view.tool === 'walk' &&
+	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
+	!(view.race || view.ending || view.hearing || view.thinking || view.row) &&
+	!(view.waiting || view.invite || view.challenge || view.selected || view.letter || view.writing);
 
 /** What the screen needs to know about a race. */
 const raceScreen = (race: Race) => {
@@ -118,6 +137,9 @@ export function syncView(world: World) {
 	const race = world.race && raceScreen(world.race);
 	if (race ? JSON.stringify(race) !== JSON.stringify(view.race) : view.race?.step !== 'over')
 		view.race = race;
+	const { row } = world;
+	const running = row && { robot: row.robot, cards: row.cards, at: row.at };
+	if (JSON.stringify(running) !== JSON.stringify(view.running)) view.running = running;
 	const step = world.intro?.step ?? null;
 	if (step !== (view.intro?.step ?? null)) view.intro = step ? introScreen(step) : null;
 }

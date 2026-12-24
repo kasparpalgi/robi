@@ -1,18 +1,21 @@
-import { view } from '#lib/game.svelte.ts';
+import { nothingOpen, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { learn, type Send } from '#lib/learning-client.ts';
 import { isoDay, pick } from '#lib/shared/learning.ts';
+import { pickSlip } from '#lib/shared/slip.ts';
 import { apply } from '#lib/sim/commands.ts';
 import type { World } from '#lib/sim/world.ts';
 
 // "Kus on see täht?": now and then, while nothing else goes on, Kopp says the sound of a letter and the
 // child finds it among three (doc/plan/09-reading.md). The right one lands on the island as a block. After a
 // wrong one, the right one glows and sounds. Nothing is lost, and nobody says "vale". Once the child knows
-// the letters, every other question is a word to write (writeTool.ts).
+// the letters, every other question is a word to write (writeTool.ts). And once in a while Piilu has got a letter
+// that the child has learnt wrong, and the child puts it right (shared/slip.ts).
 
 const GAP = 180; // seconds between two questions, and before the first
 const QUIET = 5; // seconds that nothing has gone on
+const SLIP = 4; // every fourth question is Piilu's mistake
 const LEAVE = 30; // seconds until a question nobody answers goes away
 const GLOW = { right: 900, wrong: 2500 }; // ms
 export const FLIGHT = 700; // ms
@@ -31,11 +34,9 @@ export interface LetterDeps {
 
 /** Free play, and nobody is busy with anything on the screen. */
 const isQuiet = (world: World) =>
-	view.tool === 'walk' &&
-	!(world.intro || world.race || world.calm) &&
-	!(view.intro || view.race || view.ending || view.speech || view.hearing || view.thinking) &&
-	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
-	!(view.waiting || view.invite || view.challenge || view.selected || view.letter || view.writing);
+	nothingOpen() &&
+	!(world.intro || world.race || world.row || world.calm) &&
+	!(view.intro || view.speech);
 
 export function createLetterTool(world: World, deps: LetterDeps) {
 	const { wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = deps;
@@ -43,15 +44,29 @@ export function createLetterTool(world: World, deps: LetterDeps) {
 	let quiet = 0;
 	let open = 0; // seconds that this one has been up
 	let last = '';
+	let lastWord = '';
+	let asked = 0;
 	let wordNext = true;
 
 	const sound = () => view.letter && deps.say(letterId(view.letter.letter));
 	const close = () => void (view.letter = null);
 
-	/** Asks now, if it is quiet and there is something to ask. */
-	function ask(): boolean {
+	function show(question: Omit<NonNullable<typeof view.letter>, 'picked' | 'fly'>, line: string) {
+		view.letter = { ...question, picked: null, fly: null };
+		void deps.saying(line).then(() => view.letter?.picked === null && sound());
+		return true;
+	}
+
+	/** Asks now, if it is quiet and there is something to ask. `slip`: Piilu's turn. */
+	function ask(slip = (asked + 1) % SLIP === 0): boolean {
 		if (!view.reading || !view.learning || !isQuiet(world)) return false;
 		since = open = 0;
+		asked++;
+		const mistake = slip && pickSlip(view.learning, { last: lastWord, locked: view.locked });
+		if (mistake) {
+			lastWord = mistake.slip.word;
+			return show(mistake, 'piilu.thisLetter');
+		}
 		const question = pick(view.learning, isoDay(), last);
 		if ((wordNext || !question) && deps.askWord()) {
 			wordNext = false;
@@ -60,9 +75,7 @@ export function createLetterTool(world: World, deps: LetterDeps) {
 		wordNext = true;
 		if (!question) return false;
 		last = question.letter;
-		view.letter = { ...question, picked: null, fly: null };
-		void deps.saying('kopp.whichLetter').then(() => view.letter?.picked === null && sound());
-		return true;
+		return show(question, 'kopp.whichLetter');
 	}
 
 	return {
@@ -81,12 +94,13 @@ export function createLetterTool(world: World, deps: LetterDeps) {
 		async choose(picked: string) {
 			const q = view.letter;
 			if (!q || q.picked !== null) return;
-			const { letter } = q;
+			const { letter, slip } = q;
 			const right = picked === letter;
 			q.picked = picked;
 			learn(letter, right, deps.send);
 			sound();
 			await wait(right ? GLOW.right : GLOW.wrong);
+			if (slip) deps.say('piilu.thanksLetter');
 			const at = right ? deps.spot() : null;
 			if (at && view.letter) {
 				view.letter.fly = deps.screenAt(at);

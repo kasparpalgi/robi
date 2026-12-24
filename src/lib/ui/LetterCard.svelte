@@ -2,9 +2,10 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import { FLIGHT } from '#lib/input/letterTool.ts';
+	import { WORDS } from '#lib/shared/writing.ts';
 
 	// "Kus on see täht?": Kopp, who says the sound again when tapped, and three letters. The letters have no
-	// `data-say`: the mouse on one must not tell which it is.
+	// `data-say`: the mouse on one must not tell which it is. When Piilu has got a word wrong (`slip`), the word is above them.
 	let {
 		choose,
 		sound,
@@ -12,6 +13,8 @@
 	}: { choose: (letter: string) => void; sound: () => void; close: () => void } = $props();
 
 	const question = $derived(view.letter);
+	const slip = $derived(question?.slip);
+	const face = $derived(view.thumbs[slip ? 'robot.piilu' : 'robot.kopp']);
 	const COLORS = ['#ff8a8a', '#7cc3e6', '#8fd18b'];
 
 	/** The right letter flies to where its block lands. */
@@ -27,15 +30,26 @@
 
 {#if question}
 	<div class={{ card: true, flying: question.fly }} data-testid="letter-card">
+		{#if slip}
+			{const picture = $derived(view.thumbs[WORDS[slip.word].picture])}
+			<div class="word" data-testid="slip-word">
+				{#if picture}<img src={picture} alt="" />{/if}
+				{#each slip.word as letter, i (i)}
+					<b class={{ slip: i === slip.at, right: question.picked !== null }}>
+						{i === slip.at && question.picked === null ? slip.wrong : letter}
+					</b>
+				{/each}
+			</div>
+		{/if}
 		<button
-			class="kopp"
+			class="robot"
 			data-testid="letter-sound"
 			data-read="ui.listen"
 			aria-label={et.ui.listen}
 			title={et.ui.listen}
 			onclick={sound}
 		>
-			{#if view.thumbs['robot.kopp']}<img src={view.thumbs['robot.kopp']} alt="" />{/if}
+			{#if face}<img src={face} alt="" />{/if}
 			<span>🔊</span>
 		</button>
 		{#each question.options as letter, i (letter)}
@@ -73,8 +87,12 @@
 		padding: 16px;
 		border-radius: 28px;
 		background: rgb(255 255 255 / 0.75);
+		width: max-content;
+		max-width: calc(100vw - 32px);
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: center;
 		gap: min(16px, 1.5vw);
 		z-index: 1;
 		animation: rise 0.5s ease-out;
@@ -87,15 +105,41 @@
 		line-height: 1;
 		touch-action: manipulation;
 	}
-	.kopp {
+	.word {
+		flex-basis: 100%;
+		contain: inline-size; /* the letters below decide how wide the card is */
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		color: #3b3b4f;
+		font:
+			800 min(56px, 8vw) / 1.1 system-ui,
+			sans-serif;
+	}
+	.word img {
+		width: min(96px, 13vw);
+		margin-right: 12px;
+	}
+	.slip {
+		padding: 0 8px;
+		border-radius: 14px;
+		border: 5px dashed #ff9a3c;
+		background: #fffdf6;
+	}
+	.slip.right {
+		border-style: solid;
+		border-color: #5fc46a;
+	}
+	.robot {
 		position: relative;
 		width: min(110px, 15vw);
 		aspect-ratio: 1;
 	}
-	.kopp img {
+	.robot img {
 		width: 100%;
 	}
-	.kopp span {
+	.robot span {
 		position: absolute;
 		right: 2px;
 		bottom: 2px;

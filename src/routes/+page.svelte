@@ -20,6 +20,8 @@
 	import LetterCard from '#lib/ui/LetterCard.svelte';
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
 	import PreviewControls from '#lib/ui/PreviewControls.svelte';
+	import RowCard from '#lib/ui/RowCard.svelte';
+	import RowStrip from '#lib/ui/RowStrip.svelte';
 	import RobotBar from '#lib/ui/RobotBar.svelte';
 	import AvatarPicker from '#lib/ui/AvatarPicker.svelte';
 	import Onboarding from '#lib/ui/Onboarding.svelte';
@@ -71,7 +73,9 @@
 			more={game.race.open}
 		/>{/if}
 	<FriendCard accept={game.race.accept} part={game.race.part} />
-	{#if view.order}<CommandBuilder start={game.orders.start} />{/if}
+	{#if view.order}<CommandBuilder start={game.orders.start} row={game.rows.open} />{/if}
+	{#if view.row}<RowCard tool={game.rows} />{/if}
+	<RowStrip />
 	{#if view.ideas}<IdeaCards pick={game.orders.pick} />{/if}
 	{#if view.placing}<PreviewControls build={game.orders.build} turn={game.orders.turn} />{/if}
 	<LetterCard choose={game.letters.choose} sound={game.letters.sound} close={game.letters.close} />

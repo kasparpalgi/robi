@@ -35,6 +35,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Orders**: the command builder offers what `MENU` in `sim/robots/menu.ts` lists, so a new job or thing goes there. "Aita" (`sim/robots/help.ts`) shows only while there is
   a build to help with: a running one, or the one ✋ left half done (`world.halted`). `closePanels()`
   (`game.svelte.ts`) shuts every panel. A build waits in `view.placing` until the child has chosen its spot (`input/orderTool.ts`).
+- **Robot school**: 🃏 in the command builder (`input/rowTool.ts`, `ui/RowCard.svelte`) lays 3–5 cards from `MENU`, and `startRow` makes one robot do them
+  (`sim/robots/row.ts`, `world.row`, not saved). `tickRow` turns each card into a job when its turn comes. A new "kui" card goes in `CONDITIONS`.
+  Every fourth letter question is Piilu's mistake (`shared/slip.ts`, only learnt letters). On a `?test` page `robi.askLetter(true)` asks it at once.
 - **Races**: 🏆 (`input/raceTool.ts`) shows a card with every race and its stars. Each is a `RaceGame` in `sim/races/` (tower: jumping,
   against Kopp; carrots: steering, Tilk; chest: timing, Piilu). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and

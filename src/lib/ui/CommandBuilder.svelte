@@ -5,11 +5,12 @@
 	import { MENU, sentenceOf, type JobWord, type Order } from '#lib/sim/robots/menu.ts';
 	import type { RobotId } from '#lib/shared/save.ts';
 	import PictureCard from './PictureCard.svelte';
-	import { JOB_ICONS, pictureOf } from './pictures.ts';
+	import { JOB_ICONS, pictureOf, thingName } from './pictures.ts';
 
 	// [robot] + [job] + [thing], then the sentence and a big ✔ (doc/plan/02-child-experience.md › The
 	// visual command builder). A tap on a word above goes back to that step.
-	let { start }: { start: (order: Order) => void } = $props();
+	// 🃏 is for a row of them (RowCard.svelte).
+	let { start, row }: { start: (order: Order) => void; row: (robot: RobotId) => void } = $props();
 
 	/** Back to a step: what came after it is forgotten, and so is where an idea wanted it. */
 	const back = (to: Partial<typeof order>) =>
@@ -36,8 +37,6 @@
 		closePanels();
 		view.wish = asked;
 	}
-
-	const thingName = (id: string) => ({ ...et.things, ...et.places })[id as 'house'];
 
 	/** What a tap says: the name, or the whole sentence when the card finishes it. */
 	const sayJob = (j: JobWord) =>
@@ -133,6 +132,15 @@
 						onclick={() => (order.job = j)}
 					/>
 				{/each}
+				{#if !view.intro}
+					<PictureCard
+						id="row"
+						say="ui.row"
+						label={et.ui.row}
+						icon="🃏"
+						onclick={() => row(robot)}
+					/>
+				{/if}
 				{#if view.ai && !view.intro}
 					<PictureCard id="wish" say="ui.other" label={et.ui.other} icon="✨" onclick={wish} />
 				{/if}

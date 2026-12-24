@@ -26,7 +26,11 @@ export const ARGS = {
 	explore: z
 		.object({ to: Vec3, place: z.enum(PLACES).optional() })
 		.or(z.object({ treasure: z.string() })), // leads the child to it
-	talk: z.object({ line: z.string().regex(/^(kopp|tilk|piilu)\.\w+$/) }),
+	talk: z.object({
+		line: z.string().regex(/^(kopp|tilk|piilu)\.\w+$/),
+		at: Vec3.optional(), // goes there first: what the line is about
+		shrug: z.boolean().optional()
+	}),
 	// `more` and `objects`: the rest of an AI plan. A plan of objects only (a rocket) has no blueprint.
 	build: Part.partial({ blueprint: true, at: true }).extend({
 		more: z.array(Part).max(11).default([]),

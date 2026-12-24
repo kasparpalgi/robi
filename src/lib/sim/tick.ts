@@ -5,6 +5,7 @@ import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
 import { keepInLane, tickRace } from './race.ts';
+import { tickRow } from './robots/row.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
@@ -43,6 +44,7 @@ function tick(world: World) {
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
 	walk(world);
+	tickRow(world);
 	tickRobots(world);
 	if (world.living) tickAnimals(world);
 }

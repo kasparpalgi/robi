@@ -89,6 +89,7 @@ const STAY = 20 * 20; // ticks a robot stands still after ✋ before it goes bac
 
 /** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it, "Aita" finishes it). */
 export function stopRobots(world: World) {
+	world.row = null;
 	halt(world);
 	const busy = world.robots.filter((r) => r.queue.length);
 	const asked = busy.filter((r) => r.queue.some((j) => RANK[j.source] === 0));
@@ -124,6 +125,7 @@ export function drop(robot: Robot) {
 /** The session is over: every robot leaves what it is doing and goes to its place at the station. */
 export function sendHome(world: World) {
 	world.living = false; // and stays there
+	world.row = null;
 	halt(world);
 	for (const r of world.robots) {
 		r.queue = [];

@@ -64,6 +64,13 @@ export const piilu: Lines = {
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad olite väga osavad!'],
 	raceWon: ['🏆🪙', 'Sina võitsid! Sa tabasid õige hetke!'],
 	raceLost: ['🤗🔁', 'Tubli, seekord jõudsin ma enne. Proovime uuesti!'],
+	// A row of cards (sim/robots/row.ts).
+	rowStart: ['🃏👍', 'Kaardid käes! Lähen täpselt selles järjekorras.'],
+	rowDone: ['🃏✅', 'Kõik kaardid on läbi! Mis me järgmiseks teeme?'],
+	skip: ['🤔🃏', 'Ei, praegu ei ole nii. Võtan järgmise kaardi!'],
+	// It has got a letter of a word wrong, and the child puts it right. The letter's sound comes after the first line.
+	thisLetter: ['🔤❓', 'Kas ma kirjutasin õigesti? See täht on…'],
+	thanksLetter: ['🙏🔤', 'Aitäh! Nüüd on sõna õige.'],
 	// When it does not work.
 	cannot: ['🤷🔭❓', 'Seda ma veel ei oska. Kas otsime hoopis aaret?'],
 	cannotBuild: ['🧱🤖', 'Ehitada ma ei oska. Aga klotse toon küll!'],

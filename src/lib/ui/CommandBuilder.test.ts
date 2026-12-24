@@ -7,7 +7,7 @@ type Chosen = Partial<NonNullable<typeof view.order>>;
 /** The test ids on the page with this much chosen. */
 function shown(chosen: Chosen) {
 	view.order = { robot: null, job: null, thing: null, near: null, params: {}, ...chosen };
-	const { body } = render(CommandBuilder, { props: { start: () => {} } });
+	const { body } = render(CommandBuilder, { props: { start: () => {}, row: () => {} } });
 	const ids = [...body.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]);
 	return { body, cards: ids.filter((id) => /^(robot|job|thing)-/.test(id)), ids };
 }

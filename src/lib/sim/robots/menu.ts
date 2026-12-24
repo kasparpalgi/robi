@@ -2,7 +2,7 @@ import type { et } from '#lib/i18n/et.ts';
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import { blueprints } from '../blueprints/index.ts';
 import { defOf } from '../catalog/index.ts';
-import { EMPTY, RIPE, SOWN, bedsAt } from '../farm.ts';
+import { EMPTY, RIPE, SOWN, WATERED, bedsAt } from '../farm.ts';
 import { cellOf } from '../path.ts';
 import { placesOf, type Place } from '../places.ts';
 import { beside, flatSpot } from '../spots.ts';
@@ -65,11 +65,13 @@ export function taskFor(world: World, { robot, job, thing }: Order, near: Vec3):
 			return { cap: 'explore', args: { to: placesOf(world)[thing as Place], place: thing } };
 		case 'water': {
 			const dry = bed(SOWN);
-			return dry ? { cap: 'water', args: { bed: dry } } : 'tilk.alreadyWet';
+			if (dry) return { cap: 'water', args: { bed: dry } };
+			return bed(WATERED) || bed(RIPE) ? 'tilk.alreadyWet' : 'tilk.emptyBed';
 		}
 		case 'harvest': {
 			const ripe = bed(RIPE);
-			return ripe ? { cap: 'harvest', args: { bed: ripe } } : 'tilk.waitGrow';
+			if (ripe) return { cap: 'harvest', args: { bed: ripe } };
+			return bed(SOWN) || bed(WATERED) ? 'tilk.waitGrow' : 'tilk.emptyBed';
 		}
 		case 'plant': {
 			const empty = thing === 'carrot' && bed(EMPTY);
