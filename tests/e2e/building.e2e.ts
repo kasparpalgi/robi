@@ -22,13 +22,19 @@ const nearby = (page: Page) => {
 	return [width * 0.5, height * 0.62] as const;
 };
 
+/** Taps spots on the ground near the avatar, one after another. */
+async function tapNearby(page: Page, spot: number) {
+	const [x, y] = nearby(page);
+	await page.mouse.click(x + (spot % 7) * 40 - 120, y + (Math.floor(spot / 7) % 4) * 25);
+	await page.waitForTimeout(100);
+}
+
 test('a child builds with all 12 colours and 4 materials, erases, and undoes it all', async ({
 	page
 }) => {
 	test.setTimeout(300_000); // software WebGL: every click waits for slow frames
 	const errors = await open(page);
 	await page.getByTestId('build-button').click();
-	const [x, y] = nearby(page);
 	expect(await placed(page)).toBe(0);
 
 	// The first tap on the ground picks a spot; later taps stack on what was built.
@@ -42,9 +48,7 @@ test('a child builds with all 12 colours and 4 materials, erases, and undoes it 
 			// avatar is in the way) just moves on to the next spot.
 			for (let tries = 0; (await placed(page)) === n; tries++) {
 				expect(tries).toBeLessThan(30);
-				await page.mouse.click(x + (spot % 7) * 40 - 120, y + (Math.floor(spot / 7) % 4) * 25);
-				spot++;
-				await page.waitForTimeout(100);
+				await tapNearby(page, spot++);
 			}
 			n++;
 		}
@@ -53,11 +57,15 @@ test('a child builds with all 12 colours and 4 materials, erases, and undoes it 
 	await page.screenshot({ path: 'test-results/building-48.png' });
 
 	await page.getByTestId('eraser').click();
-	await page.mouse.click(x, y);
-	await expect.poll(() => placed(page)).toBe(47);
+	// Not every spot has a block on it, so the eraser tries them until it hits one.
+	for (let tries = 0; (await placed(page)) === 48; tries++) {
+		expect(tries).toBeLessThan(30);
+		await tapNearby(page, spot++);
+	}
+	expect(await placed(page)).toBe(47);
 
 	// ↶ walks back through the erase and every placed block, to the start of the session.
-	for (let i = 49; i > 0; i--) await page.getByTestId('undo-button').click();
+	for (let i = await undoSteps(page); i > 0; i--) await page.getByTestId('undo-button').click();
 	await expect.poll(() => placed(page)).toBe(0);
 	await page.screenshot({ path: 'test-results/building-undone.png' });
 	expect(errors).toEqual([]);

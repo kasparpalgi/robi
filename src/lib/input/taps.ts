@@ -29,6 +29,11 @@ export function createTaps(
 		const at = renderer.pick(x, y);
 		if (at) act(world, { t: 'walkTo', at });
 	};
+	/** A chest nobody has opened yet. It opens with any tool in hand: a block is not what was meant. */
+	const shutChest = (x: number, y: number) => {
+		const obj = world.objects.get(renderer.pickObject(x, y) ?? '');
+		return obj?.defId === 'chest' && !obj.state?.on;
+	};
 	return {
 		tap(x, y) {
 			if (world.find) {
@@ -41,7 +46,7 @@ export function createTaps(
 			const robot = view.tool === 'walk' && shown('robots') && renderer.pickRobot(x, y);
 			if (robot) return (tool.select(null), order.open(robot));
 			const building = view.tool === 'build' || view.tool === 'erase';
-			if (!building && tool.tryTap(x, y)) return;
+			if ((!building || shutChest(x, y)) && tool.tryTap(x, y)) return;
 			if (view.tool === 'object') return tool.place(x, y);
 			tool.select(null);
 			if (view.tool === 'walk') return walk(x, y);

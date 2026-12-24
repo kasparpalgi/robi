@@ -81,7 +81,10 @@ test('a treehouse with a pool and three slides is shown, built by all three robo
 	await expect(page.getByTestId('wish-card')).toHaveCount(0);
 	await expect(page.getByTestId('preview-ok')).toBeVisible();
 	await expect(page.getByTestId('preview-turn')).toHaveCount(0);
-	await expect(page.getByTestId('bubble')).toContainText('Äge mõte!');
+	// It waits for the lines before it, and the next may be in the bubble already: look at all shown.
+	await expect
+		.poll(() => [...lines.shown], { timeout: 30_000 })
+		.toContain(recorded('treehouse').say);
 	await page.waitForTimeout(1200); // the camera moves over
 	await page.screenshot({ path: 'test-results/wish-preview.png' });
 	expect(await blocks(page)).toBe(0); // nothing before ✔

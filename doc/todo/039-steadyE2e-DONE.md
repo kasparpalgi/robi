@@ -34,3 +34,39 @@ Found while running #35. All three also fail on the commit before it (`ef08725`)
 _From Kanban card `3fdf2ff5-8efa-4339-8794-dfcf93247c20`, moved to the agent list._
 
 _GitHub issue #39 — end the commit subject with `(#39)`._
+
+## Results
+
+**Summary**
+
+- **Intro (a game bug, a child could hit it too):** the pointing hand aimed straight at the chest, through Kopp's new
+  house, so a tap on it walked onto the roof and back. Now the hand is on an object only when a tap there reaches it;
+  otherwise it points along the path round what is in the way (or to the screen's edge when that is behind the camera).
+  In the `piilu` step the camera also turns to the chest.
+- **Chest with 🧱 in hand:** a shut chest now opens whatever tool is chosen (before, the tap placed a block or walked).
+- **Treehouse wish (test):** waits up to 30 s for the line among all that were shown; it queues behind earlier lines.
+- **48 blocks (test):** the eraser tries spots until it hits a block, and ↶ is pressed as often as there are steps.
+
+**Files changed** — modified: `src/lib/render/marks.ts`, `src/lib/sim/onboarding.ts`, `src/lib/input/taps.ts`,
+`tests/e2e/wish.e2e.ts`, `tests/e2e/building.e2e.ts`, `package.json` (0.32.0), `package-lock.json`. Created:
+`src/lib/render/marks.test.ts`, `src/lib/input/taps.test.ts`, `doc/todo/041-removePlayerE2eFlaky.md`.
+
+**Verification** (on the Mac, Node 26)
+
+- `npm run check`: 0 errors. Prettier: clean.
+- `npm run test:coverage`: 1153 passed, `sim/` 99.6 % lines.
+- `E2E_GPU=1 npx playwright test intro wish building --repeat-each=10`: 90 passed.
+- Full e2e: 75 passed, 1 failed, 6 after it did not run (`parent.e2e.ts`, removing a child). The `parent` file alone:
+  14 passed, with and without these changes. Filed as 041.
+
+**Acceptance criteria**
+
+- [x] `E2E_GPU=1 npx playwright test intro wish building --repeat-each=10` passes: 90 passed (11.0 min).
+- [x] Tapping the hand every 1.5 s brings the child to the chest from any side of the house: `marks.test.ts`, four
+  sides, five starts each, with the real camera and picking. All four sides failed with the old `marks.ts`.
+
+**Deviations**
+
+- The test house is the `house` blueprint on flat ground, not the whole island.
+- The other failure in the ticket, 30 taps placing no block, did not happen in either repeated run (20 runs of that
+  test), and nothing was changed for it.

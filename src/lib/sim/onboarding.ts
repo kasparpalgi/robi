@@ -167,7 +167,8 @@ export const STEPS: Step[] = [
 		lines: ['found', 'comeSee'],
 		marks: ['object:chest-trampoline'],
 		skip: (world) => !trampoline(world) || !robotOf(world, 'piilu'),
-		start(world) {
+		start(world, intro) {
+			intro.target = 'chest-trampoline'; // the camera turns to it
 			const piilu = robotOf(world, 'piilu')!;
 			const [x, , z] = childCell(world);
 			teleport(world, piilu, nextToChild(world, [x + 3, 0, z + 1], 3)); // out of the bushes
