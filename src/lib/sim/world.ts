@@ -53,6 +53,7 @@ export type GameEvent =
 	| { t: 'shrug'; robot: RobotId }
 	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go!
 	| { t: 'racePick' | 'racePlace'; lane: number }
+	| { t: 'raceBump'; lane: number; by: 'log' | 'jassu' } // a boat spins
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it

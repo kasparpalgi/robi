@@ -35,8 +35,8 @@ export function createRaceTool(
 		if (!view.challenge) return;
 		view.challenge.kind = kind;
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
-		const who = GAMES[kind].rival;
-		voice.say(`${who}.raceGoal`, who, true);
+		const { rival, lines } = GAMES[kind];
+		voice.say(`${lines}Goal`, rival, true);
 	}
 
 	/** Asks the friend to a race or to "Loe ja leia", or says yes to one: the server starts it when both have. */
@@ -102,7 +102,7 @@ export function createRaceTool(
 			closePanels();
 			if (open) return;
 			deselect();
-			const won = { tower: 0, carrots: 0, chest: 0 };
+			const won = { tower: 0, carrots: 0, chest: 0, boat: 0 };
 			for (const k of KINDS) won[k] = world.challenge[k].won;
 			const kind = KINDS.reduce((a, b) => (won[b] < won[a] ? b : a));
 			view.challenge = { kind, won };
@@ -151,7 +151,9 @@ export function createRaceTool(
 			}
 			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
 			if (e.t === 'racePlace' && e.lane === 0) sfx.plop();
-			if (e.t === 'robotSays' && /\.race(Won|Cheer)$/.test(e.line)) sfx.win();
+			if (e.t === 'raceBump' && e.by === 'jassu') sfx.bark(); // also when he plays with the robot
+			if (e.t === 'raceBump' && e.lane === 0) sfx.splash();
+			if (e.t === 'robotSays' && /\.(race|boat)(Won|Cheer)$/.test(e.line)) sfx.win();
 		}
 	};
 }

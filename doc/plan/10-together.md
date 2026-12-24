@@ -10,7 +10,7 @@ That changes one line of the first plan ("Never: multiplayer"), and nothing else
 
 | Challenge | How | Why it is good | Card |
 | --- | --- | --- | --- |
-| **The three races, against a person** 🏆 | tower, carrots, gold, side by side in two lanes. The better player gets a slower lane or a higher goal | the races were made for it: any lane can have any runner | `032` |
+| **The races, against a person** 🏆 | tower, carrots, gold, speedboats (`040`), side by side in two lanes. The better player gets a slower lane or a higher goal | the races were made for it: any lane can have any runner | `032` |
 | **Loe ja leia** (read and find) | one sees a word (KANA) and the other has the camera and walks. Together they find it. Then they swap | an adult who takes part is what made GraphoGame work (09) | `038` |
 | **One bridge, two banks** | each builds from their own side, and they must meet in the middle | talking is the only way to do it, and nobody loses | after `035` |
 | **Guess what I build** | one gets a picture, builds it with 10 blocks, and the other says what it is | drawing and guessing, with blocks | after `035` |

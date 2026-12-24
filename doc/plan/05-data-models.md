@@ -75,7 +75,7 @@ Task 011 left three things out of the save because they follow from the rest:
 - **Animals:** two hens belong to each coop and a frog to the lake, so they start there after a load (`sim/animals.ts`).
 - **Unlocked objects:** an object is locked while its treasure is not `found` (`sim/treasure.ts`).
 
-`challenge` (tasks 027 and 028) was here until task 037, and is now in the child's profile (below). It holds for each race (`tower`, `carrots`, `chest`) the most stars won, the losses in a row, and how many steps
+`challenge` (tasks 027 and 028) was here until task 037, and is now in the child's profile (below). It holds for each race (`tower`, `carrots`, `chest`, `boat`) the most stars won, the losses in a row, and how many steps
 the robot holds back for each number of stars (`sim/challenge.ts`). A save from task 027 had only the tower's, without a name, and still loads.
 The difficulty itself is `raceLevel` in the same profile. A race is not saved: a save in the middle of one has the island without it.
 

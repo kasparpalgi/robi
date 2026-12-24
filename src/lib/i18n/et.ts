@@ -31,7 +31,7 @@ export const et = {
 	},
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
-	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld' },
+	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat' },
 	count: ['Läks!', 'Üks', 'Kaks', 'Kolm'],
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
 	// In the order of palette.blocks.

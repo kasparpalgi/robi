@@ -5,10 +5,11 @@ import type { World } from './world.ts';
 // easier by itself for a child who keeps losing it, and nobody says so. How it has gone is the child's own (shared/profile.ts).
 
 interface Level {
-	goal: number; // blocks in the tower, carrots to pick, gold to bring
+	goal: number; // blocks in the tower, carrots to pick, gold or crates to bring
 	speed: number; // the robot's, in blocks a second. The child runs 4
 	rest: number; // how many ticks the robot rests each time it has taken or brought something
 	gate?: number; // ticks until the gates change
+	swim?: number; // how fast Jassu swims, in blocks a second
 }
 /** For each number of stars. */
 export const LEVELS: Record<RaceKind, readonly [Level, Level, Level]> = {
@@ -26,6 +27,11 @@ export const LEVELS: Record<RaceKind, readonly [Level, Level, Level]> = {
 		{ goal: 2, speed: 1, rest: 40, gate: 60 },
 		{ goal: 3, speed: 1.6, rest: 10, gate: 45 },
 		{ goal: 5, speed: 2.6, rest: 2, gate: 30 }
+	],
+	boat: [
+		{ goal: 2, speed: 1.4, rest: 40, swim: 1 },
+		{ goal: 3, speed: 3.1, rest: 10, swim: 1.8 },
+		{ goal: 5, speed: 4.2, rest: 2, swim: 2.6 }
 	]
 };
 /** From this many losses in a row on, each loss makes the robot this much slower. A win takes one step back. */

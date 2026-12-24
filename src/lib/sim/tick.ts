@@ -7,6 +7,7 @@ import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
 import { playerOf } from './players.ts';
 import { keepInLane, tickRace } from './race.ts';
+import { spins } from './races/boat.ts';
 import { tickRow } from './robots/row.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
 import { hypot } from './hypot.ts';
@@ -44,7 +45,7 @@ export function tick(world: World) {
 	if (world.race) {
 		const runner = playerOf(world, world.race.by);
 		tickRace(world); // the rest of the island waits
-		walk(world, runner);
+		if (!world.race || !spins(world.race.sides[0])) walk(world, runner);
 		return keepInLane(world);
 	}
 	if (world.find) return walk(world, playerOf(world, world.find.by)); // here too
@@ -75,15 +76,17 @@ export function walk(world: World, p: Player) {
 		if (++p.ride.t > p.ride.ticks) p.ride = null;
 		return;
 	}
+	const boat = world.race?.game.boat;
+	const speed = boat ?? WALK_SPEED;
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {
 		p.path = []; // steering takes over from a tap
-		vx = sx * WALK_SPEED;
-		vz = sz * WALK_SPEED;
-	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p);
+		vx = sx * speed;
+		vz = sz * speed;
+	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed);
 	const [x, , z] = p.pos;
-	moveBody(world, p, vx, vz, jump, TICK_SECONDS, !world.race); // in a race the child jumps by itself
+	moveBody(world, p, vx, vz, jump && !boat, TICK_SECONDS, !world.race); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
 	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
@@ -91,8 +94,8 @@ export function walk(world: World, p: Player) {
 }
 
 /** The velocity for one tick along the path: a step of walking, round any corners it reaches. */
-function alongPath(p: Player): [number, number] {
-	let left = WALK_SPEED * TICK_SECONDS;
+function alongPath(p: Player, speed: number): [number, number] {
+	let left = speed * TICK_SECONDS;
 	let [cx, cz] = [p.pos[0], p.pos[2]];
 	let [dx, dz] = [0, 0];
 	while (left > 1e-9 && p.path.length) {

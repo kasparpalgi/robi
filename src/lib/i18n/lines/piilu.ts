@@ -64,6 +64,14 @@ export const piilu: Lines = {
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad olite väga osavad!'],
 	raceWon: ['🏆🪙', 'Sina võitsid! Sa tabasid õige hetke!'],
 	raceLost: ['🤗🔁', 'Tubli, seekord jõudsin ma enne. Proovime uuesti!'],
+	// The speedboats (sim/races/boat.ts). Jassu is the family's dog, a Rottweiler.
+	boatGoal: [
+		'🚤📦🐕',
+		'Kes toob enne kastid üle mere? Sõida ümber kivide, palgi ja koera nimega Jassu!'
+	],
+	boatCheer: ['🎉🚤', 'Vahva sõit! Te mõlemad olete osavad kaptenid!'],
+	boatWon: ['🏆🚤', 'Sina võitsid! Sa oled tõeline kapten!'],
+	boatLost: ['🤗🔁', 'Tubli sõit, seekord jõudsin ma enne. Proovime uuesti!'],
 	// A row of cards (sim/robots/row.ts).
 	rowStart: ['🃏👍', 'Kaardid käes! Lähen täpselt selles järjekorras.'],
 	rowDone: ['🃏✅', 'Kõik kaardid on läbi! Mis me järgmiseks teeme?'],

@@ -21,6 +21,7 @@ const isShut = (world: World, race: Race, lane: number, gate: number) =>
 
 export const chest: RaceGame = {
 	rival: 'piilu',
+	lines: 'piilu.race',
 	lane: 4,
 	depth: 14,
 	start: 11.5,

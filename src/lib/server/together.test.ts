@@ -333,7 +333,7 @@ describe('two islands race through the server', () => {
 		const first = race(kind, [10, 70]);
 		expect(first.lanes).toEqual([0, 1]);
 		for (const lines of first.says)
-			expect(lines.filter((l) => l.endsWith('.raceCheer'))).toHaveLength(1);
+			expect(lines.filter((l) => l.endsWith('Cheer'))).toHaveLength(1);
 		expect(race(kind, [70, 10]).lanes).toEqual([1, 0]);
 	});
 

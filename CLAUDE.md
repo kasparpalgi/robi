@@ -49,10 +49,11 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   (`sim/robots/row.ts`, `world.row`, not saved). `tickRow` turns each card into a job when its turn comes. A new "kui" card goes in `CONDITIONS`.
   Every fourth letter question is Piilu's mistake (`shared/slip.ts`, only learnt letters). On a `?test` page `robi.askLetter(true)` asks it at once.
 - **Races**: 🏆 (`input/raceTool.ts`) shows a card with every race and its stars. Each is a `RaceGame` in `sim/races/` (tower: jumping,
-  against Kopp; carrots: steering, Tilk; chest: timing, Piilu). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
+  against Kopp; carrots: steering, Tilk; chest: timing, Piilu; boat: dodging, Piilu). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
   `endRace` puts it back. The parent sets the stars for each child at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
-  A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's three lines.
+  A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's four lines (`RaceGame.lines`).
+  In the boat race (`races/boat.ts`, `render/boat.ts`) the runners sit in speedboats (`RaceGame.boat`), and Jassu, the family's Rottweiler, swims after them (`race.dog`).
 - **"Loe ja leia"** (`doc/plan/10-together.md`): on the 🏆 card while somebody else is there. One reads a word, the other taps the thing among 3–5, and they change after each of six words.
   The server deals and judges (`server/find.ts`, words: `shared/find.ts`): never send the finder the word, or the reader the things. The page: `input/findTool.ts`, `ui/FindHud.svelte`, `sim/find.ts` (`world.find`).
   A race and this are played "aside" (`sim/aside.ts`): only on this page, while the island waits, and `before` puts it back. Ask `aside(world)` where both count.

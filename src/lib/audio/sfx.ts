@@ -35,6 +35,9 @@ export const sfx = {
 		[700, 880, 760, 940].forEach((f, i) =>
 			setTimeout(() => blip(f, f * 1.25, 0.09, 'triangle', 0.1), i * 90)
 		),
+	bark: () =>
+		[0, 220].forEach((ms) => setTimeout(() => blip(320, 110, 0.13, 'sawtooth', 0.12), ms)),
+	splash: () => blip(900, 120, 0.4, 'triangle', 0.1),
 	go: () => blip(500, 1200, 0.35, 'triangle', 0.18),
 	win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, f, 0.3), i * 130)),
 	rewind: () => blip(900, 300, 0.25, 'sawtooth', 0.06)

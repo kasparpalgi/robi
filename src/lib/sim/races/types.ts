@@ -11,6 +11,8 @@ export type Point = readonly [number, number, number];
  */
 export interface RaceGame {
 	rival: RobotId;
+	lines: string; // what its lines begin with: Goal, Cheer, Won and Lost
+	boat?: number; // the runners sit in speedboats this fast (blocks a second), and cannot jump
 	lane: number; // cells from one lane to the next: the lane itself and a wall
 	depth: number;
 	start: number; // z of the runners at the start

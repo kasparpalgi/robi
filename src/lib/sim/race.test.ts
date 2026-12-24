@@ -104,7 +104,8 @@ describe('a race against a robot', () => {
 		['tower', 'only taps', taps(10)],
 		['carrots', 'only taps', taps(10)],
 		['chest', 'the keys', keys(0)],
-		['chest', 'only taps', taps(10)]
+		['chest', 'only taps', taps(10)],
+		['boat', 'only taps', taps(10)]
 	])('%s is won with %s, and the island is as it was', (kind, _, player) => {
 		const w = island();
 		const before = saved(w);
@@ -112,7 +113,7 @@ describe('a race against a robot', () => {
 		expect(saved(w)).toBe(before); // a save in the middle has no race in it
 		expect(play(w, player).won).toBe(true);
 		expect(w.objects.has('race-flag')).toBe(true);
-		expect(said(w)).toContain(`${GAMES[kind].rival}.raceWon`);
+		expect(said(w)).toContain(`${GAMES[kind].lines}Won`);
 		for (const k of KINDS)
 			expect(w.challenge[k]).toMatchObject({ won: k === kind ? 1 : 0, losses: 0 });
 		for (let i = 0; w.race; i++) {
@@ -129,7 +130,7 @@ describe('a race against a robot', () => {
 		start(w, kind);
 		expect(play(w, idle).won).toBe(false);
 		const over = w.events.filter((e) => e.t === 'raceOver');
-		expect(said(w)).toContain(`${GAMES[kind].rival}.raceLost`);
+		expect(said(w)).toContain(`${GAMES[kind].lines}Lost`);
 		expect(w.challenge[kind]).toMatchObject({ won: 0, losses: 1 });
 		expect(over).toEqual([{ t: 'raceOver', kind, level: 0, won: false }]); // the child's profile hears of it
 		start(w, kind); // 🔁
@@ -203,6 +204,76 @@ describe('what each race trains', () => {
 			expect(p1(w).pos[1]).toBe(y);
 		});
 		expect([...seen].slice(0, 2).sort()).toEqual(['false,true', 'true,false']);
+	});
+});
+
+describe('the speedboats', () => {
+	const out = (level = 0) => {
+		const w = island();
+		start(w, 'boat', level);
+		while (w.race!.step === 'count') step(w, TICK_SECONDS);
+		w.race!.speed = 0;
+		drainEvents(w);
+		return w;
+	};
+	const bumps = (w: World) => drainEvents(w).flatMap((e) => (e.t === 'raceBump' ? [e] : []));
+
+	it('rocks stop a boat, and it cannot jump over them', () => {
+		const w = out();
+		for (let i = 0; i < 60; i++) {
+			apply(w, { t: 'steer', x: 0, z: -1, jump: true });
+			step(w, TICK_SECONDS);
+			expect(p1(w).pos[1]).toBe(w.race!.at[1]);
+		}
+		expect(p1(w).pos[2] - w.race!.at[2]).toBeCloseTo(13.3, 5); // the rock at 12
+	});
+
+	it('Jassu catches a boat that waits for him: it spins, goes on, and he plays with the other one', () => {
+		const w = out();
+		const race = w.race!;
+		const [x, y, z] = cellIn(race, 0, 0, 8);
+		p1(w).pos = [x + 0.5, y, z + 0.5];
+		const met = () => {
+			for (let i = 0; i < 400; i++) {
+				step(w, TICK_SECONDS);
+				const [bump] = bumps(w);
+				if (bump) return bump;
+			}
+		};
+		expect(met()).toEqual({ t: 'raceBump', lane: 0, by: 'jassu' });
+		const from = [...p1(w).pos];
+		const go = (ticks: number) => {
+			for (let i = 0; i < ticks; i++) {
+				apply(w, { t: 'steer', x: 0, z: 1, jump: false });
+				step(w, TICK_SECONDS);
+			}
+		};
+		go(15);
+		expect(p1(w).pos).toEqual(from);
+		expect(race.dog!.lane).toBe(1);
+		go(20);
+		expect(p1(w).pos[2]).toBeGreaterThan(from[2]);
+	});
+
+	it('he stays between the rocks, and is in both lanes as long', () => {
+		const w = out(2);
+		const lanes = [0, 0];
+		for (let i = 0; i < 700; i++) {
+			step(w, TICK_SECONDS);
+			const { pos, lane } = w.race!.dog!;
+			lanes[lane]++;
+			expect(pos[2] - w.race!.at[2]).toBeGreaterThanOrEqual(6.5);
+			expect(pos[2] - w.race!.at[2]).toBeLessThanOrEqual(9.5);
+		}
+		expect(Math.abs(lanes[0] - lanes[1])).toBeLessThan(80);
+	});
+
+	it('the log bumps a boat too, and only for a moment', () => {
+		const w = out();
+		const [x, y, z] = cellIn(w.race!, 0, 0, 10);
+		p1(w).pos = [x + 0.5, y, z + 0.5];
+		for (let i = 0; i < 60; i++) step(w, TICK_SECONDS);
+		expect(bumps(w)[0]).toEqual({ t: 'raceBump', lane: 0, by: 'log' });
 	});
 });
 

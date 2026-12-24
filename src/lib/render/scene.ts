@@ -23,6 +23,7 @@ import { castRay, pickCell, pickObject, pickRobot, type Hit } from './picking.ts
 import { createPlanPreview, viewOf } from './preview.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
+import { createSeaLife } from './boat.ts';
 import { createAnimals } from './animals.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
@@ -96,8 +97,9 @@ export function createRenderer(
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
+	const seaLife = createSeaLife(world); // of the speedboat race
 	const sparkles = createSparkles(world);
-	scene.add(avatars.group, friend.group, robots.group, animals.group, sparkles.mesh);
+	scene.add(avatars.group, friend.group, robots.group, animals.group, seaLife.group, sparkles.mesh);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -124,6 +126,7 @@ export function createRenderer(
 		friend.update(dt);
 		robots.update(dt);
 		animals.update(dt);
+		seaLife.update(dt);
 		sparkles.update();
 		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
 		sky.update(Math.max(evening, 0));

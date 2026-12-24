@@ -4,6 +4,7 @@ import { LEVELS, learn, speedOf } from './challenge.ts';
 import type { Command, Reason } from './commands.ts';
 import { cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
 import { playerOf } from './players.ts';
+import { spins } from './races/boat.ts';
 import { GAMES } from './races/index.ts';
 import type { Point, RaceGame } from './races/types.ts';
 import { endRide } from './ride.ts';
@@ -29,6 +30,8 @@ export interface Side {
 	goal: number; // this much wins
 	gate: number; // ticks until its gates change, where there are any
 	rest: number; // ticks until a robot goes on
+	bump: number; // ticks until its boat can be bumped again (races/boat.ts)
+	swim: number; // how fast Jassu swims, in blocks a second
 }
 
 /** A runner on another computer. The number of stars is its own, so a grown-up can have it harder than a child. */
@@ -54,6 +57,7 @@ export interface Race {
 	sides: Side[]; // one for each lane
 	friend: Friend | null; // who runs in lane 1, when it is not a robot
 	winner: number | null; // a lane
+	dog?: { pos: [number, number, number]; lane: number; left: number }; // Jassu: whom he swims after, and for how many ticks yet
 	before: Before; // the island without the race
 }
 
@@ -81,8 +85,8 @@ export function startRace(
 	stand(p);
 	const game = GAMES[kind];
 	const side = (who: Side['who'], level: number, goal: number): Side => {
-		const { gate = 1 } = LEVELS[kind][level];
-		return { who, has: false, done: 0, goal, gate, rest: 0 };
+		const { gate = 1, swim = 0 } = LEVELS[kind][level];
+		return { who, has: false, done: 0, goal, gate, rest: 0, bump: 0, swim };
 	};
 	const race: Race = {
 		kind,
@@ -151,7 +155,7 @@ export function tickRace(world: World) {
 	for (const [lane, side] of race.sides.entries()) {
 		if (side.who === 'friend') continue; // it runs on its own computer
 		const robot = world.robots.find((r) => r.id === side.who);
-		if (robot) {
+		if (robot && !spins(side)) {
 			robot.activity = side.rest > 0 ? 'working' : 'walking';
 			if (side.rest-- <= 0) game.drive(world, race, lane, robot, race.speed / SECOND);
 		}
@@ -215,7 +219,7 @@ function finish(world: World, race: Race, lane: number) {
 	const rival = world.robots.find((r) => r.id === game.rival);
 	if (rival) {
 		drop(rival);
-		say(world, rival, race.friend ? 'raceCheer' : won ? 'raceWon' : 'raceLost');
+		say(world, rival, `${game.lines}${race.friend ? 'Cheer' : won ? 'Won' : 'Lost'}`);
 	}
 }
 

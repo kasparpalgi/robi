@@ -15,11 +15,16 @@
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
 		carrots: '🏃➜🥕➜🥕',
-		chest: '🚦➜🪙➜🏠'
+		chest: '🚦➜🪙➜🏠',
+		boat: '🚤➜📦➜🐕'
 	};
 </script>
 
-<div class={{ card: true, row: view.others }} data-testid="challenge">
+<div
+	class={{ card: true, row: view.others }}
+	style:--n={KINDS.length + (view.others ? 1 : 0)}
+	data-testid="challenge"
+>
 	{#if view.others}
 		<div class="against">
 			{#each ['robot', 'friend'] as const as who (who)}
@@ -97,6 +102,11 @@
 		top: 108px;
 		left: max(16px, env(safe-area-inset-left));
 		max-width: calc(100vw - 130px);
+		/* As big as lets every race and ✖ stand in one row. */
+		--picture: max(
+			80px,
+			min(250px, (100vw - 238px) / var(--n) - 36px, 100vh - 250px - var(--row, 0px))
+		);
 		padding: 12px;
 		border-radius: 28px;
 		background: rgb(255 255 255 / 0.85);
@@ -137,8 +147,7 @@
 	}
 	.picture {
 		position: relative;
-		width: min(250px, 22vw, calc(100vh - 250px - var(--row, 0px)));
-		min-width: 90px;
+		width: var(--picture);
 		aspect-ratio: 1;
 		border-radius: 14px;
 		background: linear-gradient(#bfe3fa, #eaf6ff);
@@ -170,11 +179,11 @@
 		}
 	}
 	.how {
-		font-size: 22px;
+		font-size: min(22px, calc(var(--picture) / 6));
 		white-space: nowrap;
 	}
 	.stars {
-		font-size: 30px;
+		font-size: min(30px, calc(var(--picture) / 4));
 	}
 	i {
 		font-style: normal;

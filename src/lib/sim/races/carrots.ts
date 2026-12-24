@@ -47,6 +47,7 @@ function ripen(world: World, race: Race, lane: number) {
 
 export const carrots: RaceGame = {
 	rival: 'tilk',
+	lines: 'tilk.race',
 	lane: 6,
 	depth: 12,
 	start: 7.5,

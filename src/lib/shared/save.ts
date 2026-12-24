@@ -94,7 +94,7 @@ export const BuildUndo = z.object({
 });
 export type BuildUndo = z.infer<typeof BuildUndo>;
 
-export const RaceKind = z.enum(['tower', 'carrots', 'chest']);
+export const RaceKind = z.enum(['tower', 'carrots', 'chest', 'boat']);
 export type RaceKind = z.infer<typeof RaceKind>;
 /** How one of the races has gone (sim/challenge.ts). */
 const Score = z.object({
@@ -108,7 +108,8 @@ export const Challenge = z.preprocess(
 	z.object({
 		tower: Score.prefault({}),
 		carrots: Score.prefault({}),
-		chest: Score.prefault({})
+		chest: Score.prefault({}),
+		boat: Score.prefault({})
 	})
 );
 export type Challenge = z.infer<typeof Challenge>;

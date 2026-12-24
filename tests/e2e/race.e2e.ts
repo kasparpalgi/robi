@@ -34,7 +34,8 @@ async function start(page: Page, kind = 'tower') {
 const RACES = [
 	{ kind: 'tower', says: 'Kes ehitab torni enne valmis?', goal: '4' },
 	{ kind: 'carrots', says: 'Kes korjab enne porgandid ära?', goal: '5' },
-	{ kind: 'chest', says: 'Kes toob enne kulla koju?', goal: '2' }
+	{ kind: 'chest', says: 'Kes toob enne kulla koju?', goal: '2' },
+	{ kind: 'boat', says: 'Kes toob enne kastid üle mere?', goal: '2' }
 ];
 
 test('🏆 shows every race with its picture and stars, and a tap says what to do', async ({

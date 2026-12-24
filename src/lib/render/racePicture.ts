@@ -4,8 +4,18 @@ import { SIDE_COLORS, cellIn, widthOf } from '#lib/sim/course.ts';
 import { createWorld } from '#lib/sim/island.ts';
 import { startRace, type Race } from '#lib/sim/race.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
-import { AIR, GRASS, blockAt, buildingBlock, setBlock, setObject } from '#lib/sim/world.ts';
+import {
+	AIR,
+	GRASS,
+	ROCK,
+	SAND,
+	blockAt,
+	buildingBlock,
+	setBlock,
+	setObject
+} from '#lib/sim/world.ts';
 import { avatarBody } from './avatar.ts';
+import { FLOAT, boatBody, jassuBody } from './boat.ts';
 import { palette } from './palette.ts';
 import { planBody } from './preview.ts';
 import { carriedBlock, carriedColor } from './race.ts';
@@ -26,6 +36,10 @@ const RUNNERS: Record<RaceKind, [number, number, number][]> = {
 	chest: [
 		[0, 0, 8], // through the open gate
 		[0, 0, 5]
+	],
+	boat: [
+		[1, FLOAT, 12],
+		[-1, FLOAT, 6]
 	]
 };
 
@@ -59,17 +73,19 @@ export function raceBody(
 			for (let y = -1; y < HIGH; y++) {
 				const b = blockAt(world, x0 + x, y0 + y, z0 + z);
 				if (b !== AIR && b < GRASS) blocks.push([[x, y, z], b]);
+				if (y >= 0 && (b === SAND || b === ROCK)) blocks.push([[x, y, z], b === SAND ? 3 : 12]);
 			}
 	const objects = [...world.objects.values()]
 		.filter((o) => o.id.startsWith('race-'))
 		.map((o) => ({ ...o, at: o.at.map((v, i) => v - race.at[i]) as unknown as Vec3 }));
 	const body = planBody({ blocks, objects, box: { min: [0, 0, 0], max: [width, HIGH, depth] } });
 
+	const sea = kind === 'boat';
 	const ground = new Mesh(
 		new BoxGeometry(width, 0.5, depth),
-		new MeshStandardMaterial({ color: palette.grass[0] })
+		new MeshStandardMaterial({ color: sea ? palette.lake : palette.grass[0] })
 	);
-	ground.position.set(width / 2, -0.26, depth / 2);
+	ground.position.set(width / 2, sea ? 0.6 : -0.26, depth / 2);
 	body.add(ground);
 	const runners = [avatarBody(me.look, me.color).group, robotBody(game.rival)];
 	for (const [lane, runner] of runners.entries()) {
@@ -83,8 +99,16 @@ export function raceBody(
 		}
 		runner.position.set(x + 0.5, up, z + 0.5);
 		runner.rotation.y = kind === 'chest' ? 0.4 : Math.PI - 0.6; // the way it runs, with a bit of the face
+		if (sea) runner.add(boatBody(lane).boat);
 		runner.scale.setScalar(1.7);
 		body.add(runner);
+	}
+	if (sea) {
+		const { jassu } = jassuBody();
+		jassu.position.set(width / 2 + 2, 0.4, 9.5);
+		jassu.rotation.y = -0.4;
+		jassu.scale.setScalar(2.4);
+		body.add(jassu);
 	}
 	body.position.set(-width / 2, 0, -depth / 2);
 	return [new Group().add(body), [width, 5, depth]];

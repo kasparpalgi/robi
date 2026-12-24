@@ -14,6 +14,7 @@ const [WOOD, CANDY] = [0, 3];
 
 export const tower: RaceGame = {
 	rival: 'kopp',
+	lines: 'kopp.race',
 	lane: 4,
 	depth: 12,
 	start: 8.5,

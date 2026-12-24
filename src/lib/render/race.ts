@@ -27,7 +27,7 @@ export const carriedColor = (kind: Race['kind'], lane: number) =>
 export function showCarried(
 	block: ReturnType<typeof carriedBlock>,
 	{ race }: World,
-	who: Side['who']
+	who: Side['who'] | null
 ) {
 	const lane = race?.sides.findIndex((s) => s.who === who && s.has) ?? -1;
 	block.visible = lane >= 0;

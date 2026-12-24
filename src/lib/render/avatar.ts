@@ -16,6 +16,7 @@ import {
 import { me, meDrawn } from '#lib/me.ts';
 import type { Friend } from '#lib/sim/race.ts';
 import type { Player, World } from '#lib/sim/world.ts';
+import { createBoat } from './boat.ts';
 import { palette } from './palette.ts';
 import { carriedBlock, showCarried } from './race.ts';
 
@@ -83,10 +84,12 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 	const { group, body, feet } = avatarBody(look, color);
 	const load = carriedBlock(1.95);
 	body.add(load);
+	const boat = createBoat(group);
 	const figure = {
 		look,
 		color,
 		group,
+		boat,
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
@@ -135,6 +138,7 @@ export function createFriend(world: World) {
 			}
 			if (!now || !figure) return;
 			figure.walk(dt, now.pos);
+			figure.boat.show(world, 'friend');
 			showCarried(figure.load, world, 'friend');
 		}
 	};
@@ -173,8 +177,9 @@ export function createAvatars(world: World) {
 				const player = id === me ? meDrawn(world) : one;
 				const figure = figureOf(id, player);
 				figure.walk(dt, player.pos, player.away);
-				if (id === world.race?.by) showCarried(figure.load, world, 'child');
-				else figure.load.visible = false;
+				const who = id === world.race?.by ? 'child' : null;
+				figure.boat.show(world, who);
+				showCarried(figure.load, world, who);
 			}
 			const { target } = meDrawn(world);
 			ring.visible = target !== null;
