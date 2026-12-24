@@ -1,4 +1,5 @@
 > Run with: Sonnet 5.6 / high
+> Machine: karel
 
 # Mine and yours: ↶ takes back only your own
 
@@ -6,8 +7,15 @@
 
 [NEVER REMOVE]
 
-Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in
-`doc/plan/10-together.md`. This slice:
+> Run with: Sonnet 5.6 / high
+
+# Mine and yours: ↶ takes back only your own
+
+## Original Requirement
+
+\[NEVER REMOVE\]
+
+Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in `doc/plan/10-together.md`. This slice:
 
 > Multiplayer what challenges?
 
@@ -34,5 +42,9 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+*GitHub issue #36 — end the commit subject with* `(#36)`*.*
+
+_From Kanban card `ab33b90b-b9ac-4cf1-a363-48bb18a98dcc`, moved to the agent list._
 
 _GitHub issue #36 — end the commit subject with `(#36)`._
