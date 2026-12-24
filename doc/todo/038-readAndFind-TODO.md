@@ -1,4 +1,5 @@
 > Run with: Opus 5.6 / high
+> Machine: karel
 
 # "Loe ja leia": one reads the word, the other finds the thing
 
@@ -6,8 +7,15 @@
 
 [NEVER REMOVE]
 
-Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in
-`doc/plan/10-together.md`. This slice:
+> Run with: Opus 5.6 / high
+
+# "Loe ja leia": one reads the word, the other finds the thing
+
+## Original Requirement
+
+\[NEVER REMOVE\]
+
+Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in `doc/plan/10-together.md`. This slice:
 
 > Multiplayer what challenges?
 
@@ -38,5 +46,9 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
 - [ ] the parent and the child play a round
+
+*GitHub issue #38 — end the commit subject with* `(#38)`*.*
+
+_From Kanban card `205e6a6c-6b3d-46be-baba-16685607c70b`, moved to the agent list._
 
 _GitHub issue #38 — end the commit subject with `(#38)`._
