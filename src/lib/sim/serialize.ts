@@ -1,6 +1,7 @@
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
 import { isStep } from './onboarding.ts';
+import { newPlayer } from './players.ts';
 import { parseTask } from './robots/validate.ts';
 import { robotOf, spawnRobots } from './robots/walk.ts';
 import { clockOf, timeOf } from './tick.ts';
@@ -42,8 +43,7 @@ const liveGroups = ({ robots, halted }: World) =>
 	);
 
 export function toSave(world: World, savedAt: string): WorldSave {
-	const { blocks, objects, player, robots } = world.race?.before ?? world; // the island, never the race on it
-	const { pos, avatar } = player;
+	const { blocks, objects, players, robots } = world.race?.before ?? world; // the island, never the race on it
 	const live = liveGroups(world);
 	return {
 		version: SAVE_VERSION,
@@ -55,7 +55,11 @@ export function toSave(world: World, savedAt: string): WorldSave {
 		size: [...SIZE],
 		blocks: encodeBlocks(blocks),
 		objects: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
-		player: { pos: [...pos], avatar: { ...avatar } },
+		players: [...players].map(([id, { pos, avatar }]) => ({
+			id,
+			pos: [...pos],
+			avatar: { ...avatar }
+		})),
 		robots: robots.map((r) => ({
 			id: r.id,
 			pos: [...r.pos],
@@ -100,8 +104,9 @@ export function load(json: unknown): World {
 	world.challenge = save.challenge;
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
-	world.player.pos = save.player.pos;
-	world.player.avatar = save.player.avatar;
+	world.players = new Map(
+		save.players.map(({ id, pos, avatar }) => [id, { ...newPlayer(pos), avatar }])
+	);
 	return world;
 }
 

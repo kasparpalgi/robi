@@ -1,5 +1,6 @@
 import { SIDE_COLORS, cellIn } from '../course.ts';
 import { AIR, blockAt, buildingBlock, setBlock, setObject, type World } from '../world.ts';
+import { playerOf } from '../players.ts';
 import type { Race } from '../race.ts';
 import { ahead, near, type RaceGame } from './types.ts';
 
@@ -45,7 +46,7 @@ export const chest: RaceGame = {
 			const { pos } =
 				side.who === 'friend'
 					? race.friend!
-					: (world.robots.find((r) => r.id === side.who) ?? world.player);
+					: (world.robots.find((r) => r.id === side.who) ?? playerOf(world, race.by));
 			for (const [i, gate] of GATES.entries()) {
 				const shut = i === turn;
 				if (shut === isShut(world, race, lane, gate)) continue;

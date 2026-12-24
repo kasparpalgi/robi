@@ -1,11 +1,12 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { shown, view } from '#lib/game.svelte.ts';
+import { act, myPlayer } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Hit } from '#lib/render/picking.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { defOf, isFixed } from '#lib/sim/catalog/index.ts';
 import { fits } from '#lib/sim/collide.ts';
-import { apply, type Command } from '#lib/sim/commands.ts';
+import type { Command } from '#lib/sim/commands.ts';
 import { inBounds, type World } from '#lib/sim/world.ts';
 import { inReach } from './build.ts';
 import {
@@ -33,7 +34,7 @@ const cellAbove = (hit: Hit): Vec3 | null => {
  */
 export function createObjectTool(world: World, renderer: Renderer) {
 	let pending: string | null = null; // a ride to start once the avatar has walked over
-	const walk = (at: Vec3) => apply(world, { t: 'walkTo', at });
+	const walk = (at: Vec3) => act(world, { t: 'walkTo', at });
 
 	function select(id: string | null) {
 		view.selected = id;
@@ -50,13 +51,13 @@ export function createObjectTool(world: World, renderer: Renderer) {
 		if (!obj) return;
 		// No buttons round what belongs to the island, nor before the intro has shown 🎠.
 		select(isFixed(obj) || !shown('catalog') ? null : id);
-		if (apply(world, { t: 'tapObject', id }).ok) return;
+		if (act(world, { t: 'tapObject', id }).ok) return;
 		walk(approach(obj)); // a ride needs the avatar close: walk there, then it starts
 		pending = id;
 	}
 
 	function run(cmd: Command | null): boolean {
-		const ok = cmd !== null && apply(world, cmd).ok;
+		const ok = cmd !== null && act(world, cmd).ok;
 		if (ok) sfx.plop();
 		else {
 			sfx.nope();
@@ -107,8 +108,8 @@ export function createObjectTool(world: World, renderer: Renderer) {
 		/** Once a frame: start a ride when the avatar arrives, follow the selected object on the screen, drop it if it is gone. */
 		frame() {
 			if (pending) {
-				const near = apply(world, { t: 'tapObject', id: pending }).ok;
-				const { path, steer } = world.player;
+				const near = act(world, { t: 'tapObject', id: pending }).ok;
+				const { path, steer } = myPlayer(world);
 				const walking = path.length > 0 && !steer.x && !steer.z;
 				if (near || !walking) pending = null;
 			}

@@ -74,7 +74,10 @@ test('a fresh world plays the first five minutes with taps only, one control at 
 	test.setTimeout(2_400_000); // software WebGL is slow: a frame can take a second
 	const errors = await open(page, '/?test&intro');
 	await chooseAvatar(page);
-	expect(await page.evaluate(() => window.robi.world.player.avatar)).toEqual({ look: 1, color: 5 });
+	expect(await page.evaluate(() => window.robi.world.players.get('p1')!.avatar)).toEqual({
+		look: 1,
+		color: 5
+	});
 	for (const id of HUD) await expect(page.getByTestId(id)).toHaveCount(0);
 	await page.waitForTimeout(2000);
 	await snap(page, 'fly-in');
@@ -136,12 +139,12 @@ test('a child who does nothing still moves on: Kopp walks over after 20 seconds'
 	const errors = await open(page, '/?test&intro');
 	await chooseAvatar(page);
 	await expect.poll(() => stepOf(page), { timeout: 120_000 }).toBe('walk');
-	const start = await page.evaluate(() => [...window.robi.world.player.pos]);
+	const start = await page.evaluate(() => [...window.robi.world.players.get('p1')!.pos]);
 	// A fast clock: the 20 seconds are nearly over.
 	await page.evaluate(() => void (window.robi.world.intro!.wait = 19 * 20));
 	await expect(page.getByTestId('bubble')).toContainText('Ma tulen ise', { timeout: 120_000 });
 	await expect.poll(() => stepOf(page), { timeout: 240_000 }).toBe('choose');
-	expect(await page.evaluate(() => [...window.robi.world.player.pos])).toEqual(start); // the child stayed
+	expect(await page.evaluate(() => [...window.robi.world.players.get('p1')!.pos])).toEqual(start); // the child stayed
 	expect(errors).toEqual([]);
 });
 
@@ -156,7 +159,10 @@ test('reloading in the middle of the intro carries on at the same step', async (
 	await page.waitForFunction(() => window.robi?.world);
 	await expect(page.getByTestId('avatar-picker')).toHaveCount(0);
 	expect(await stepOf(page)).toBe('walk');
-	expect(await page.evaluate(() => window.robi.world.player.avatar)).toEqual({ look: 1, color: 5 });
+	expect(await page.evaluate(() => window.robi.world.players.get('p1')!.avatar)).toEqual({
+		look: 1,
+		color: 5
+	});
 	await expect(page.getByTestId('bubble')).toContainText('Tule minu juurde', { timeout: 120_000 });
 	await expect(page.getByTestId('build-button')).toHaveCount(0);
 	expect(errors).toEqual([]);

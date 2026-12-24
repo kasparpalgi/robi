@@ -1,3 +1,4 @@
+import { P1 } from '#lib/shared/save.ts';
 import type { Change, UndoEntry, World } from './world.ts';
 import { blockAt, setBlock, setObject } from './world.ts';
 import { cancelBuild } from './robots/orders.ts';
@@ -16,12 +17,14 @@ export const UNDO_LIMIT = 100;
 /**
  * Runs a command. Commands with the same `group` (a robot build's buildId) share one undo entry.
  * `null` is a robot working by itself: ↶ belongs to the child, so it gets no entry.
+ * `by` is the player who gives the command.
  */
-export function apply(world: World, cmd: Command, group?: string | null): Result {
-	if (world.race && !inRace(cmd)) return { ok: false, reason: 'racing' };
+export function apply(world: World, cmd: Command, group?: string | null, by = P1): Result {
+	if (!world.players.has(by)) return { ok: false, reason: 'unknownPlayer' };
+	if (world.race && !inRace(world.race, cmd, by)) return { ok: false, reason: 'racing' };
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t);
 	const { edit, before } = recorder(world);
-	const reason = perform(world, cmd, edit);
+	const reason = perform(world, cmd, edit, by);
 	if (reason) return { ok: false, reason };
 	if (before.length && group !== null) remember(world, before, group);
 	if (cmd.t === 'placeObject' && group === undefined) react(world, cmd.def, cmd.at);

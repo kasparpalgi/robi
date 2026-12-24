@@ -12,6 +12,7 @@ import { toSave } from '#lib/sim/serialize.ts';
 import { TICK_SECONDS, step } from '#lib/sim/tick.ts';
 import { drainEvents, type World } from '#lib/sim/world.ts';
 import { createHub } from './together.ts';
+import { p1 } from '#lib/sim/testing.ts';
 
 const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal });
 
@@ -260,7 +261,7 @@ describe('two islands race through the server', () => {
 				step(w, TICK_SECONDS);
 				for (const e of drainEvents(w)) if (e.t === 'robotSays') says[i].push(e.line);
 				if (w.race?.step === 'run' && t % 2 === 0) {
-					const at = w.player.pos.map((v, k) => v - w.race!.at[k]) as [number, number, number];
+					const at = p1(w).pos.map((v, k) => v - w.race!.at[k]) as [number, number, number];
 					const { has, done } = w.race.sides[0];
 					pages[i].say(Say.parse({ t: 'at', at, has, done }));
 				}
@@ -273,7 +274,7 @@ describe('two islands race through the server', () => {
 			const [a, b] = worlds.map((w) => w.race);
 			if (a?.step === 'run' && b?.step === 'run' && t % 2 === 0) {
 				expect(b.sides[1]).toMatchObject({ has: a.sides[0].has, done: a.sides[0].done });
-				const real = worlds[0].player.pos[0] - a.at[0] + a.game.lane;
+				const real = p1(worlds[0]).pos[0] - a.at[0] + a.game.lane;
 				far[0] = Math.max(far[0], Math.abs(b.friend!.pos[0] - b.at[0] - real));
 			}
 			if (a?.step === 'over' && b?.step === 'over') expect(a.winner).toBe(1 - b.winner!);

@@ -1,10 +1,10 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, view } from '#lib/game.svelte.ts';
+import { act, myPlayer } from '#lib/me.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
 import type { Hear } from '#lib/shared/together.ts';
 import { LEVELS } from '#lib/sim/challenge.ts';
-import { apply } from '#lib/sim/commands.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import type { Together } from '#lib/together.ts';
@@ -28,9 +28,9 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 
 	/** Asks the friend to a race, or says yes to one: the server starts it when both have. */
 	async function ask(kind: RaceKind) {
-		const { look, color } = world.player.avatar;
+		const { look, color } = myPlayer(world).avatar;
 		const goal = Math.max(2, LEVELS[kind][view.stars].goal - ease);
-		apply(world, { t: 'leaveRace' }); // the last one may still be on show
+		act(world, { t: 'leaveRace' }); // the last one may still be on show
 		closePanels();
 		view.invite = null;
 		view.waiting = kind;
@@ -59,19 +59,19 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 			view.waiting = view.invite = null;
 			view.rival = 'friend';
 			deselect();
-			apply(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });
+			act(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });
 			closePanels();
 			voice.hush();
 		}
-		if (msg.t === 'at') apply(world, { t: 'friendAt', at: msg.at, has: msg.has, done: msg.done });
+		if (msg.t === 'at') act(world, { t: 'friendAt', at: msg.at, has: msg.has, done: msg.done });
 		if (msg.t === 'won') {
-			apply(world, { t: 'raceWon', lane: msg.lane });
+			act(world, { t: 'raceWon', lane: msg.lane });
 			losses = msg.lane ? losses + 1 : 0;
 			ease = Math.max(0, msg.lane ? ease + Number(losses > 1) : ease - 1);
 		}
 		if (msg.t === 'left') {
 			view.waiting = null;
-			if (world.race?.friend && world.race.step !== 'over') apply(world, { t: 'leaveRace' });
+			if (world.race?.friend && world.race.step !== 'over') act(world, { t: 'leaveRace' });
 		}
 	});
 
@@ -79,7 +79,7 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 		/** 🏆: a picture of every race and the stars won. It begins with the one that has the fewest. */
 		open() {
 			const open = view.challenge;
-			apply(world, { t: 'leaveRace' }); // the last one may still be on show
+			act(world, { t: 'leaveRace' }); // the last one may still be on show
 			closePanels();
 			if (open) return;
 			deselect();
@@ -93,7 +93,7 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 		/** ▶ on the card, or 🔁. */
 		start(kind: RaceKind) {
 			if (view.rival === 'friend' && view.others) return ask(kind);
-			if (!apply(world, { t: 'startRace', kind, level: view.raceLevel }).ok) return sfx.nope();
+			if (!act(world, { t: 'startRace', kind, level: view.raceLevel }).ok) return sfx.nope();
 			closePanels();
 			voice.hush(); // the countdown starts now
 		},
@@ -103,18 +103,18 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 		/** ✖: back to the island. */
 		leave() {
 			part();
-			apply(world, { t: 'leaveRace' });
+			act(world, { t: 'leaveRace' });
 			closePanels();
 		},
 		/** Tells the friend where this player runs. One word at a time, so that they come in order. */
 		frame(dt: number) {
-			const { race, player } = world;
+			const { race } = world;
 			since += dt;
 			if (!race?.friend || race.step !== 'run' || telling || since < TELL) return;
 			since = 0;
 			telling = true;
 			const { has, done } = race.sides[0];
-			const at = player.pos.map((v, i) => v - race.at[i]) as [number, number, number];
+			const at = myPlayer(world).pos.map((v, i) => v - race.at[i]) as [number, number, number];
 			void together?.say({ t: 'at', at, has, done }).finally(() => (telling = false));
 		},
 		/** The sounds of a race. Only what the child itself takes and brings makes one. */

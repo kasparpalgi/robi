@@ -1,5 +1,6 @@
-import type { Job, RobotId, Vec3 } from '#lib/shared/save.ts';
+import { P1, type Job, type RobotId, type Vec3 } from '#lib/shared/save.ts';
 import { RIPE, SOWN, WATERED, stageOf } from './farm.ts';
+import { playerOf } from './players.ts';
 import { LEADING } from './robots/lead.ts';
 import { assign, drop } from './robots/orders.ts';
 import { say } from './robots/speak.ts';
@@ -45,7 +46,9 @@ const NEAR = 2.5; // blocks between the child and Kopp that count as "here"
 const HELLO = 8 * 20; // ticks of the fly-in and the first line
 
 const robotOf = (world: World, id: RobotId) => world.robots.find((r) => r.id === id);
-const childCell = (world: World) => world.player.pos.map(Math.floor) as Vec3;
+/** The five minutes are the first player's: the child whose island it is. */
+const child = (world: World) => playerOf(world, P1).pos;
+const childCell = (world: World) => child(world).map(Math.floor) as Vec3;
 const apart = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const busy = (world: World) => world.robots.some((r) => r.queue.some((j) => j.source === 'child'));
 const trampoline = (world: World) => world.treasures.find((t) => t.id === 'trampoline' && !t.found);
@@ -59,7 +62,7 @@ export function countBlocks(world: World): number {
 
 /** A cell on the ground `d` blocks from the child, towards (x, z). */
 function nextToChild(world: World, [x, , z]: readonly number[], d: number): Vec3 {
-	const [px, , pz] = world.player.pos;
+	const [px, , pz] = child(world);
 	const k = d / (apart([x, 0, z], [px, 0, pz]) || 1);
 	const cx = Math.min(SIZE[0] - 2, Math.max(1, Math.floor(px + (x - px) * k)));
 	const cz = Math.min(SIZE[2] - 2, Math.max(1, Math.floor(pz + (z - pz) * k)));
@@ -105,8 +108,7 @@ export const STEPS: Step[] = [
 		lines: ['comeToMe'],
 		nudge: 'iCome',
 		marks: ['robot:kopp'],
-		done: (world) =>
-			apart(robotOf(world, 'kopp')?.pos ?? world.player.pos, world.player.pos) < NEAR,
+		done: (world) => apart(robotOf(world, 'kopp')?.pos ?? child(world), child(world)) < NEAR,
 		end: (world) => say(world, robotOf(world, 'kopp')!, 'arrived')
 	},
 	{
@@ -205,12 +207,12 @@ function next(world: World, now = false) {
 	if (now) tickIntro(world);
 }
 
-/** The avatar the child chose. Ends the first step. */
-export function chooseAvatar(world: World, look: number, color: number): boolean {
+/** The avatar a player chose. The child's own ends the first step. */
+export function chooseAvatar(world: World, by: string, look: number, color: number): boolean {
 	if (![look, color].every(Number.isInteger) || look < 0 || look > 5 || color < 0 || color > 7)
 		return false;
-	world.player.avatar = { look, color };
-	if (world.intro?.step === 'avatar') next(world);
+	playerOf(world, by).avatar = { look, color };
+	if (by === P1 && world.intro?.step === 'avatar') next(world);
 	return true;
 }
 

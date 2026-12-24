@@ -13,7 +13,7 @@ import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
-import { createAvatar, createFriend } from './avatar.ts';
+import { createAvatars, createFriend } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
@@ -91,12 +91,13 @@ export function createRenderer(
 	const puffs = createPuffs();
 	const planned = createPlanPreview();
 	scene.add(chunks.group, createSea(), ghost.mesh, objects.group, planned.group);
-	const avatar = createAvatar(world);
+	const avatars = createAvatars(world);
+	const avatar = avatars.mine;
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
 	const sparkles = createSparkles(world);
-	scene.add(avatar.group, avatar.ring, friend.group, robots.group, animals.group, sparkles.mesh);
+	scene.add(avatars.group, friend.group, robots.group, animals.group, sparkles.mesh);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -119,7 +120,7 @@ export function createRenderer(
 		chunks.flush();
 		puffs.update(dt);
 		objects.update(dt);
-		avatar.update(dt);
+		avatars.update(dt);
 		friend.update(dt);
 		robots.update(dt);
 		animals.update(dt);

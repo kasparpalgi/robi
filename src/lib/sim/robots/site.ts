@@ -2,6 +2,7 @@ import type { Rot, Vec3 } from '#lib/shared/save.ts';
 import { expand, type Plan } from '../blueprints/index.ts';
 import type { Box } from '../collide.ts';
 import { cellOf } from '../path.ts';
+import { anyone } from '../players.ts';
 import { rings } from '../spots.ts';
 import type { World } from '../world.ts';
 import { layOut, surfaceAt, type PlanBuild } from './planToJobs.ts';
@@ -30,11 +31,11 @@ export function planAt(
 	return { at, plan: expand(blueprint, params, at, rot) as Plan };
 }
 
-/** Is the avatar inside a box, or right beside it? */
-const onMe = (world: World, { min, max }: Box) =>
-	cellOf(world.player.pos).every((v, i) => v >= min[i] - 1 && v <= max[i]);
+/** Is somebody inside a box, or right beside it? */
+const onSomebody = (world: World, { min, max }: Box) =>
+	anyone(world, (pos) => cellOf(pos).every((v, i) => v >= min[i] - 1 && v <= max[i]));
 
-/** Where the middle of a build can go: the nearest free spot to `near`, clear of the avatar. */
+/** Where the middle of a build can go: the nearest free spot to `near`, clear of the players. */
 export function findSite(
 	world: World,
 	blueprint: string,
@@ -44,7 +45,8 @@ export function findSite(
 	for (const [x, z] of rings(near[0], near[2], 0, 20)) {
 		const site = planAt(world, blueprint, [x, 0, z], 0, params);
 		if (!site) return null;
-		if (!onMe(world, site.plan.box) && !checkSite(world, site.plan)) return [x, site.at[1], z];
+		if (!onSomebody(world, site.plan.box) && !checkSite(world, site.plan))
+			return [x, site.at[1], z];
 	}
 	return null;
 }

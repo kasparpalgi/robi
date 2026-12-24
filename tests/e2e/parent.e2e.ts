@@ -166,7 +166,7 @@ test("restoring yesterday's snapshot brings that world back", async ({ page }) =
 	const name = `e2e-${Math.random().toString(36).slice(2, 8)}`;
 	const build = (x: number) =>
 		page.evaluate((dx) => {
-			const [px, , pz] = window.robi.world.player.pos;
+			const [px, , pz] = window.robi.world.players.get('p1')!.pos;
 			return window.robi.apply({
 				t: 'placeBlock',
 				at: [Math.floor(px) + dx, 3, Math.floor(pz)],

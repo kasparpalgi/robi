@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Command } from '../commands.ts';
 import { apply } from '../commands.ts';
-import { flatWorld } from '../testing.ts';
+import { flatWorld, p1 } from '../testing.ts';
 import { TICKS_PER_DAY, clockOf, step, timeOf } from '../tick.ts';
 import { drainEvents, type World } from '../world.ts';
 import { catalog } from './index.ts';
@@ -34,7 +34,7 @@ describe('every object in the catalogue', () => {
 		'%s can be placed, tapped and removed again',
 		(id) => {
 			const w = flatWorld();
-			w.player.pos = [31, 1, 28];
+			p1(w).pos = [31, 1, 28];
 			expect(apply(w, place(id, [30, 1, 30])).ok).toBe(true);
 			expect(tap(w)).toEqual({ ok: true, undo: [] });
 			expect(drainEvents(w).map((e) => e.t)).toContain('objectTapped');
@@ -85,22 +85,22 @@ describe('toggles and growing', () => {
 });
 
 describe('rides', () => {
-	const standNear = (w: World, x: number, z: number) => (w.player.pos = [x, 1, z]);
+	const standNear = (w: World, x: number, z: number) => (p1(w).pos = [x, 1, z]);
 
 	it('slides the avatar from the top of the slide to the bottom', () => {
 		const w = worldWith('slide');
 		standNear(w, 30.5, 34);
 		expect(tap(w)).toEqual({ ok: true, undo: [] });
-		expect(w.player.ride?.kind).toBe('slide');
+		expect(p1(w).ride?.kind).toBe('slide');
 		run(w, 0.5);
-		const mid = w.player.pos[1];
+		const mid = p1(w).pos[1];
 		expect(mid).toBeGreaterThan(1.2);
 		expect(mid).toBeLessThan(3); // between the top (y = 3) and the ground
 		run(w, 1);
-		expect(w.player.ride).toBeNull();
-		expect(w.player.pos[0]).toBeCloseTo(30.5, 5);
-		expect(w.player.pos[2]).toBeCloseTo(33.3, 5);
-		expect(w.player.pos[1]).toBe(1); // back on the ground
+		expect(p1(w).ride).toBeNull();
+		expect(p1(w).pos[0]).toBeCloseTo(30.5, 5);
+		expect(p1(w).pos[2]).toBeCloseTo(33.3, 5);
+		expect(p1(w).pos[1]).toBe(1); // back on the ground
 	});
 
 	it('turns the slide with the object', () => {
@@ -108,8 +108,8 @@ describe('rides', () => {
 		standNear(w, 33, 30.5);
 		tap(w);
 		run(w, 2);
-		expect(w.player.pos[0]).toBeCloseTo(29.7, 5); // a quarter turn: the slide runs towards −x
-		expect(w.player.pos[2]).toBeCloseTo(30.5, 5);
+		expect(p1(w).pos[0]).toBeCloseTo(29.7, 5); // a quarter turn: the slide runs towards −x
+		expect(p1(w).pos[2]).toBeCloseTo(30.5, 5);
 	});
 
 	it('sends the avatar swinging back and forth, then home to the seat', () => {
@@ -119,23 +119,23 @@ describe('rides', () => {
 		const zs: number[] = [];
 		for (let i = 0; i < 90; i++) {
 			step(w, 0.05);
-			zs.push(w.player.pos[2]);
+			zs.push(p1(w).pos[2]);
 		}
 		expect(Math.min(...zs)).toBeLessThan(30.5 - 0.5);
 		expect(Math.max(...zs)).toBeGreaterThan(30.5 + 0.5);
-		expect(w.player.ride).toBeNull();
-		expect(w.player.pos[2]).toBeCloseTo(30.5, 0);
+		expect(p1(w).ride).toBeNull();
+		expect(p1(w).pos[2]).toBeCloseTo(30.5, 0);
 	});
 
 	it('throws the avatar up from a trampoline, about four blocks', () => {
 		const w = worldWith('trampoline');
 		standNear(w, 33, 31);
 		tap(w);
-		expect(w.player.pos).toEqual([31, 2, 31]); // on the mat
+		expect(p1(w).pos).toEqual([31, 2, 31]); // on the mat
 		let top = 0;
 		for (let i = 0; i < 40; i++) {
 			step(w, 0.05);
-			top = Math.max(top, w.player.pos[1]);
+			top = Math.max(top, p1(w).pos[1]);
 		}
 		expect(top).toBeGreaterThan(5.5);
 		expect(top).toBeLessThan(6.5);
@@ -150,7 +150,7 @@ describe('rides', () => {
 		expect(clockOf(w.time)).toEqual({ day: 2, minute: 8 * 60 });
 		expect(drainEvents(w).map((e) => e.t)).toEqual(['dayBroke', 'objectTapped']);
 		run(w, 3);
-		expect(w.player.ride).toBeNull();
+		expect(p1(w).ride).toBeNull();
 	});
 
 	it('moves up to the same morning from an early hour', () => {
@@ -167,8 +167,8 @@ describe('rides', () => {
 			standNear(w, 10, 10);
 			drainEvents(w);
 			expect(tap(w)).toEqual({ ok: false, reason: 'tooFar' });
-			expect(w.player.ride).toBeNull();
-			expect(w.player.pos).toEqual([10, 1, 10]);
+			expect(p1(w).ride).toBeNull();
+			expect(p1(w).pos).toEqual([10, 1, 10]);
 			expect(w.events).toEqual([]);
 		}
 	});
@@ -180,40 +180,40 @@ describe('rides', () => {
 		run(w, 0.5);
 		apply(w, { t: 'steer', x: 1, z: 0, jump: false });
 		step(w, 0.05);
-		expect(w.player.ride).toBeNull();
+		expect(p1(w).ride).toBeNull();
 		tap(w);
-		expect(w.player.ride).not.toBeNull();
+		expect(p1(w).ride).not.toBeNull();
 		apply(w, { t: 'walkTo', at: [40, 1, 40] });
-		expect(w.player.ride).toBeNull();
+		expect(p1(w).ride).toBeNull();
 	});
 });
 
 describe('getting off a ride', () => {
 	it('puts the avatar at the end of a slide when it is asked to walk elsewhere', () => {
 		const w = worldWith('slide');
-		w.player.pos = [30.5, 1, 34];
+		p1(w).pos = [30.5, 1, 34];
 		tap(w);
 		run(w, 0.3);
-		expect(w.player.pos[1]).toBeGreaterThan(2); // still up on the platform
+		expect(p1(w).pos[1]).toBeGreaterThan(2); // still up on the platform
 		apply(w, { t: 'walkTo', at: [40, 1, 40] });
-		expect(w.player.ride).toBeNull();
-		expect(w.player.pos[0]).toBeCloseTo(30.5, 5);
-		expect(w.player.pos[1]).toBeCloseTo(1, 5);
-		expect(w.player.pos[2]).toBeCloseTo(33.3, 5);
+		expect(p1(w).ride).toBeNull();
+		expect(p1(w).pos[0]).toBeCloseTo(30.5, 5);
+		expect(p1(w).pos[1]).toBeCloseTo(1, 5);
+		expect(p1(w).pos[2]).toBeCloseTo(33.3, 5);
 	});
 });
 
 describe('stairs', () => {
 	it('can be walked up by tapping the top, and down again by tapping the ground', () => {
 		const w = worldWith('stairs', [30, 1, 30], 0);
-		w.player.pos = [31, 1, 28.5];
+		p1(w).pos = [31, 1, 28.5];
 		apply(w, { t: 'walkTo', at: [31, 3, 31] }); // the top step, 2 blocks above the ground
 		run(w, 3);
-		expect(w.player.pos[1]).toBe(3);
+		expect(p1(w).pos[1]).toBe(3);
 		apply(w, { t: 'walkTo', at: [31, 1, 34] });
 		run(w, 3);
-		expect(w.player.pos[1]).toBe(1);
-		expect(w.player.pos[2]).toBeCloseTo(34.5, 1);
+		expect(p1(w).pos[1]).toBe(1);
+		expect(p1(w).pos[2]).toBeCloseTo(34.5, 1);
 	});
 
 	it('can be climbed to the top from the low side, whichever way they face', () => {
@@ -232,12 +232,12 @@ describe('stairs', () => {
 				[0, -1],
 				[1, 0]
 			][rot];
-			w.player.pos = [x, 1, z];
+			p1(w).pos = [x, 1, z];
 			for (let i = 0; i < 15; i++) {
 				apply(w, { t: 'steer', x: dir[0], z: dir[1], jump: false });
 				step(w, 0.05);
 			}
-			expect(w.player.pos[1], `rot ${rot}`).toBe(3); // two blocks above the ground at y = 1
+			expect(p1(w).pos[1], `rot ${rot}`).toBe(3); // two blocks above the ground at y = 1
 		}
 	});
 });

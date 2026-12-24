@@ -8,6 +8,7 @@ import { letterBlock } from './letters.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
+import { playerOf } from './players.ts';
 import { endRace, friendAt, raceWon, startRace, upToStep, type Runner } from './race.ts';
 import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
@@ -69,6 +70,7 @@ export type Reason =
 	| 'badSteer'
 	| 'badLetter'
 	| 'badAvatar'
+	| 'unknownPlayer'
 	| 'unknownRobot'
 	| 'unknownCap'
 	| 'cannot' // the robot does not have that capability
@@ -92,8 +94,9 @@ export interface Edit {
 
 type WorldCommand = Exclude<Command, { t: 'undo' | 'redo' }>;
 
-/** Checks the command against the rules and, if it is allowed, carries it out. */
-export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | null {
+/** Checks the command of the player `by` against the rules and, if it is allowed, carries it out. */
+export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string): Reason | null {
+	const p = playerOf(world, by);
 	switch (cmd.t) {
 		case 'placeBlock': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
@@ -153,12 +156,11 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 			const obj = world.objects.get(cmd.id);
 			const def = obj && defOf(obj.defId);
 			if (!obj || !def) return 'unknownObject';
-			return runTap(world, obj, def) ? null : 'tooFar';
+			return runTap(world, p, obj, def) ? null : 'tooFar';
 		}
 		case 'walkTo': {
 			// Around what is in the way, to the spot or to the closest one that can be reached.
 			if (!inBounds(cmd.at)) return 'outOfBounds';
-			const p = world.player;
 			endRide(p); // a tap to walk gets off, at the end of the ride
 			const from = cellOf(p.pos);
 			const lane = world.race ? laneBox(world.race, 0) : undefined;
@@ -174,21 +176,21 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit): Reason | n
 				return 'badSteer';
 			const length = Math.hypot(x, z) || 1;
 			const scale = Math.min(1, length) / length;
-			world.player.steer = { x: x * scale, z: z * scale, jump };
+			p.steer = { x: x * scale, z: z * scale, jump };
 			return null;
 		}
 		case 'assignTask':
 			// Not undoable itself: what the robot builds is (one entry per build).
 			return assign(world, cmd.robot, cmd.task);
 		case 'startRow':
-			return startRow(world, cmd.robot, cmd.cards, cmd.near);
+			return startRow(world, cmd.robot, cmd.cards, cmd.near, by);
 		case 'stopRobots':
 			stopRobots(world);
 			return null;
 		case 'chooseAvatar':
-			return chooseAvatar(world, cmd.look, cmd.color) ? null : 'badAvatar';
+			return chooseAvatar(world, by, cmd.look, cmd.color) ? null : 'badAvatar';
 		case 'startRace':
-			return startRace(world, cmd.kind, cmd.level, cmd.friend, cmd.goal);
+			return startRace(world, by, cmd.kind, cmd.level, cmd.friend, cmd.goal);
 		case 'friendAt':
 			friendAt(world, cmd.at, cmd.has, cmd.done);
 			return null;

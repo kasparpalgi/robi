@@ -1,8 +1,8 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { shown, view } from '#lib/game.svelte.ts';
+import { act } from '#lib/me.ts';
 import { palette } from '#lib/render/palette.ts';
 import type { Renderer } from '#lib/render/scene.ts';
-import { apply } from '#lib/sim/commands.ts';
 import type { createDiary } from '#lib/sim/diary.ts';
 import type { World } from '#lib/sim/world.ts';
 import { buildCommand, inReach, targetCell } from './build.ts';
@@ -25,7 +25,7 @@ export function createTaps(
 	};
 	const walk = (x: number, y: number) => {
 		const at = renderer.pick(x, y);
-		if (at) apply(world, { t: 'walkTo', at });
+		if (at) act(world, { t: 'walkTo', at });
 	};
 	return {
 		tap(x, y) {
@@ -43,7 +43,7 @@ export function createTaps(
 			const cell = aimed(x, y, erase);
 			if (!cell) return;
 			if (!inReach(world, cell)) return walk(x, y); // too far: walk closer first
-			if (!apply(world, buildCommand(cell, erase, view.color, view.material)).ok) return;
+			if (!act(world, buildCommand(cell, erase, view.color, view.material)).ok) return;
 			if (!erase) diary.placed(cell);
 			renderer.puff(cell);
 			if (erase) sfx.pop();

@@ -88,7 +88,7 @@ async function tap(page: Page, id: string) {
 					const { world, view } = window.robi;
 					return {
 						obj: world.objects.get(id),
-						player: world.player,
+						player: world.players.get('p1')!,
 						tool: view.tool,
 						sel: view.selected
 					};
@@ -217,8 +217,8 @@ test('the avatar rides the slide, the swing and the trampoline, and climbs the s
 	const swing = await put('swing', [28, 3, 30]);
 	const trampoline = await put('trampoline', [34, 3, 34]);
 	await put('stairs', [31, 3, 27], 2);
-	const ride = () => page.evaluate(() => window.robi.world.player.ride?.kind ?? null);
-	const feet = () => page.evaluate(() => window.robi.world.player.pos);
+	const ride = () => page.evaluate(() => window.robi.world.players.get('p1')!.ride?.kind ?? null);
+	const feet = () => page.evaluate(() => window.robi.world.players.get('p1')!.pos);
 
 	await tap(page, slide);
 	await expect.poll(ride, { timeout: 30_000 }).toBe('slide');
@@ -240,12 +240,14 @@ test('the avatar rides the slide, the swing and the trampoline, and climbs the s
 	// The stairs rise towards −z (turned half way round). Walk to their foot, then up with the keys' own command.
 	await page.evaluate(() => window.robi.apply({ t: 'walkTo', at: [32, 3, 31] }));
 	await expect.poll(async () => (await feet())[2], { timeout: 60_000 }).toBeLessThan(31.7);
-	await expect.poll(() => page.evaluate(() => window.robi.world.player.target)).toBeNull();
+	await expect
+		.poll(() => page.evaluate(() => window.robi.world.players.get('p1')!.target))
+		.toBeNull();
 	await page.evaluate(
 		() =>
 			new Promise<void>((done) => {
 				const t = setInterval(() => {
-					const p = window.robi.world.player.pos;
+					const p = window.robi.world.players.get('p1')!.pos;
 					const stop = p[2] < 27.6 || p[1] >= 5;
 					window.robi.apply({ t: 'steer', x: 0, z: stop ? 0 : -1, jump: false });
 					if (stop) (clearInterval(t), done());

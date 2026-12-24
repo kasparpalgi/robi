@@ -8,6 +8,7 @@ import { cellOf } from './path.ts';
 import { load, toSave } from './serialize.ts';
 import { TICK_SECONDS, step } from './tick.ts';
 import { buildingBlock, drainEvents, type World } from './world.ts';
+import { p1 } from './testing.ts';
 
 const island = () => {
 	const w = createWorld(2026);
@@ -32,7 +33,7 @@ function until(w: World, stepId: string | null, ticks = 6000) {
 
 /** The child puts a block down beside the avatar. */
 function placeBlock(w: World, color: number, dx: number) {
-	const [x, y, z] = cellOf(w.player.pos);
+	const [x, y, z] = cellOf(p1(w).pos);
 	expect(
 		apply(w, { t: 'placeBlock', at: [x + dx, y, z + 2], block: buildingBlock(color, 0) }).ok
 	).toBe(true);
@@ -46,7 +47,7 @@ describe('the first five minutes', () => {
 		expect(w.intro?.step).toBe('avatar'); // waits for the picker
 		expect(apply(w, { t: 'chooseAvatar', look: 9, color: 0 }).ok).toBe(false);
 		expect(apply(w, { t: 'chooseAvatar', look: 3, color: 6 }).ok).toBe(true);
-		expect(w.player.avatar).toEqual({ look: 3, color: 6 });
+		expect(p1(w).avatar).toEqual({ look: 3, color: 6 });
 		expect(w.intro?.step).toBe('hello');
 		expect(w.time).toBe(time); // the sun waits for the intro
 	});
@@ -56,7 +57,7 @@ describe('the first five minutes', () => {
 		apply(w, { t: 'chooseAvatar', look: 0, color: 0 });
 		step(w, TICK_SECONDS);
 		expect(said(w)).toEqual(['kopp.hello']);
-		const [px, , pz] = w.player.pos;
+		const [px, , pz] = p1(w).pos;
 		expect([kopp(w).pos[0] - px, kopp(w).pos[2] - pz]).toEqual([0, -6]); // where the avatar looks
 		until(w, 'walk');
 		expect(introScreen('walk').unlocked).toEqual([]);
@@ -65,7 +66,7 @@ describe('the first five minutes', () => {
 		expect(until(w, 'choose')).toContain('kopp.arrived');
 		expect(introScreen('choose').cards).toEqual(['house', 'tower', 'slideTower']);
 
-		const [x, y, z] = cellOf(w.player.pos);
+		const [x, y, z] = cellOf(p1(w).pos);
 		const order = { blueprint: 'tower', params: {}, at: [x + 3, y, z + 3] };
 		expect(
 			apply(w, { t: 'assignTask', robot: 'kopp', task: { cap: 'build', args: order } }).ok
@@ -106,7 +107,7 @@ describe('the first five minutes', () => {
 		apply(w, {
 			t: 'assignTask',
 			robot: 'tilk',
-			task: { cap: 'move', args: { to: cellOf(w.player.pos) } }
+			task: { cap: 'move', args: { to: cellOf(p1(w).pos) } }
 		});
 		until(w, null);
 	});

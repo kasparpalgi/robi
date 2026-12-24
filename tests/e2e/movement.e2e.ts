@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const pos = (page: Page) => page.evaluate(() => [...window.robi.world.player.pos]);
+const pos = (page: Page) => page.evaluate(() => [...window.robi.world.players.get('p1')!.pos]);
 const distance = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 async function open(page: Page, query = '?test&fps') {
@@ -17,7 +17,7 @@ async function open(page: Page, query = '?test&fps') {
 const walked = (page: Page, from: number[], blocks: number) =>
 	page.waitForFunction(
 		([f, n]) => {
-			const p = window.robi.world.player.pos;
+			const p = window.robi.world.players.get('p1')!.pos;
 			return Math.hypot(p[0] - f[0], p[2] - f[2]) >= n;
 		},
 		[from, blocks] as const,
@@ -33,9 +33,9 @@ test('a tap on the ground walks the avatar there', async ({ page }) => {
 	const start = await pos(page);
 
 	await page.mouse.click(x, y);
-	await page.waitForFunction(() => window.robi.world.player.target !== null);
+	await page.waitForFunction(() => window.robi.world.players.get('p1')!.target !== null);
 	await page.screenshot({ path: 'test-results/tap-walking.png' });
-	await page.waitForFunction(() => window.robi.world.player.target === null, null, {
+	await page.waitForFunction(() => window.robi.world.players.get('p1')!.target === null, null, {
 		timeout: 60_000
 	});
 
@@ -84,7 +84,7 @@ test('arrow keys walk the way the camera looks, WASD turns the camera, and Space
 	await page.waitForTimeout(1500); // let it settle on the ground
 	const ground = (await pos(page))[1];
 	await page.keyboard.down('Space');
-	await page.waitForFunction((g) => window.robi.world.player.pos[1] > g + 0.3, ground, {
+	await page.waitForFunction((g) => window.robi.world.players.get('p1')!.pos[1] > g + 0.3, ground, {
 		timeout: 30_000,
 		polling: 'raf'
 	});
@@ -96,7 +96,7 @@ test('the mouse taps, however much it slips, and turns the camera only while ðŸ‘
 }) => {
 	await open(page);
 	const look = () => page.evaluate(() => window.robi.renderer.camera.forward());
-	const target = () => page.evaluate(() => window.robi.world.player.target);
+	const target = () => page.evaluate(() => window.robi.world.players.get('p1')!.target);
 	const { width, height } = page.viewportSize()!;
 	const drag = async () => {
 		await page.mouse.move(width * 0.55, height * 0.7);

@@ -1,3 +1,4 @@
+import { myPlayer } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import { objectBox } from '#lib/sim/collide.ts';
 import { cellOf } from '#lib/sim/path.ts';
@@ -26,7 +27,7 @@ export function createMarks(world: World, renderer: Renderer) {
 	/** The point of the world a mark stands for. */
 	function pointOf(mark: string): readonly number[] | null {
 		if (mark === 'race') return world.race?.step === 'run' ? goalOf(world.race, 0) : null;
-		const [x, , z] = world.player.pos;
+		const [x, , z] = myPlayer(world).pos;
 		const id = mark === 'target' ? world.intro?.target : mark.split(':')[1];
 		const robot = world.robots.find((r) => r.id === id);
 		if (robot) {
@@ -41,7 +42,7 @@ export function createMarks(world: World, renderer: Renderer) {
 	}
 
 	return (mark: string): [number, number] | null => {
-		const [x, y, z] = cellOf(world.player.pos);
+		const [x, y, z] = cellOf(myPlayer(world).pos);
 		if (mark === 'ahead') {
 			const [fx, fz] = renderer.camera.forward();
 			return seen(renderer.screenAt([x + 0.5 + fx * 3, y, z + 0.5 + fz * 3]));
@@ -50,7 +51,7 @@ export function createMarks(world: World, renderer: Renderer) {
 		if (!p) return null;
 		const here = seen(renderer.screenAt(p));
 		if (here) return here;
-		const [px, , pz] = world.player.pos;
+		const [px, , pz] = myPlayer(world).pos;
 		const k = STEP / (Math.hypot(p[0] - px, p[2] - pz) || 1);
 		return seen(renderer.screenAt([px + (p[0] - px) * k, y, pz + (p[2] - pz) * k]));
 	};

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { P1 } from '#lib/shared/save.ts';
 import { apply } from '../commands.ts';
 import { load, toSave } from '../serialize.ts';
 import { flatWorld } from '../testing.ts';
@@ -11,7 +12,7 @@ import { ROBOT_IDS } from './walk.ts';
 const build = (w: World, blueprint = 'house', at = [30, 1, 20]) =>
 	apply(w, { t: 'assignTask', robot: 'kopp', task: { cap: 'build', args: { blueprint, at } } });
 const help = (w: World, robot: 'kopp' | 'tilk' | 'piilu') => {
-	const task = taskFor(w, { robot, job: 'help', thing: null }, [32, 1, 26]);
+	const task = taskFor(w, { robot, job: 'help', thing: null }, [32, 1, 26], P1);
 	return typeof task === 'string' ? task : apply(w, { t: 'assignTask', robot, task }).ok;
 };
 const helpers = (w: World) => ROBOT_IDS.filter((id) => toHelp(w, id));

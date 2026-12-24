@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bank } from '#lib/i18n/bank.ts';
-import type { Vec3 } from '#lib/shared/save.ts';
+import { P1, type Vec3 } from '#lib/shared/save.ts';
 import { EMPTY, RIPE, SOWN, stageOf } from '../farm.ts';
 import { apply } from '../commands.ts';
 import { createWorld } from '../island.ts';
@@ -18,7 +18,7 @@ const orders: Order[] = ROBOT_IDS.flatMap((robot) =>
 );
 const NEAR: Vec3 = [32, 1, 26];
 const give = (w: World, order: Order, near = NEAR) => {
-	const task = taskFor(w, order, near);
+	const task = taskFor(w, order, near, P1);
 	if (typeof task === 'string') return task;
 	expect(apply(w, { t: 'assignTask', robot: order.robot, task })).toMatchObject({ ok: true });
 	for (let i = 0; i < 3000 && w.robots.some((r) => r.queue.length); i++) step(w, TICK_SECONDS);
@@ -55,7 +55,7 @@ describe('the words of the command builder', () => {
 	it('all but a build are a task the robot takes', () => {
 		for (const o of orders.filter((o) => o.job !== 'build')) {
 			const w = createWorld(2026);
-			const task = taskFor(w, o, [32, 3, 26]);
+			const task = taskFor(w, o, [32, 3, 26], P1);
 			if (typeof task === 'string') expect(bank[task], task).toBeDefined();
 			else expect(apply(w, { t: 'assignTask', robot: o.robot, task })).toMatchObject({ ok: true });
 		}
@@ -101,8 +101,12 @@ describe('the small jobs', () => {
 		expect(stageOf(w.objects.get('near')!)).toBe(SOWN);
 		expect(stageOf(w.objects.get('far')!)).toBe(EMPTY);
 		give(w, { robot: 'tilk', job: 'water', thing: null });
-		expect(taskFor(w, { robot: 'tilk', job: 'water', thing: null }, NEAR)).toBe('tilk.alreadyWet');
-		expect(taskFor(w, { robot: 'tilk', job: 'harvest', thing: null }, NEAR)).toBe('tilk.waitGrow');
+		expect(taskFor(w, { robot: 'tilk', job: 'water', thing: null }, NEAR, P1)).toBe(
+			'tilk.alreadyWet'
+		);
+		expect(taskFor(w, { robot: 'tilk', job: 'harvest', thing: null }, NEAR, P1)).toBe(
+			'tilk.waitGrow'
+		);
 		bed(w, 'near', 30, RIPE);
 		give(w, { robot: 'tilk', job: 'harvest', thing: null });
 		expect(stageOf(w.objects.get('near')!)).toBe(EMPTY);

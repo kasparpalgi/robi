@@ -1,6 +1,7 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
 import {
 	Challenge,
+	P1,
 	type Halted,
 	type Job,
 	type ObjectInstance,
@@ -9,11 +10,12 @@ import {
 	type Vec3
 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
+import { newPlayer } from './players.ts';
 import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
 import type { Row } from './robots/row.ts';
 
-// The world's state: the block grid, the objects, the player and the clock. Only sim commands
+// The world's state: the block grid, the objects, the players and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
 
 export const SIZE = [64, 32, 64] as const;
@@ -100,7 +102,7 @@ export interface World {
 	nextId: number; // the next object is `o${nextId}`
 	time: number; // ticks since day 1 began (tick.ts)
 	acc: number; // real seconds not yet ticked
-	player: Player;
+	players: Map<string, Player>; // by id, the first one first (players.ts)
 	robots: Robot[];
 	row: Row | null; // the row of cards a robot is doing (robots/row.ts). Not saved: a reload ends it after the card it is at
 	halted: Halted[]; // the build that ✋ left half done (robots/help.ts)
@@ -170,7 +172,7 @@ export function onceToday(world: World, what: string): boolean {
 
 export const drainEvents = (world: World): GameEvent[] => world.events.splice(0);
 
-/** All air, 08:00 on day 1, the player in the middle. island.ts fills it. */
+/** All air, 08:00 on day 1, one player in the middle. island.ts fills it. */
 export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string } = {}): World {
 	return {
 		id: meta.id ?? 'main',
@@ -181,16 +183,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		nextId: 1,
 		time: 8 * TICKS_PER_HOUR,
 		acc: 0,
-		player: {
-			pos: [SX / 2 + 0.5, SY - 2, SZ / 2 + 0.5],
-			vy: 0,
-			onGround: false,
-			target: null,
-			path: [],
-			steer: { x: 0, z: 0, jump: false },
-			ride: null,
-			avatar: { look: 0, color: 0 }
-		},
+		players: new Map([[P1, newPlayer([SX / 2 + 0.5, SY - 2, SZ / 2 + 0.5])]]),
 		robots: [],
 		row: null,
 		halted: [],

@@ -6,10 +6,11 @@ import { letterOf } from './letters.ts';
 import { load, toSave } from './serialize.ts';
 import { flatSpot } from './spots.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
+import { p1 } from './testing.ts';
 
 const setup = () => {
 	const w = createWorld(2026);
-	const at = flatSpot(w, 1, 1, w.player.pos.map(Math.floor) as Vec3)!;
+	const at = flatSpot(w, 1, 1, p1(w).pos.map(Math.floor) as Vec3)!;
 	const drop = (letter: string, where = at) =>
 		apply(w, { t: 'dropLetter', letter, at: where, color: 3 });
 	return { w, at, drop };

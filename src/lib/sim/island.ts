@@ -1,5 +1,6 @@
-import type { ObjectInstance, Size } from '#lib/shared/save.ts';
+import { P1, type ObjectInstance, type Size } from '#lib/shared/save.ts';
 import { fits } from './collide.ts';
+import { playerOf } from './players.ts';
 import { createRng, type Rng } from './rng.ts';
 import { spawnRobots } from './robots/walk.ts';
 import {
@@ -42,7 +43,7 @@ export function createWorld(seed: number, meta: { id?: string; createdAt?: strin
 	for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) column(world, x, z, hill, lake);
 	carveCave(world, hill);
 	for (const wood of woods) plantWood(world, rng, wood);
-	world.player.pos = [SX / 2 + 0.5, MEADOW, SZ / 2 + 0.5];
+	playerOf(world, P1).pos = [SX / 2 + 0.5, MEADOW, SZ / 2 + 0.5];
 	spawnRobots(world);
 	return world;
 }

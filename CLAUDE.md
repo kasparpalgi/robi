@@ -25,6 +25,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
 - **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
+- **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
+  On the page use `act(world, cmd)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
+  that looks for the child, `anyone` for whether a place is free. In a race only the runner's commands work (`race.by`). The intro is `p1`'s.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
 - **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`). A mouse drag turns it only while 👀 (`view.look`)

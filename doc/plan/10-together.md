@@ -42,6 +42,9 @@ page on an island saves it, and any other is a visitor.
 the other one when it wakes. What it had built and not saved is kept as a copy, and the parent can take it back at `/vanem`. A crashed or closed
 game frees the island within 30 seconds.
 
+**Built in 034:** row 3. `World.players` by id (`p1` is the child whose island it is), and `apply(world, cmd, group, by)` says who gives a command.
+Nothing new to see: there is still one player on each computer's island until `035` puts the commands in order.
+
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.
 

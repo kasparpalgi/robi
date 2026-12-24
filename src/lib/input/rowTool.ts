@@ -1,7 +1,7 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { closePanels, nothingOpen, view } from '#lib/game.svelte.ts';
+import { act } from '#lib/me.ts';
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
-import { apply } from '#lib/sim/commands.ts';
 import { LONGEST, type Card, type Condition, type Row } from '#lib/sim/robots/row.ts';
 import type { World } from '#lib/sim/world.ts';
 
@@ -49,7 +49,7 @@ export function createRowTool(world: World, ahead: () => Vec3) {
 			if (!view.row) return;
 			const { robot } = view.row;
 			const cards = view.row.cards.map((c) => ({ ...c }));
-			if (!apply(world, { t: 'startRow', robot, cards, near: ahead() }).ok) return sfx.nope();
+			if (!act(world, { t: 'startRow', robot, cards, near: ahead() }).ok) return sfx.nope();
 			running = world.row;
 			closePanels();
 		},

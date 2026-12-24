@@ -4,6 +4,7 @@ import { blueprints } from '../blueprints/index.ts';
 import { defOf } from '../catalog/index.ts';
 import { EMPTY, RIPE, SOWN, WATERED, bedsAt } from '../farm.ts';
 import { cellOf } from '../path.ts';
+import { playerOf } from '../players.ts';
 import { placesOf, type Place } from '../places.ts';
 import { beside, flatSpot } from '../spots.ts';
 import { toHelp } from './help.ts';
@@ -44,14 +45,19 @@ export function answerOf({ robot, job }: Order): string {
 }
 
 /**
- * The task for a finished command, round `near`. When there is nothing to do, the line (a voice id)
+ * The task for a finished command of the player `by`, round `near`. When there is nothing to do, the line (a voice id)
  * that says why. A build is not here: the child picks its spot first (site.ts).
  */
-export function taskFor(world: World, { robot, job, thing }: Order, near: Vec3): Task | string {
+export function taskFor(
+	world: World,
+	{ robot, job, thing }: Order,
+	near: Vec3,
+	by: string
+): Task | string {
 	const far = ([x, , z]: Vec3) => Math.hypot(x - near[0], z - near[2]);
 	const bed = (stage: number) =>
 		bedsAt(world, stage).toSorted((a, b) => far(a.at) - far(b.at))[0]?.id;
-	const here = () => beside(world, cellOf(world.player.pos));
+	const here = () => beside(world, cellOf(playerOf(world, by).pos));
 	switch (job) {
 		case 'come':
 			return { cap: 'move', args: { to: here() } };

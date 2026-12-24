@@ -9,6 +9,7 @@ import { flatSpot } from '#lib/sim/spots.ts';
 import type { World } from '#lib/sim/world.ts';
 import { createLetterTool } from './letterTool.ts';
 import { createRowTool } from './rowTool.ts';
+import { p1 } from '#lib/sim/testing.ts';
 
 let world: World;
 const come = { job: 'come', thing: null, when: null } as const;
@@ -22,7 +23,7 @@ const setup = (waits: (() => void)[] | null = null, askWord = () => false) => {
 		saying: async (id) => said.push(id),
 		send: (letter, right) => sent.push([letter, right]),
 		askWord,
-		spot: () => flatSpot(world, 1, 1, world.player.pos.map(Math.floor) as Vec3),
+		spot: () => flatSpot(world, 1, 1, p1(world).pos.map(Math.floor) as Vec3),
 		screenAt: () => [10, 10],
 		landed: () => said.push('landed'),
 		wait: () => (waits ? new Promise<void>((done) => waits.push(done)) : Promise.resolve())

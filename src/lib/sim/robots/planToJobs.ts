@@ -94,10 +94,12 @@ export function layOut(
 	if (parts.length > MAX_PARTS || parts.length + objects.length === 0) return 'badArgs';
 	const placed: Placed[] = [];
 	const boxes: Box[] = [];
-	const [mx, my, mz] = cellOf(world.player.pos);
-	const me: Box = { min: [mx, my, mz], max: [mx + 1, my + 2, mz + 1] };
-	/** Is something else of the plan, or the avatar, in the way? */
-	const taken = (box: Box) => [me, ...boxes].some((b) => close(b, box, 1));
+	const bodies = [...world.players.values()].map(({ pos }): Box => {
+		const [x, y, z] = cellOf(pos);
+		return { min: [x, y, z], max: [x + 1, y + 2, z + 1] };
+	});
+	/** Is something else of the plan, or a player, in the way? */
+	const taken = (box: Box) => [...bodies, ...boxes].some((b) => close(b, box, 1));
 	for (const { template: blueprint, params = {}, at: hint, attach } of parts) {
 		const rot = attach ? TURN[attach.side] : 0;
 		const own = expand(blueprint, params, [0, 0, 0], rot);

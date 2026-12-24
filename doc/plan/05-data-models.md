@@ -4,7 +4,8 @@ Five separate things are stored, each in its own file, as the request asks ("kee
 state separate"). All of them are zod schemas in `src/lib/shared/`, and each type below is
 `z.infer` of its schema. The sketches show the shape. Task 003 wrote the real `WorldSave` in
 `src/lib/shared/save.ts` with the fields that exist so far. Each later task adds its own fields with
-`.default(…)`, so an older v1 file still loads. Only a change that breaks old files bumps `version`.
+`.default(…)`, so an older file still loads. Only a change that breaks old files bumps `version`
+(now 2: task 034 made `player` the first of the `players`).
 
 ```
 data/
@@ -24,7 +25,7 @@ type Vec3 = [x: number, y: number, z: number];      // whole blocks, y is up
 type Rot = 0 | 1 | 2 | 3;                            // quarter turns
 
 interface WorldSave {
-  version: 1;                                        // migrations run on load
+  version: 2;                                        // migrations run on load
   id: string; seed: number;                          // the seed drives every random event
   createdAt: string; savedAt: string;
   clock: { day: number; minute: number };            // game time. 1 day = 10 real minutes
@@ -33,7 +34,7 @@ interface WorldSave {
                                                      // 49..53 = grass, dirt, sand, rock, water (sim/world.ts)
   objects: ObjectInstance[];
   robots: RobotState[];
-  player: { pos: Vec3; avatar: { look: number; color: number } };
+  players: { id: string; pos: [number, number, number]; avatar: { look: number; color: number } }[];   // `p1` is the child whose island it is
   treasures: { id: string; at: Vec3; found: boolean }[];   // `id` is the catalogue object inside, locked until found
   onboarding: { step: number; done: boolean };
   customDefs: ObjectDef[];                           // M4: objects the child invented
@@ -116,7 +117,7 @@ type TapAction = "toggle" | "grow" | "slideAvatar" | "swingAvatar" | "trampoline
 ```
 
 A tap changes `state` (`on`, `stage`) directly and is not undoable. A ride (`slideAvatar`, `swingAvatar`, `nap`) is a
-short path in `world.player.ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise).
+short path in the player's `ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise).
 
 interface Blueprint {                                // sim/blueprints/ (task 010): house, treehouse, tower…
   id: string;                                        // its name is the voice id `things.<id>`

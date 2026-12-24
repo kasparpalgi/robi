@@ -1,10 +1,10 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { WISH, closePanels, view } from '#lib/game.svelte.ts';
+import { act, me, myPlayer } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Plan } from '#lib/shared/plan.ts';
 import type { RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
-import { apply } from '#lib/sim/commands.ts';
 import { cellOf } from '#lib/sim/path.ts';
 import { ideas, type Idea } from '#lib/sim/robots/ideas.ts';
 import type { HeardOrder } from '#lib/sim/robots/hear.ts';
@@ -25,9 +25,9 @@ export function createOrderTool(world: World, renderer: Renderer) {
 	let shown = '';
 	let wish: ReturnType<typeof findPlanSite> = null; // the AI plan's build that waits for ✔
 	let wished: Parameters<typeof findPlanSite>[1] | null = null; // and what it is made of
-	const give = (robot: RobotId, task: Task) => apply(world, { t: 'assignTask', robot, task }).ok;
+	const give = (robot: RobotId, task: Task) => act(world, { t: 'assignTask', robot, task }).ok;
 	const ahead = (): Vec3 => {
-		const [x, y, z] = cellOf(world.player.pos);
+		const [x, y, z] = cellOf(myPlayer(world).pos);
 		const [fx, fz] = renderer.camera.forward();
 		return [x + Math.round(fx * AHEAD), y, z + Math.round(fz * AHEAD)];
 	};
@@ -102,12 +102,12 @@ export function createOrderTool(world: World, renderer: Renderer) {
 				view.placing = { thing: order.thing, params, cell, rot: 0, ok: true };
 				return voice.say('kopp.preview');
 			}
-			const task = taskFor(world, order, near);
+			const task = taskFor(world, order, near, me);
 			if (typeof task === 'string') return voice.say(task);
 			voice.say(give(order.robot, task) ? answerOf(order) : `${order.robot}.failed`);
 			// "Kolm puud": the others go a few steps to the side.
 			for (let i = 1; i < Math.min(count, 5) && order.thing !== 'carrot'; i++) {
-				const next = taskFor(world, order, [near[0] + 3 * i, near[1], near[2]]);
+				const next = taskFor(world, order, [near[0] + 3 * i, near[1], near[2]], me);
 				if (typeof next !== 'string') give(order.robot, next);
 			}
 		},
@@ -140,8 +140,8 @@ export function createOrderTool(world: World, renderer: Renderer) {
 			}
 			view.placing = null;
 			const [x, y, z] = siteOf(here.plan.box).stand;
-			const [px, , pz] = world.player.pos;
-			if (Math.hypot(x - px, z - pz) > WATCH) apply(world, { t: 'walkTo', at: [x, y, z + 3] });
+			const [px, , pz] = myPlayer(world).pos;
+			if (Math.hypot(x - px, z - pz) > WATCH) act(world, { t: 'walkTo', at: [x, y, z + 3] });
 		},
 		/** 💡: three things the island could use now. */
 		think() {

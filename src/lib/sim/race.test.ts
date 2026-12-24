@@ -12,6 +12,7 @@ import { GAMES, KINDS } from './races/index.ts';
 import { load, toSave } from './serialize.ts';
 import { TICK_SECONDS, step } from './tick.ts';
 import { blockAt, buildingBlock, drainEvents, type World } from './world.ts';
+import { p1 } from './testing.ts';
 
 const island = () => {
 	const w = createWorld(2026);
@@ -37,7 +38,7 @@ function keys(slow: number, jumps = true): Player {
 		const race = w.race!;
 		const { has } = race.sides[0];
 		if (has !== had) [had, turned] = [has, t];
-		const [x, y, z] = w.player.pos;
+		const [x, y, z] = p1(w).pos;
 		const [gx, , gz] = goalOf(race, 0);
 		const d = Math.hypot(gx - x, gz - z);
 		const go = t - turned >= slow;
@@ -87,13 +88,13 @@ describe('a race against a robot', () => {
 	it('counts down before anyone may run', () => {
 		const w = island();
 		start(w);
-		const from = [...w.player.pos];
+		const from = [...p1(w).pos];
 		const left: number[] = [];
 		while (w.race!.step === 'count') {
 			apply(w, { t: 'steer', x: 0, z: -1, jump: false });
 			step(w, TICK_SECONDS);
 			left.push(...drainEvents(w).flatMap((e) => (e.t === 'raceCount' ? [e.left] : [])));
-			if (w.race!.step === 'count') expect(w.player.pos[2]).toBe(from[2]);
+			if (w.race!.step === 'count') expect(p1(w).pos[2]).toBe(from[2]);
 		}
 		expect(left).toEqual([3, 2, 1, 0]);
 	});
@@ -150,9 +151,9 @@ describe('a race against a robot', () => {
 		const tap = () => {
 			apply(w, { t: 'walkTo', at: [tower[0], tower[1], tower[2] + 1] });
 			for (let i = 0; i < 60; i++) step(w, TICK_SECONDS);
-			return w.player.pos[2] - w.race!.at[2];
+			return p1(w).pos[2] - w.race!.at[2];
 		};
-		w.player.pos = [tower[0] + 0.5, tower[1], w.race!.at[2] + 9.5]; // three cells from the step
+		p1(w).pos = [tower[0] + 0.5, tower[1], w.race!.at[2] + 9.5]; // three cells from the step
 		expect(tap()).toBeGreaterThan(7);
 		expect(tap()).toBeLessThan(3);
 	});
@@ -167,8 +168,8 @@ describe('what each race trains', () => {
 			step(w, TICK_SECONDS);
 		}
 		const { max } = laneBox(w.race!, 0);
-		expect(w.player.pos[0]).toBeLessThan(max[0]);
-		expect(w.player.pos[2]).toBeLessThan(max[2]);
+		expect(p1(w).pos[0]).toBeLessThan(max[0]);
+		expect(p1(w).pos[2]).toBeLessThan(max[2]);
 	});
 
 	it('every carrot bed can be reached by tapping it, along the ground', () => {
@@ -180,7 +181,7 @@ describe('what each race trains', () => {
 		const tap = taps(10);
 		const { won } = play(w, (w, t) => {
 			tap(w, t);
-			jumped.push(w.player.pos[1] - w.race!.at[1]);
+			jumped.push(p1(w).pos[1] - w.race!.at[1]);
 		});
 		expect(won).toBe(true);
 		expect(Math.max(...jumped)).toBeLessThan(0.01);
@@ -195,9 +196,9 @@ describe('what each race trains', () => {
 			seen.add(gates().join());
 			if (t < 200) return;
 			const [x, y, z] = cellIn(w.race!, 0, 0, 8);
-			w.player.pos = [x + 0.5, y, z + 0.5]; // stands in the near gate
+			p1(w).pos = [x + 0.5, y, z + 0.5]; // stands in the near gate
 			if (t > 260) expect(gates()[1]).toBe(false);
-			expect(w.player.pos[1]).toBe(y);
+			expect(p1(w).pos[1]).toBe(y);
 		});
 		expect([...seen].slice(0, 2).sort()).toEqual(['false,true', 'true,false']);
 	});
@@ -372,7 +373,7 @@ describe('the island during a race', () => {
 			const w = createWorld(seed);
 			wake(w);
 			for (const game of Object.values(GAMES)) {
-				const [x, y, z] = findCourse(w, game);
+				const [x, y, z] = findCourse(w, game, p1(w).pos);
 				const far = Math.hypot(x + widthOf(game) / 2 - 32, z + game.depth / 2 - 32);
 				expect(far, `seed ${seed}`).toBeLessThan(25);
 				expect(y).toBe(3); // the meadow

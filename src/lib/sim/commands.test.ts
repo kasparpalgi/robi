@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, UNDO_LIMIT, type Command } from './commands.ts';
 import { toSave } from './serialize.ts';
-import { flatWorld } from './testing.ts';
+import { flatWorld, p1 } from './testing.ts';
 import { AIR, WATER, blockAt, buildingBlock, drainEvents, index, type World } from './world.ts';
 
 const snap = (w: World) => JSON.stringify(toSave(w, ''));
@@ -104,7 +104,7 @@ describe('apply: each command and its undo', () => {
 		apply(w, { t: 'undo' });
 		expect(apply(w, { t: 'tapObject', id: 'o1' })).toEqual({ ok: true, undo: [] });
 		expect(apply(w, { t: 'walkTo', at: [40, 1, 32] })).toEqual({ ok: true, undo: [] });
-		expect(w.player.target).toEqual([40, 1, 32]);
+		expect(p1(w).target).toEqual([40, 1, 32]);
 		expect(w.undo).toHaveLength(3); // after one undo of four
 		expect(drainEvents(w).map((e) => e.t)).toEqual([
 			'objectPlaced',

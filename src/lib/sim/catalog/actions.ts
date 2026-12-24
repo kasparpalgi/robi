@@ -5,7 +5,15 @@ import { newDay } from '../day.ts';
 import { tend } from '../farm.ts';
 import { chat } from '../robots/speak.ts';
 import { openChest } from '../treasure.ts';
-import { DAWN, TICKS_PER_DAY, TICKS_PER_HOUR, hourOf, setObject, type World } from '../world.ts';
+import {
+	DAWN,
+	TICKS_PER_DAY,
+	TICKS_PER_HOUR,
+	hourOf,
+	setObject,
+	type Player,
+	type World
+} from '../world.ts';
 import type { ObjectDef } from './types.ts';
 
 // What a tap does to the world (the rest of a tap, the animation, is the renderer's). A tap is
@@ -16,9 +24,9 @@ const TRAMPOLINE_JUMP = 16; // blocks/s: about 4 blocks high
 const WAKE = 8; // o'clock, after a nap
 
 /** Does the tap work from here? Rides need the avatar close, the rest work from anywhere. */
-export function reaches(world: World, obj: ObjectInstance): boolean {
+export function reaches({ pos }: Player, obj: ObjectInstance): boolean {
 	const { min, max } = objectBox(obj);
-	const [px, py, pz] = world.player.pos;
+	const [px, py, pz] = pos;
 	const dx = Math.max(min[0] - px, 0, px - max[0]);
 	const dz = Math.max(min[2] - pz, 0, pz - max[2]);
 	return Math.hypot(dx, dz) <= NEAR && Math.abs(py - min[1]) <= 4;
@@ -27,9 +35,8 @@ export function reaches(world: World, obj: ObjectInstance): boolean {
 const patch = (world: World, obj: ObjectInstance, state: Record<string, number | boolean>) =>
 	setObject(world, obj.id, { ...obj, state: { ...obj.state, ...state } });
 
-/** Carries out a tap on an object. Returns false when the avatar is too far away for a ride. */
-export function runTap(world: World, obj: ObjectInstance, def: ObjectDef): boolean {
-	const p = world.player;
+/** Carries out a player's tap on an object. Returns false when the avatar is too far away for a ride. */
+export function runTap(world: World, p: Player, obj: ObjectInstance, def: ObjectDef): boolean {
 	const ride = (kind: Ride['kind'], from: Ride['from'], to: Ride['to']) => {
 		const [x0, , z0] = toWorld(obj, [0, 0, 0]);
 		const [x1, , z1] = toWorld(obj, [0, 0, 1]);
@@ -48,14 +55,14 @@ export function runTap(world: World, obj: ObjectInstance, def: ObjectDef): boole
 			}
 			break;
 		case 'open':
-			if (!reaches(world, obj)) return false;
+			if (!reaches(p, obj)) return false;
 			openChest(world, obj);
 			break;
 		case 'slideAvatar':
 		case 'swingAvatar':
 		case 'nap':
 		case 'trampoline': {
-			if (!reaches(world, obj)) return false;
+			if (!reaches(p, obj)) return false;
 			const seat = toWorld(obj, def.seat ?? [0.5, 1, 0.5]);
 			if (def.tap === 'trampoline') {
 				p.pos = seat;

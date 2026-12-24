@@ -4,9 +4,10 @@ import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
+import { playerOf } from './players.ts';
 import { keepInLane, tickRace } from './race.ts';
 import { tickRow } from './robots/row.ts';
-import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type World } from './world.ts';
+import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
 // give the same world. One game day is 10 real minutes.
@@ -37,13 +38,14 @@ export function step(world: World, dt: number): number {
 
 function tick(world: World) {
 	if (world.race) {
+		const runner = playerOf(world, world.race.by);
 		tickRace(world); // the rest of the island waits
-		walk(world);
+		walk(world, runner);
 		return keepInLane(world);
 	}
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
-	walk(world);
+	for (const p of world.players.values()) walk(world, p);
 	tickRow(world);
 	tickRobots(world);
 	if (world.living) tickAnimals(world);
@@ -56,9 +58,8 @@ function clock(world: World) {
 	if (t === DUSK * TICKS_PER_HOUR) nightFall(world);
 }
 
-/** The player walks along the path from walkTo, or where the keys and the stick point. */
-function walk(world: World) {
-	const p = world.player;
+/** A player walks along the path from walkTo, or where the keys and the stick point. */
+function walk(world: World, p: Player) {
 	const { x: sx, z: sz, jump } = p.steer;
 	if (sx || sz) endRide(p); // steering gets off, at the end of the ride
 	if (p.ride) {
@@ -83,7 +84,7 @@ function walk(world: World) {
 }
 
 /** The velocity for one tick along the path: a step of walking, round any corners it reaches. */
-function alongPath(p: World['player']): [number, number] {
+function alongPath(p: Player): [number, number] {
 	let left = WALK_SPEED * TICK_SECONDS;
 	let [cx, cz] = [p.pos[0], p.pos[2]];
 	let [dx, dz] = [0, 0];

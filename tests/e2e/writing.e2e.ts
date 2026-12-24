@@ -52,7 +52,9 @@ test('the keys write and nobody walks, until ✖', async ({ page }) => {
 	const state = () =>
 		page.evaluate(() => {
 			const { world, renderer } = window.robi;
-			return [...world.player.pos, ...renderer.camera.forward()].map((n) => n.toFixed(2)).join();
+			return [...world.players.get('p1')!.pos, ...renderer.camera.forward()]
+				.map((n) => n.toFixed(2))
+				.join();
 		});
 	const hold = async (key: string) => {
 		await page.keyboard.down(key);

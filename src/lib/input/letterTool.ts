@@ -1,10 +1,10 @@
 import { nothingOpen, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
+import { act } from '#lib/me.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { learn, type Send } from '#lib/learning-client.ts';
 import { isoDay, pick } from '#lib/shared/learning.ts';
 import { pickSlip } from '#lib/shared/slip.ts';
-import { apply } from '#lib/sim/commands.ts';
 import type { World } from '#lib/sim/world.ts';
 
 // "Kus on see täht?": now and then, while nothing else goes on, Kopp says the sound of a letter and the
@@ -108,7 +108,7 @@ export function createLetterTool(world: World, deps: LetterDeps) {
 			}
 			close();
 			const color = Math.floor(Math.random() * 10); // not white, not grey
-			if (at && apply(world, { t: 'dropLetter', letter, at, color }).ok) deps.landed(at);
+			if (at && act(world, { t: 'dropLetter', letter, at, color }).ok) deps.landed(at);
 		}
 	};
 }

@@ -63,12 +63,15 @@ interface Robi {
 				state?: Record<string, number | boolean>;
 			}
 		>;
-		player: {
-			pos: number[];
-			target: number[] | null;
-			ride: { kind: string } | null;
-			avatar: { look: number; color: number };
-		};
+		players: Map<
+			string,
+			{
+				pos: number[];
+				target: number[] | null;
+				ride: { kind: string } | null;
+				avatar: { look: number; color: number };
+			}
+		>;
 		robots: {
 			id: string;
 			pos: number[];

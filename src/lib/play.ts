@@ -16,13 +16,13 @@ import { touch } from '#lib/input/touch.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
 import { createWriteTool } from '#lib/input/writeTool.ts';
 import { sendAnswer } from '#lib/learning-client.ts';
+import { act, myPlayer } from '#lib/me.ts';
 import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
 import type { Saver } from '#lib/save-client.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { defOf } from '#lib/sim/catalog/index.ts';
-import { apply } from '#lib/sim/commands.ts';
 import { createDiary } from '#lib/sim/diary.ts';
 import { letterOf } from '#lib/sim/letters.ts';
 import { flatSpot } from '#lib/sim/spots.ts';
@@ -50,7 +50,7 @@ export function startGame(
 		// Held keys and the stick, once a frame; a quiet frame after they let go stops the avatar.
 		const cmd = steerCommand(keys.read(), touch, renderer.camera.forward());
 		const active = cmd.x !== 0 || cmd.z !== 0 || cmd.jump;
-		if (active || steering) apply(world, cmd);
+		if (active || steering) act(world, cmd);
 		steering = active;
 		const look = keys.look();
 		if (look.x || look.y) renderer.camera.orbit(-look.x * TURN * dt, -look.y * TURN * dt);
@@ -91,7 +91,7 @@ export function startGame(
 	};
 	/** Free ground ahead and to the right of the avatar, where it does not hide what lands. */
 	const spot = (w = 1, d = 1) => {
-		const [x, y, z] = world.player.pos;
+		const [x, y, z] = myPlayer(world).pos;
 		const [fx, fz] = renderer.camera.forward();
 		const near = [x + fx * 2 - fz * 2, y, z + fz * 2 + fx * 2].map(Math.floor) as Vec3;
 		return flatSpot(world, w, d, near);
@@ -103,7 +103,7 @@ export function startGame(
 		land(id) {
 			const def = defOf(id)!;
 			const at = spot(def.footprint[0], def.footprint[2]);
-			const ok = at && apply(world, placeCommand(def, at)).ok;
+			const ok = at && act(world, placeCommand(def, at)).ok;
 			if (ok) landed(at);
 			return Boolean(ok);
 		}
@@ -134,7 +134,7 @@ export function startGame(
 	};
 	const typed = view.ai && !world.intro && takeWish(); // a wish from the parent area
 	if (typed) void wishes.ask(typed.text, typed.robot).then((line) => line && notNow(line));
-	setTimeout(() => (view.thumbs = renderThumbnails(world.player.avatar)), 0); // a picture of each object for the catalogue
+	setTimeout(() => (view.thumbs = renderThumbnails(myPlayer(world).avatar)), 0); // a picture of each object for the catalogue
 
 	return {
 		renderer,
@@ -147,15 +147,15 @@ export function startGame(
 		where,
 		press: tool.press,
 		undo() {
-			if (apply(world, { t: 'undo' }).ok) sfx.rewind();
+			if (act(world, { t: 'undo' }).ok) sfx.rewind();
 		},
-		stopRobots: () => void apply(world, { t: 'stopRobots' }),
+		stopRobots: () => void act(world, { t: 'stopRobots' }),
 		/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
 		async goodnight(): Promise<string[]> {
 			view.ending = true;
 			closePanels();
 			tool.select(null);
-			apply(world, { t: 'bedtime' });
+			act(world, { t: 'bedtime' });
 			for (let i = 0; i < 30 && world.robots.some((r) => r.queue.length); i++)
 				await new Promise((r) => setTimeout(r, 500));
 			return renderer.photos(diary.today(world));

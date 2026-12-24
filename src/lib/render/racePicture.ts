@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
-import type { RaceKind, Vec3 } from '#lib/shared/save.ts';
+import { P1, type RaceKind, type Vec3 } from '#lib/shared/save.ts';
 import { SIDE_COLORS, cellIn, widthOf } from '#lib/sim/course.ts';
 import { createWorld } from '#lib/sim/island.ts';
 import { startRace, type Race } from '#lib/sim/race.ts';
@@ -36,7 +36,7 @@ export function raceBody(
 ): [Object3D, number[]] {
 	const world = createWorld(1);
 	spawnRobots(world);
-	startRace(world, kind, 0);
+	startRace(world, P1, kind, 0);
 	const race = world.race as Race;
 	const { game } = race;
 	const [width, depth] = [widthOf(game), game.depth];

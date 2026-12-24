@@ -1,5 +1,6 @@
 import type { Vec3 } from '#lib/shared/save.ts';
 import { blocked } from './collide.ts';
+import { anyone } from './players.ts';
 import { groundAt } from './robots/walk.ts';
 import { GRASS, blockAt, inBounds, isSolid, type World } from './world.ts';
 
@@ -17,7 +18,6 @@ export function* rings(x: number, z: number, r0: number, r1: number): Generator<
 
 /** The nearest w × d patch of the island's own ground, level, with nothing on it and nobody in it. */
 export function flatSpot(world: World, w: number, d: number, near: Vec3): Vec3 | null {
-	const [px, , pz] = world.player.pos;
 	for (const [x, z] of rings(near[0], near[2], 0, 20)) {
 		const y = groundAt(world, x, z);
 		const [min, max]: [Vec3, Vec3] = [
@@ -25,7 +25,9 @@ export function flatSpot(world: World, w: number, d: number, near: Vec3): Vec3 |
 			[x + w, y + 3, z + d]
 		];
 		if (!inBounds(min) || !inBounds(max) || blocked(world, { min, max })) continue;
-		if (px > x - 1 && px < x + w + 1 && pz > z - 1 && pz < z + d + 1) continue;
+		const here = ([px, , pz]: readonly number[]) =>
+			px > x - 1 && px < x + w + 1 && pz > z - 1 && pz < z + d + 1;
+		if (anyone(world, here)) continue;
 		const level = range(x, x + w - 1).every((i) =>
 			range(z, z + d - 1).every(
 				(k) => blockAt(world, i, y, k) === 0 && blockAt(world, i, y - 1, k) >= GRASS

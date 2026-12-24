@@ -1,5 +1,6 @@
 import type { Job } from '#lib/shared/save.ts';
 import { cellOf } from '../path.ts';
+import { nearestPlayer } from '../players.ts';
 import { beside } from '../spots.ts';
 import { chestOf } from '../treasure.ts';
 import type { Robot, World } from '../world.ts';
@@ -18,7 +19,7 @@ export function runLead(world: World, robot: Robot, job: Job, what: string): boo
 	const chest = chestOf(world, what);
 	if (!chest || chest.state?.on) return true; // open already
 	const spot = beside(world, chest.at);
-	const child = world.player.pos;
+	const child = nearestPlayer(world, robot.pos).pos;
 	const far = Math.hypot(child[0] - robot.pos[0], child[2] - robot.pos[2]);
 	const waits = () => {
 		robot.activity = 'idle';

@@ -13,12 +13,13 @@ import {
 	type Material,
 	type Object3D
 } from 'three';
+import { me, myPlayer } from '#lib/me.ts';
 import type { Friend } from '#lib/sim/race.ts';
-import type { World } from '#lib/sim/world.ts';
+import type { Player, World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
 import { carriedBlock, showCarried } from './race.ts';
 
-// The child's avatar: a round, friendly low-poly character built from primitives. 6 looks (what is
+// The players' avatars: each a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
 
 const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
@@ -54,14 +55,6 @@ function topOf(look: number, skin: MeshStandardMaterial): Object3D[] {
 		default:
 			return [part(new ConeGeometry(0.06, 0.26, 6), gold, 0, 1.58)];
 	}
-}
-
-export interface Avatar {
-	group: Group;
-	/** The smoothed feet position, and the way it faces (radians: forward is (sin, cos) in x, z). */
-	pos: [number, number, number];
-	readonly yaw: number;
-	update(dt: number): void;
 }
 
 /** The avatar's figure: a body that bobs, and two feet. */
@@ -141,10 +134,19 @@ export function createFriend(world: World) {
 	};
 }
 
-/** The avatar and the ring that shows where a tap sent it. Reads the world; never changes it. */
-export function createAvatar(world: World): Avatar & { ring: Mesh } {
-	const { look, color } = world.player.avatar;
-	const figure = createFigure(look, color, world.player.pos, 25); // the world ticks 20 times a second: this smooths the steps
+/** An avatar for each player, and the ring that shows where a tap sent this page's own. Reads the world; never changes it. */
+export function createAvatars(world: World) {
+	const group = new Group();
+	const figures = new Map<string, ReturnType<typeof createFigure>>();
+	const figureOf = (id: string, { avatar: { look, color }, pos }: Player) => {
+		let figure = figures.get(id);
+		if (!figure) {
+			figure = createFigure(look, color, pos, 25); // the world ticks 20 times a second: this smooths the steps
+			figures.set(id, figure);
+			group.add(figure.group);
+		}
+		return figure;
+	};
 
 	const ring = new Mesh(
 		new RingGeometry(0.28, 0.4, 24),
@@ -152,22 +154,23 @@ export function createAvatar(world: World): Avatar & { ring: Mesh } {
 	);
 	ring.rotation.x = -Math.PI / 2;
 	ring.visible = false;
+	group.add(ring);
 
 	return {
-		group: figure.group,
-		ring,
-		pos: figure.pos,
-		get yaw() {
-			return figure.yaw;
-		},
-		update(dt) {
-			figure.walk(dt, world.player.pos);
-			showCarried(figure.load, world, 'child');
-			const t = performance.now() / 1000;
-			const target = world.player.target;
+		group,
+		/** This page's own avatar: the camera follows it. */
+		mine: figureOf(me, myPlayer(world)),
+		update(dt: number) {
+			for (const [id, player] of world.players) {
+				const figure = figureOf(id, player);
+				figure.walk(dt, player.pos);
+				if (id === world.race?.by) showCarried(figure.load, world, 'child');
+				else figure.load.visible = false;
+			}
+			const { target } = myPlayer(world);
 			ring.visible = target !== null;
 			if (target) {
-				const pulse = 1 + Math.sin(t * 6) * 0.12;
+				const pulse = 1 + Math.sin((performance.now() / 1000) * 6) * 0.12;
 				ring.position.set(target[0] + 0.5, target[1] + 0.06, target[2] + 0.5);
 				ring.scale.set(pulse, pulse, 1);
 			}

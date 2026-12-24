@@ -2,6 +2,7 @@ import type { RaceKind, RobotId, Vec3 } from '#lib/shared/save.ts';
 import { LEVELS, learn, speedOf } from './challenge.ts';
 import type { Command, Reason } from './commands.ts';
 import { cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
+import { playerOf } from './players.ts';
 import { GAMES } from './races/index.ts';
 import type { Point, RaceGame } from './races/types.ts';
 import { endRide } from './ride.ts';
@@ -43,6 +44,7 @@ export interface Friend extends Runner {
 export interface Race {
 	kind: RaceKind;
 	game: RaceGame;
+	by: string; // the player who runs in lane 0
 	step: 'count' | 'run' | 'over';
 	level: number;
 	speed: number; // the robot's, in blocks a second
@@ -51,16 +53,19 @@ export interface Race {
 	sides: Side[]; // one for each lane
 	friend: Friend | null; // who runs in lane 1, when it is not a robot
 	winner: number | null; // a lane
-	before: Pick<World, 'blocks' | 'objects' | 'player' | 'robots'>; // the island without the race
+	before: Pick<World, 'blocks' | 'objects' | 'players' | 'robots'>; // the island without the race
 }
 
-/** The commands that work during a race. The others would change the island. */
-export const inRace = ({ t }: Command) =>
-	['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace', 'bedtime'].includes(t);
+/** The commands that work during a race, and only from the one who runs. The others would change the island. */
+export const inRace = (race: Race, { t }: Command, by: string) =>
+	t === 'bedtime' ||
+	(by === race.by &&
+		['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace'].includes(t));
 
-/** Against the robot, or against a `friend`: then `goal` is what this player needs. */
+/** For the player `by`, against the robot, or against a `friend`: then `goal` is what this player needs. */
 export function startRace(
 	world: World,
+	by: string,
 	kind: RaceKind,
 	level: number,
 	friend?: Runner,
@@ -70,7 +75,7 @@ export function startRace(
 	if (!Object.hasOwn(GAMES, kind) || !LEVELS[kind][level]) return 'unknownRace';
 	if (friend && !LEVELS[kind][friend.level]) return 'unknownRace';
 	endRace(world);
-	const p = world.player;
+	const p = playerOf(world, by);
 	endRide(p);
 	stand(p);
 	const game = GAMES[kind];
@@ -81,10 +86,11 @@ export function startRace(
 	const race: Race = {
 		kind,
 		game,
+		by,
 		step: 'count',
 		level,
 		speed: speedOf(world, kind, level),
-		at: findCourse(world, game),
+		at: findCourse(world, game, p.pos),
 		wait: 0,
 		sides: [
 			side('child', level, goal),
@@ -95,7 +101,7 @@ export function startRace(
 		before: {
 			blocks: world.blocks.slice(),
 			objects: new Map(world.objects),
-			player: { ...p },
+			players: new Map([...world.players].map(([id, one]) => [id, { ...one }])),
 			robots: world.robots.map((r) => ({ ...r }))
 		}
 	};
@@ -122,7 +128,7 @@ export function startRace(
 /** The race is over, or the child leaves it: the island is as it was before. */
 export function endRace(world: World) {
 	if (!world.race) return;
-	const { blocks, objects, player, robots } = world.race.before;
+	const { blocks, objects, players, robots } = world.race.before;
 	world.race = null;
 	const [sx, , sz] = SIZE;
 	blocks.forEach((b, i) => {
@@ -132,17 +138,18 @@ export function endRace(world: World) {
 	for (const id of new Set([...world.objects.keys(), ...objects.keys()]))
 		if (world.objects.get(id) !== objects.get(id)) setObject(world, id, objects.get(id) ?? null);
 	world.objects = objects; // in their old order
-	Object.assign(world.player, player);
+	for (const [id, p] of players) Object.assign(playerOf(world, id), p);
 	world.robots.forEach((r, i) => Object.assign(r, robots[i]));
 }
 
 /** Once a tick, before the avatar walks. */
 export function tickRace(world: World) {
 	const race = world.race!;
+	const runner = playerOf(world, race.by);
 	if (race.step === 'count') {
 		if (race.wait % SECOND === 0)
 			world.events.push({ t: 'raceCount', left: (COUNT - race.wait) / SECOND });
-		stand(world.player);
+		stand(runner);
 		if (race.wait++ < COUNT) return;
 		race.step = 'run';
 		race.wait = 0;
@@ -162,8 +169,7 @@ export function tickRace(world: World) {
 			if (side.rest-- <= 0) game.drive(world, race, lane, robot, race.speed / SECOND);
 		}
 		const { done } = side;
-		if (done >= side.goal || !game.reach(world, race, lane, robot?.pos ?? world.player.pos))
-			continue;
+		if (done >= side.goal || !game.reach(world, race, lane, robot?.pos ?? runner.pos)) continue;
 		side.rest = LEVELS[race.kind][race.level].rest;
 		world.events.push({ t: side.done > done ? 'racePlace' : 'racePick', lane });
 		if (side.done === side.goal && !race.friend) return finish(world, race, lane);
@@ -190,11 +196,13 @@ export function raceWon(world: World, lane: number) {
 }
 
 /** The walls of its lane hold the avatar also when it jumps. Once a tick, after it has walked. */
-export function keepInLane({ race, player }: World) {
+export function keepInLane(world: World) {
+	const { race } = world;
 	if (!race) return;
+	const p = playerOf(world, race.by);
 	const { min, max } = laneBox(race, 0);
-	const keep = (i: 0 | 2) => Math.min(max[i] - HALF, Math.max(min[i] + HALF, player.pos[i]));
-	player.pos = [keep(0), player.pos[1], keep(2)];
+	const keep = (i: 0 | 2) => Math.min(max[i] - HALF, Math.max(min[i] + HALF, p.pos[i]));
+	p.pos = [keep(0), p.pos[1], keep(2)];
 }
 
 function finish(world: World, race: Race, lane: number) {

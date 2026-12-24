@@ -13,7 +13,7 @@ const blocks = (page: Page) =>
 	page.evaluate(() => window.robi.world.blocks.filter((b) => b >= 1 && b <= 48).length);
 const build = (page: Page) =>
 	page.evaluate(() => {
-		const [x, , z] = window.robi.world.player.pos;
+		const [x, , z] = window.robi.world.players.get('p1')!.pos;
 		return window.robi.apply({
 			t: 'placeBlock',
 			at: [Math.floor(x) + 2, 3, Math.floor(z)],

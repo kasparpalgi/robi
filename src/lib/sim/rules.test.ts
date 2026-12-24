@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, type Command } from './commands.ts';
 import { createWorld } from './island.ts';
 import { hashWorld, toSave } from './serialize.ts';
-import { flatWorld } from './testing.ts';
+import { flatWorld, p1 } from './testing.ts';
 import { step } from './tick.ts';
 import { WATER, buildingBlock, drainEvents, index, type World } from './world.ts';
 
@@ -61,7 +61,7 @@ describe('apply: commands that break the rules', () => {
 		expect(snap(w)).toBe(before);
 		expect(w.undo).toHaveLength(entries);
 		expect(w.events).toEqual([]);
-		expect(w.player.target).toBeNull();
+		expect(p1(w).target).toBeNull();
 	});
 
 	it('refuses undo with nothing to undo', () => {

@@ -23,6 +23,7 @@ export interface Row {
 	robot: RobotId;
 	cards: Card[];
 	near: Vec3; // where to build and plant
+	by: string; // the player who laid it
 	at: number; // the card being done
 	jobs: string[] | null; // that card's jobs in the robot's queue. Null: it has not begun
 	silly: boolean; // something was to be watered or picked before it was planted
@@ -46,14 +47,20 @@ const canDo = (robot: RobotId, { job, thing, when }: Card) =>
 	(when === null || CONDITIONS.includes(when)) &&
 	cardsOf(robot).some((c) => c.job === job && c.thing === thing);
 
-export function startRow(world: World, id: string, cards: Card[], near: Vec3): Reason | null {
+export function startRow(
+	world: World,
+	id: string,
+	cards: Card[],
+	near: Vec3,
+	by: string
+): Reason | null {
 	const robot = world.robots.find((r) => r.id === id);
 	if (!robot) return 'unknownRobot';
 	if (world.intro) return 'notYet';
 	if (cards.length < SHORTEST || cards.length > LONGEST) return 'badArgs';
 	if (!cards.every((c) => canDo(robot.id, c))) return 'cannot';
 	if (cards.filter((c) => c.when).length > 1) return 'badArgs';
-	world.row = { robot: robot.id, cards, near, at: 0, jobs: null, silly: false };
+	world.row = { robot: robot.id, cards, near, by, at: 0, jobs: null, silly: false };
 	robot.pause = HELLO; // instead of any rest
 	say(world, robot, 'rowStart');
 	return null;
@@ -69,8 +76,8 @@ const holds = (world: World, robot: Robot, when: Condition): boolean => {
 };
 
 /** The card's task as the island is now, or the line (a voice id) that says why there is none. */
-function taskOf(world: World, { robot, near }: Row, { job, thing }: Card): Task | string {
-	if (job !== 'build') return taskFor(world, { robot, job, thing }, near);
+function taskOf(world: World, { robot, near, by }: Row, { job, thing }: Card): Task | string {
+	if (job !== 'build') return taskFor(world, { robot, job, thing }, near, by);
 	const cell = findSite(world, thing!, near);
 	const site = cell && planAt(world, thing!, cell);
 	return site ? { cap: 'build', args: { blueprint: thing, at: site.at } } : 'kopp.noRoom';

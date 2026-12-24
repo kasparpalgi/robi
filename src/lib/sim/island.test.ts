@@ -3,6 +3,7 @@ import { fits } from './collide.ts';
 import { createWorld } from './island.ts';
 import { hashWorld } from './serialize.ts';
 import { GRASS, SAND, SIZE, WATER, blockAt, isSolid } from './world.ts';
+import { p1 } from './testing.ts';
 
 const world = createWorld(2026);
 const top = (x: number, z: number) => {
@@ -46,7 +47,7 @@ describe('createWorld', () => {
 	});
 
 	it('puts the player on the meadow, with no events left over', () => {
-		const [x, y, z] = world.player.pos;
+		const [x, y, z] = p1(world).pos;
 		expect(blockAt(world, Math.floor(x), y - 1, Math.floor(z))).toBe(GRASS);
 		expect(world.events).toEqual([]);
 		expect(world.undo).toEqual([]);

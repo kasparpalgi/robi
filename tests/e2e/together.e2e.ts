@@ -30,7 +30,7 @@ test('a visitor races the child on another computer, and only the child keeps th
 	const errors = await open(child, world);
 	await ready(child);
 	await child.evaluate(() => {
-		const [x, , z] = window.robi.world.player.pos;
+		const [x, , z] = window.robi.world.players.get('p1')!.pos;
 		window.robi.apply({
 			t: 'placeBlock',
 			at: [Math.floor(x) + 2, 3, Math.floor(z)],

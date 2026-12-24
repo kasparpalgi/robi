@@ -2,7 +2,7 @@ import type { Job, Vec3 } from '#lib/shared/save.ts';
 import { apply } from '../commands.ts';
 import type { Box } from '../collide.ts';
 import type { Place } from '../places.ts';
-import { cellOf } from '../path.ts';
+import { anyone } from '../players.ts';
 import { tend } from '../farm.ts';
 import { beside, rings } from '../spots.ts';
 import { blockAt, buildingBlock, isSolid, type Robot, type World } from '../world.ts';
@@ -72,11 +72,11 @@ export function runTransport(world: World, robot: Robot, job: Job): boolean {
 
 /** Blocks the child asked for: the three it carried, on the ground round the robot. */
 function unload(world: World, job: Job, [x0, y, z0]: Vec3) {
-	const me = cellOf(world.player.pos);
 	const left = [...LOAD];
 	for (const [x, z] of rings(x0, z0, 1, 2)) {
 		if (!left.length) return;
-		if ((x === me[0] && z === me[2]) || !isSolid(blockAt(world, x, y - 1, z))) continue;
+		const inside = (pos: readonly number[]) => Math.floor(pos[0]) === x && Math.floor(pos[2]) === z;
+		if (anyone(world, inside) || !isSolid(blockAt(world, x, y - 1, z))) continue;
 		const block = buildingBlock(left[0], 0);
 		if (apply(world, { t: 'placeBlock', at: [x, y, z], block }, groupOf(job)).ok) left.shift();
 	}

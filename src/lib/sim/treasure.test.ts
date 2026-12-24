@@ -7,6 +7,7 @@ import { cellOf, findPath } from './path.ts';
 import { TICK_SECONDS, step } from './tick.ts';
 import { chestOf, locked } from './treasure.ts';
 import { TICKS_PER_HOUR, drainEvents, setObject, type World } from './world.ts';
+import { p1 } from './testing.ts';
 
 const island = (seed = 2026) => {
 	const w = createWorld(seed);
@@ -53,7 +54,7 @@ describe('treasures', () => {
 		]);
 		for (const t of w.treasures) {
 			expect(chestOf(w, t.id)!.at).toEqual(t.at);
-			const end = findPath(w, cellOf(w.player.pos), t.at).at(-1)!;
+			const end = findPath(w, cellOf(p1(w).pos), t.at).at(-1)!;
 			expect(Math.hypot(end[0] - t.at[0], end[2] - t.at[2]), t.id).toBeLessThan(2);
 			expect(Math.abs(end[1] - t.at[1]), t.id).toBeLessThanOrEqual(1);
 		}
@@ -92,7 +93,7 @@ describe('treasures', () => {
 		});
 		expect(apply(w, { t: 'removeObject', id: 'station' })).toEqual({ ok: false, reason: 'fixed' });
 		expect(apply(w, place('chest', [30, 3, 20]))).toEqual({ ok: false, reason: 'unknownDef' });
-		w.player.pos = [at[0] + 1.5, at[1], at[2] + 0.5];
+		p1(w).pos = [at[0] + 1.5, at[1], at[2] + 0.5];
 		expect(apply(w, { t: 'tapObject', id }).ok).toBe(true);
 		expect(apply(w, { t: 'tapObject', id }).ok).toBe(true); // again: nothing more in it
 		expect(w.ai.memory.piilu).toHaveLength(1);

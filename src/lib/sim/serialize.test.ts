@@ -4,6 +4,7 @@ import { apply } from './commands.ts';
 import { createWorld } from './island.ts';
 import { decodeBlocks, encodeBlocks, hashWorld, load, toSave } from './serialize.ts';
 import { GRASS, SAND, blockAt, buildingBlock, setObject } from './world.ts';
+import { p1 } from './testing.ts';
 
 const roundTrip = (json: unknown) => load(JSON.parse(JSON.stringify(json)));
 
@@ -31,8 +32,8 @@ describe('save and load', () => {
 		const [tree] = w.objects.values();
 		setObject(w, tree.id, { ...tree, buildId: 'b1', state: { shaken: true, apples: 2 } });
 		w.time += 1234;
-		w.player.pos = [30.25, 3, 31.75];
-		w.player.avatar = { look: 4, color: 7 };
+		p1(w).pos = [30.25, 3, 31.75];
+		p1(w).avatar = { look: 4, color: 7 };
 		const save = toSave(w, '2026-12-20T09:00:00.000Z');
 		const loaded = roundTrip(save);
 		expect(toSave(loaded, save.savedAt)).toEqual(save);
@@ -51,7 +52,7 @@ describe('save and load', () => {
 		expect(loaded.objects.size).toBe(w.objects.size + 1);
 	});
 
-	it('loads a v1 file', () => {
+	it('loads a v1 file: its player becomes the first of the players', () => {
 		const json = JSON.parse(readFileSync('tests/fixtures/world-v1.json', 'utf8'));
 		const w = load(json);
 		expect(w.id).toBe('fixture');
@@ -66,13 +67,14 @@ describe('save and load', () => {
 			state: { shaken: true }
 		});
 		expect(w.nextId).toBe(3);
-		expect(w.player.pos).toEqual([4.5, 2, 4.5]);
-		expect(w.player.avatar).toEqual({ look: 2, color: 5 });
+		expect(p1(w).pos).toEqual([4.5, 2, 4.5]);
+		expect(p1(w).avatar).toEqual({ look: 2, color: 5 });
 		const { robots, treasures, intro, builds, halted, challenge, ...rest } = toSave(
 			w,
 			json.savedAt
 		);
-		expect(rest).toEqual(json);
+		const { player, ...same } = json;
+		expect(rest).toEqual({ ...same, version: 2, players: [{ id: 'p1', ...player }] });
 		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(builds).toEqual([]);
 		expect(halted).toEqual([]);
@@ -90,7 +92,9 @@ describe('save and load', () => {
 		const good = toSave(createWorld(1), '');
 		for (const bad of [
 			null,
-			{ ...good, version: 2 },
+			{ ...good, version: 3 },
+			{ ...good, version: 1 }, // has no `player`
+			{ ...good, players: [] },
 			{ ...good, version: 0 },
 			{ ...good, objects: undefined },
 			{ ...good, clock: { day: 0, minute: 0 } },

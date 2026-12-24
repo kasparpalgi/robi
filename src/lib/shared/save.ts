@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // The world save, `world.json` (doc/plan/05-data-models.md). Each type is z.infer of its schema.
-// A later task adds its own fields with `.default(…)`, so an older v1 file still loads. Only a change
+// A later task adds its own fields with `.default(…)`, so an older file still loads. Only a change
 // that breaks old files bumps SAVE_VERSION and adds a migration below.
 
 const int = z.int();
@@ -71,6 +71,15 @@ export type Halted = z.infer<typeof Halted>;
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
 
+/** The first player of an island: the child whose island it is. */
+export const P1 = 'p1';
+/** Somebody who plays on the island. The id is a short word that stays the same, not the random id of a page. */
+export const PlayerSave = z.object({
+	id: z.string(),
+	pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
+	avatar: z.object({ look: int, color: int })
+});
+
 /** What an undo entry holds: the exact values from before a change (sim/world.ts). */
 export const Change = z.union([
 	z.object({ at: Vec3, block: int }),
@@ -99,8 +108,8 @@ export const Challenge = z.preprocess(
 );
 export type Challenge = z.infer<typeof Challenge>;
 
-export const WorldSaveV1 = z.object({
-	version: z.literal(1),
+export const WorldSaveV2 = z.object({
+	version: z.literal(2),
 	id: z.string(),
 	seed: int.min(0).max(0xffffffff),
 	createdAt: z.string(),
@@ -109,10 +118,7 @@ export const WorldSaveV1 = z.object({
 	size: Vec3,
 	blocks: z.string(), // base64 of run-length pairs [count, block] (sim/serialize.ts)
 	objects: z.array(ObjectInstance),
-	player: z.object({
-		pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
-		avatar: z.object({ look: int, color: int })
-	}),
+	players: z.array(PlayerSave).min(1),
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
 	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
 	halted: z.array(Halted).default([]), // task 020; an older save has none
@@ -124,17 +130,24 @@ export const WorldSaveV1 = z.object({
 		.default(null),
 	challenge: Challenge.prefault({}) // tasks 027 and 028
 });
-export type WorldSave = z.infer<typeof WorldSaveV1>;
+export type WorldSave = z.infer<typeof WorldSaveV2>;
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 type Json = Record<string, unknown>;
-/** migrations[n] turns a version n save into version n + 1. Empty until v2 exists. */
-const migrations: Record<number, (save: Json) => Json> = {};
+/** migrations[n] turns a version n save into version n + 1. */
+const migrations: Record<number, (save: Json) => Json> = {
+	// Task 034: many players instead of one.
+	1: ({ player, ...save }) => ({
+		...save,
+		version: 2,
+		players: [{ ...(player as Json | undefined), id: P1 }]
+	})
+};
 
 /** Checks a parsed `world.json`, upgrading an older version first. Throws a ZodError if it is not a save. */
 export function parseSave(json: unknown): WorldSave {
 	let save: Json = z.looseObject({ version: int.min(1).max(SAVE_VERSION) }).parse(json);
 	for (let v = save.version as number; v < SAVE_VERSION; v++) save = migrations[v](save);
-	return WorldSaveV1.parse(save);
+	return WorldSaveV2.parse(save);
 }

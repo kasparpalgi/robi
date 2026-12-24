@@ -1,3 +1,4 @@
+import { myPlayer } from '#lib/me.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { buildingBlock, inBounds, type World } from '#lib/sim/world.ts';
 import type { Hit } from '#lib/render/picking.ts';
@@ -13,12 +14,10 @@ export function targetCell(hit: Hit, erase: boolean): Vec3 | null {
 	return cell;
 }
 
-export const inReach = (world: World, cell: Vec3) =>
-	Math.hypot(
-		cell[0] + 0.5 - world.player.pos[0],
-		cell[1] + 0.5 - (world.player.pos[1] + 0.9),
-		cell[2] + 0.5 - world.player.pos[2]
-	) <= REACH;
+export function inReach(world: World, cell: Vec3) {
+	const [x, y, z] = myPlayer(world).pos;
+	return Math.hypot(cell[0] + 0.5 - x, cell[1] + 0.5 - (y + 0.9), cell[2] + 0.5 - z) <= REACH;
+}
 
 export const buildCommand = (
 	cell: Vec3,

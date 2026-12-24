@@ -1,11 +1,11 @@
 import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
 import { canListen } from '#lib/input/mic.ts';
+import { act } from '#lib/me.ts';
 import { getPlay, startClock } from '#lib/play-clock.ts';
 import { getLearning } from '#lib/learning-client.ts';
 import { startGame, type Game } from '#lib/play.ts';
 import { openWorld, type Saver } from '#lib/save-client.ts';
-import { apply } from '#lib/sim/commands.ts';
 import { createWorld } from '#lib/sim/island.ts';
 import { wake } from '#lib/sim/life.ts';
 import { beginIntro } from '#lib/sim/onboarding.ts';
@@ -39,7 +39,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 				ui.picking((look, color) => done([look, color]))
 			);
 			ui.picking(null);
-			apply(world, { t: 'chooseAvatar', look, color });
+			act(world, { t: 'chooseAvatar', look, color });
 		}
 		const game = startGame(canvas, world, params, saver, together);
 		ui.game(game);
