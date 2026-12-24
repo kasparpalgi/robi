@@ -1,3 +1,5 @@
+import type { Child, News } from '#lib/shared/profile.ts';
+
 // How long the child may play. The server says how many seconds are left; this counts the seconds
 // the page is visible, tells the server every 15 seconds, calls `dusk` 2 minutes before the end and
 // `end` when time is up.
@@ -5,13 +7,10 @@
 
 export interface PlayInfo {
 	world: string;
-	left: number;
-	session: number;
+	children: Child[]; // who can play
 	tts: boolean; // the parent's switch for the voices
 	stt: boolean; // 🎤 is on, and the server can turn speech into text
 	ai: boolean; // the child may ask for anything: the ✨ card is there
-	raceLevel: number; // how hard the 🏆 races are: 0..2
-	reading: boolean; // big capitals, and words spelled out
 	calm: boolean; // the robots work, but do not interrupt
 }
 
@@ -24,10 +23,31 @@ export async function getPlay(): Promise<PlayInfo | null> {
 	}
 }
 
+const AGAIN = 5000; // ms
+
+async function post(who: string, news: News): Promise<boolean> {
+	try {
+		const { status } = await fetch('/api/play', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ who, ...news }),
+			keepalive: true
+		});
+		return status < 500;
+	} catch {
+		return false;
+	}
+}
+
+/** Tells the server something about the child, again and again until it has heard. */
+export async function tell(who: string, news: News) {
+	while (!(await post(who, news))) await new Promise((r) => setTimeout(r, AGAIN));
+}
+
 const DUSK = 120; // seconds before the end
 
 export function startClock(
-	left: number,
+	{ id, left }: Pick<Child, 'id' | 'left'>,
 	{ dusk, end }: { dusk: () => void; end: () => void },
 	speed = 1
 ) {
@@ -38,16 +58,7 @@ export function startClock(
 		const seconds = Math.floor(sent);
 		if (seconds < 1 || speed !== 1) return;
 		sent -= seconds;
-		try {
-			await fetch('/api/play', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ seconds }),
-				keepalive: true
-			});
-		} catch {
-			sent += seconds; // try again with the next report
-		}
+		if (!(await post(id, { seconds }))) sent += seconds; // try again with the next report
 	};
 	const tick = () => {
 		if (document.visibilityState !== 'visible') return;

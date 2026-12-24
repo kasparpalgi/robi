@@ -25,6 +25,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
 - **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
+- **Profiles** (`shared/profile.ts`, `data/profiles.json`): one for each child: a face and a colour (no name), and its `session`, `usage`, `reading`, `raceLevel` and `challenge` (stars).
+  `learning.json` is by the same id. `settings.json` holds only what is for everybody. With two or more, `ui/WhoPlays.svelte` asks first (`chosen()` in `session.ts`). The page tells the server
+  with `tell(who, …)` (`play-clock.ts`). `world.challenge` is the page's own, not in the save or the shared world. The parent's side: `vanem/ChildPanel.svelte` (`?laps=<id>`).
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
   On the page use `act(world, cmd, done)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
   that looks for the child, `anyone` for whether a place is free. In a race only the runner's commands work (`race.by`). The intro is `p1`'s.
@@ -48,7 +51,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Races**: 🏆 (`input/raceTool.ts`) shows a card with every race and its stars. Each is a `RaceGame` in `sim/races/` (tower: jumping,
   against Kopp; carrots: steering, Tilk; chest: timing, Piilu). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
-  `endRace` puts it back. The parent sets the stars at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
+  `endRace` puts it back. The parent sets the stars for each child at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
   A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's three lines.
 - **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island is its `owner` and saves it,
   the family's others are `joined` and play on it too, and a guest is a `visitor` (`view.visitor`): it looks and races, and saves nothing. When the owner goes, one that has joined gets the
@@ -57,7 +60,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **A shared island** (`lib/shared-island.ts`, `lib/asks.ts` ↔ `server/turns.ts`): every page runs the whole simulation, and the server only puts the commands in order and names the ticks ("turns", 10 a second).
   So `act(world, cmd, done)` answers later there: put what comes after a command in `done`, never after the call. A page alone on its island gets no turns, and `done` is called at once.
   Whatever changes the world has to be a command, also in `shared/orders.ts`, or the two islands differ (then the joined page gets the whole world again within 10 seconds: `sim/whole.ts`).
-  In `sim/`, use `hypot()` and no other `Math` that may differ between browsers. A race runs only on the page of its runner, and the others hear how it went (`raced`). The own avatar is drawn ahead of the answer (`lib/ahead.ts`, `meDrawn`).
+  In `sim/`, use `hypot()` and no other `Math` that may differ between browsers. A race runs only on the page of its runner. The own avatar is drawn ahead of the answer (`lib/ahead.ts`, `meDrawn`).
 - **Who gets in** (`server/gate.ts`): with `FAMILY_KEY` in `.env` (on Karel, which is on the open internet), only a device that has opened `/tere/<key>`. A guest
   reaches only what `guestMay` lists: a new route is closed to guests until it is there.
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
@@ -68,7 +71,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   text big capitals and spells out the word under the mouse: `data-read`, or `data-say` when a button has no `data-read`. Letter sounds are cut out of
   syllables in `i18n/letters.ts`; every letter of a short word needs one.
   Now and then Kopp asks "Kus on see täht?" (`input/letterTool.ts`: at most every 3 minutes, only in quiet free play). What is learnt is in
-  `data/learning.json` (rules: `shared/learning.ts`, by letter, not in the world), and `/vanem` shows it. On a `?test` page `robi.askLetter()` asks at once.
+  `data/learning.json` (rules: `shared/learning.ts`, by child and letter, not in the world), and `/vanem` shows it. On a `?test` page `robi.askLetter()` asks at once.
 - **Writing** (`shared/writing.ts`, `input/writeTool.ts`, `ui/WritingCard.svelte`): opens when every letter has been right twice (`canWrite`). Then every other
   question is a word, and ⌨️ is beside 💡. A written word goes through `hearOrder()`, or its object lands. The child taps letters in the order A, B, D; the real
   keyboard joins after four right of each (`canType`). While `view.writing` is set, no key walks. A new object or blueprint with a short name becomes a word by itself.

@@ -1,29 +1,36 @@
 import { error, json } from '@sveltejs/kit';
 import { aiOn } from '#lib/server/ai/index.ts';
 import { canHear } from '#lib/server/speech/stt.ts';
+import { profileStore } from '#lib/server/store/profiles.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
-import { secondsLeft } from '#lib/shared/settings.ts';
+import { News, childOf } from '#lib/shared/profile.ts';
+import { learn } from '#lib/sim/challenge.ts';
 import type { RequestHandler } from './$types';
 
-/** What the game needs: the world to open and how long it may be played. Nothing secret. */
-const answer = (s: Awaited<ReturnType<typeof settingsStore.load>>) => ({
-	world: s.activeWorld,
-	left: secondsLeft(s),
-	session: s.session.minutes * 60,
-	calm: s.calmMode,
-	raceLevel: s.raceLevel,
-	reading: s.reading,
-	quality: s.quality,
-	tts: s.voice.tts,
-	stt: canHear(s),
-	ai: aiOn(s)
-});
+/** What the game needs: the world to open, who can play and how long. Nothing secret. A guest plays as one, and chooses nobody. */
+export const GET: RequestHandler = async ({ locals }) => {
+	const [s, all] = await Promise.all([settingsStore.load(), profileStore.load()]);
+	return json({
+		world: s.activeWorld,
+		children: (locals.guest ? all.slice(0, 1) : all).map(childOf),
+		calm: s.calmMode,
+		quality: s.quality,
+		tts: s.voice.tts,
+		stt: canHear(s),
+		ai: aiOn(s)
+	});
+};
 
-export const GET: RequestHandler = async () => json(answer(await settingsStore.load()));
-
-/** The game reports the seconds played since its last report. */
+/** News of the child who plays. */
 export const POST: RequestHandler = async ({ request }) => {
-	const { seconds } = (await request.json().catch(() => ({}))) as { seconds?: unknown };
-	if (typeof seconds !== 'number' || !(seconds >= 0) || seconds > 120) error(400, 'bad seconds');
-	return json(answer(await settingsStore.update((s) => void (s.usage.seconds += seconds))));
+	const news = News.safeParse(await request.json().catch(() => null));
+	if (!news.success) error(400, 'bad news');
+	const { who, seconds = 0, raced, face } = news.data;
+	const known = await profileStore.change(who, (p) => {
+		p.usage.seconds += seconds;
+		if (raced) learn(p.challenge, raced.kind, raced.level, raced.won);
+		Object.assign(p, face);
+	});
+	if (!known) error(404, 'no such child');
+	return new Response(null, { status: 204 });
 };

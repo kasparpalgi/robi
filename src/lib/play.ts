@@ -39,7 +39,8 @@ export function startGame(
 	world: World,
 	params: URLSearchParams,
 	open?: Pick<OpenIsland, 'saver' | 'island'>,
-	together?: Together
+	together?: Together,
+	who?: string // the child whose letters and stars these are. None: nothing is written down
 ) {
 	const { saver, island } = open ?? {};
 	const keys = createKeys(() => Boolean(view.writing));
@@ -85,11 +86,11 @@ export function startGame(
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
 	const rows = createRowTool(world, orders.ahead);
-	const race = createRaceTool(world, () => tool.select(null), together);
+	const race = createRaceTool(world, () => tool.select(null), together, who);
 	const reading = {
 		say: (id: string) => voice.say(id),
 		saying: (id: string) => voice.saying(id),
-		send: saver ? sendAnswer : () => {} // the fixed world of the tests saves nothing
+		send: who ? sendAnswer(who) : () => {}
 	};
 	/** Free ground ahead and to the right of the avatar, where it does not hide what lands. */
 	const spot = (w = 1, d = 1) => {

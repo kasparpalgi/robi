@@ -4,7 +4,6 @@ import { me, myPlayer, showAhead, type Done } from '#lib/me.ts';
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Say, ToIsland } from '#lib/shared/together.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
-import type { Race } from '#lib/sim/race.ts';
 import { TICK_SECONDS, step, tick } from '#lib/sim/tick.ts';
 import { become, hashWhole, readWhole, toWhole, type Whole } from '#lib/sim/whole.ts';
 import type { Player, World } from '#lib/sim/world.ts';
@@ -120,19 +119,16 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		}
 		const before = world.race;
 		mine(cmd, done);
-		if (before) raceOver(before);
+		if (before) raceOver();
 		else if (!world.race) was = null;
 		void asks.tell();
 	}
 
-	/** Back on the shared island, where this player still is as it was. What was won goes to everybody. */
-	function raceOver(race: Race) {
+	/** Back on the shared island, where this player still is as it was. */
+	function raceOver() {
 		if (world.race) return;
 		if (was) Object.assign(myPlayer(world), was);
 		was = null;
-		if (mode !== 'shared' || race.friend || race.winner === null) return;
-		world.challenge = race.before.challenge;
-		give({ t: 'raced', kind: race.kind, level: race.level, won: race.winner === 0 }, () => {});
 	}
 
 	function obey({ by, n, cmd }: Order) {
@@ -217,10 +213,9 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 			asks.pass(dt);
 			ahead.pass(dt);
 			if (world.race) {
-				const { race } = world;
 				step(world, dt);
 				quiet = 0; // when everybody is in a race, there are no turns
-				raceOver(race);
+				raceOver();
 				take();
 			} else if (mode !== 'shared') step(world, dt);
 			else {

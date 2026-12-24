@@ -22,8 +22,8 @@ async function login(page: Page) {
 
 /** "Salvesta" in one of the forms of the parent area. */
 async function save(page: Page, action: 'save' | 'voice' | 'ai') {
-	const saved = page.waitForResponse((r) => r.url().endsWith(`?/${action}`));
-	await page.locator(`form[action="?/${action}"] button`).click();
+	const saved = page.waitForResponse((r) => r.url().includes(`?/${action}`));
+	await page.locator(`form[action^="?/${action}"] button`).click();
 	expect((await saved).status()).toBe(200);
 }
 
@@ -87,7 +87,8 @@ test('the parent chooses how hard the races are, and the next one is', async ({ 
 
 test('the parent turns learning to read on, and the game knows', async ({ page }) => {
 	await login(page);
-	const reading = async () => (await (await page.request.get('/api/play')).json()).reading;
+	const reading = async () =>
+		(await (await page.request.get('/api/play')).json()).children[0].reading;
 	expect(await reading()).toBe(false);
 	await page.getByLabel('Lugema õppimine').check();
 	await save(page, 'save');
@@ -139,6 +140,91 @@ test('a 1-minute session ends with a sunset, a save and pictures of what was bui
 	await page.goto(`/?test&world=${name}`); // saved before the pictures came
 	await page.waitForFunction(() => window.robi?.world);
 	expect(await blocks(page)).toBe(1);
+});
+
+test('with two children the game begins with their faces, and one tap starts it', async ({
+	page
+}) => {
+	test.setTimeout(180_000);
+	const game = `/?test&clock=0.001&world=e2e-${Math.random().toString(36).slice(2, 8)}`;
+	const avatar = () => page.evaluate(() => window.robi.world.players.get('p1')!.avatar);
+	const face = { look: 4, color: 2 };
+	await page.goto(game);
+	await page.waitForFunction(() => window.robi?.world); // one child: nothing to choose
+	expect(await avatar()).not.toEqual(face);
+
+	await login(page);
+	await page.getByRole('button', { name: 'Lisa mängija' }).click();
+	await page.getByTestId('avatar-color-2').click();
+	await page.getByTestId('avatar-look-4').click();
+	await page.getByTestId('child-k2').click();
+	await expect(page.getByTestId('child-k2')).toHaveAttribute('aria-current', 'true');
+	const level = page.getByLabel('Võistluste raskus');
+	await expect(level).toHaveValue('0');
+	await level.selectOption('1');
+	await save(page, 'save');
+	await expect(level).toHaveValue('1'); // still the same child
+	await expect(page.getByTestId('child-k1').locator('img')).toBeVisible();
+	await page.screenshot({ path: 'test-results/vanem-children.png' });
+	await page.getByTestId('child-k1').click();
+	await expect(level).toHaveValue('2'); // from the test above
+
+	await page.goto(game);
+	await expect(page.getByTestId('who-k1')).toBeVisible();
+	await page.screenshot({ path: 'test-results/who-plays.png' });
+	await page.getByTestId('who-k2').click();
+	await page.waitForFunction(() => window.robi?.world);
+	await expect(page.getByTestId('who-plays')).toHaveCount(0);
+	expect(await avatar()).toEqual(face);
+	await page.getByTestId('race-button').click();
+	await page.getByTestId('race-start').click();
+	expect(await page.evaluate(() => window.robi.world.race?.level)).toBe(1);
+});
+
+test('when the time of one child is up, the other one plays on', async ({ browser }) => {
+	test.setTimeout(300_000);
+	const world = `e2e-${Math.random().toString(36).slice(2, 8)}`;
+	const [one, two] = [await browser.newContext(), await browser.newContext()];
+	const [first, second] = [await one.newPage(), await two.newPage()];
+	await login(first);
+	await first.getByLabel('Üks mäng (min)').fill('1'); // the first child's
+	await save(first, 'save');
+	const start = async (page: Page, child: string, clock: number) => {
+		await page.goto(`/?test&together&clock=${clock}&world=${world}`);
+		await page.getByTestId(`who-${child}`).click();
+		await page.waitForFunction(() => window.robi?.world, null, { timeout: 60_000 });
+	};
+	await start(first, 'k1', 1.2);
+	await start(second, 'k2', 0.001);
+	const players = () => second.evaluate(() => [...window.robi.world.players.values()]);
+	expect((await players()).map((p) => p.avatar)).toContainEqual({ look: 4, color: 2 });
+	expect(await players()).toHaveLength(2);
+
+	await expect(first.getByTestId('session-end')).toBeVisible({ timeout: 120_000 });
+	await expect(second.getByTestId('build-button')).toBeVisible();
+	await expect(second.getByTestId('session-end')).toHaveCount(0);
+	const place = { t: 'placeBlock', at: [12, 20, 10], block: 5 };
+	expect((await second.evaluate((c) => window.robi.apply(c), place)).ok).toBe(true);
+	await expect.poll(() => blocks(second)).toBe(1);
+	await second.screenshot({ path: 'test-results/plays-on.png' });
+	const stored = () =>
+		readFile(join(process.env.ROBI_E2E_DIR!, 'worlds', world, 'world.json'), 'utf8').then(
+			(t) => (JSON.parse(t) as { blocks: string }).blocks
+		);
+	const empty = await stored();
+	await second.evaluate(() => window.robi.save()); // the island is the second one's now
+	await expect.poll(stored).not.toBe(empty);
+	await two.close();
+
+	// One child again, as the rest of this file expects.
+	await login(first);
+	await first.getByLabel('Üks mäng (min)').fill('15');
+	await save(first, 'save');
+	await first.getByTestId('child-k2').click();
+	await first.getByRole('button', { name: 'Eemalda mängija' }).click();
+	await first.getByRole('button', { name: 'Jah, eemalda' }).click();
+	await expect(first.getByTestId('child-k2')).toHaveCount(0);
+	await one.close();
 });
 
 test('"Alusta tutvustust uuesti" plays the intro again on the world the game opens', async ({

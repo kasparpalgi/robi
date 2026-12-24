@@ -2,7 +2,6 @@ import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save
 import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
-import { learn } from './challenge.ts';
 import { blocked, fits } from './collide.ts';
 import { join, part } from './company.ts';
 import { laneBox } from './course.ts';
@@ -54,7 +53,6 @@ export type Command =
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
-	| { t: 'raced'; kind: RaceKind; level: number; won: boolean } // how a race went that this player ran on its own computer
 	// From the server (server/turns.ts), about the player `by`:
 	| { t: 'join'; look?: number; color?: number } // comes to the island, or comes back
 	| { t: 'away'; away: boolean } // is silent, or busy with a race
@@ -204,9 +202,6 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return null;
 		case 'leaveRace':
 			endRace(world);
-			return null;
-		case 'raced':
-			learn(world, cmd.kind, cmd.level, cmd.won);
 			return null;
 		case 'join':
 			join(world, by, cmd.look, cmd.color);

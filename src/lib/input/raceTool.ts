@@ -2,6 +2,7 @@ import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, view } from '#lib/game.svelte.ts';
 import { act, myPlayer } from '#lib/me.ts';
+import { tell } from '#lib/play-clock.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
 import type { Hear } from '#lib/shared/together.ts';
 import { LEVELS } from '#lib/sim/challenge.ts';
@@ -11,8 +12,16 @@ import type { Together } from '#lib/together.ts';
 
 const TELL = 0.1; // seconds between two words about where this player runs
 
-/** The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds. */
-export function createRaceTool(world: World, deselect: () => void, together?: Together) {
+/**
+ * The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds.
+ * How they go against the robots is written down for the child `who`.
+ */
+export function createRaceTool(
+	world: World,
+	deselect: () => void,
+	together?: Together,
+	who?: string
+) {
 	let losses = 0; // against a friend, in a row
 	let ease = 0; // how much less this player needs, after two of them
 	let telling = false;
@@ -119,12 +128,16 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 			const at = myPlayer(world).pos.map((v, i) => v - race.at[i]) as [number, number, number];
 			void together?.say({ t: 'at', at, has, done }).finally(() => (telling = false));
 		},
-		/** The sounds of a race. Only what the child itself takes and brings makes one. */
+		/** The end and the sounds of a race. Only what the child itself takes and brings makes one. */
 		heard(e: GameEvent) {
 			if (e.t === 'raceCount') {
 				voice.say(`count.${e.left}`);
 				if (e.left) sfx.tap();
 				else sfx.go();
+			}
+			if (e.t === 'raceOver' && who) {
+				const { kind, level, won } = e;
+				void tell(who, { raced: { kind, level, won } });
 			}
 			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
 			if (e.t === 'racePlace' && e.lane === 0) sfx.plop();

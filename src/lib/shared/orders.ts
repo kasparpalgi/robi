@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Command } from '#lib/sim/commands.ts';
-import { Capability, RaceKind, RobotId, Rot, Size, Vec3 } from './save.ts';
+import { Capability, RobotId, Rot, Size, Vec3 } from './save.ts';
 
 // The commands of the players of one island, as they go through the server, which puts them in one order
 // (server/turns.ts). The schema is only the shape of a command: the rules are in the simulation.
@@ -11,7 +11,7 @@ const color = int.min(0).max(7);
 const id = z.string().max(40);
 const Colors = z.array(int).max(12);
 
-/** What a page may ask for. Races are run on the page of the one who runs, and only `raced` is told. */
+/** What a page may ask for. Races are run on the page of the one who runs. */
 const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('placeBlock'), at: Vec3, block: int }),
 	z.object({ t: z.literal('removeBlock'), at: Vec3 }),
@@ -54,7 +54,6 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('stopRobots') }),
 	z.object({ t: z.literal('dropLetter'), letter: z.string().max(2), at: Vec3, color: int }),
 	z.object({ t: z.literal('chooseAvatar'), look, color }),
-	z.object({ t: z.literal('raced'), kind: RaceKind, level: int.min(0).max(2), won: z.boolean() }),
 	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })

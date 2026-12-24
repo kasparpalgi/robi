@@ -2,7 +2,7 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { isTouchDevice } from '#lib/input/touch.ts';
 	import type { Game } from '#lib/play.ts';
-	import { startSession, type Pick } from '#lib/session.ts';
+	import { startSession, type Pick, type Who } from '#lib/session.ts';
 	import BuildBar from '#lib/ui/BuildBar.svelte';
 	import Catalog from '#lib/ui/Catalog.svelte';
 	import ObjectRing from '#lib/ui/ObjectRing.svelte';
@@ -31,11 +31,13 @@
 	import WishCard from '#lib/ui/WishCard.svelte';
 	import WritingCard from '#lib/ui/WritingCard.svelte';
 	import SessionEnd from '#lib/ui/SessionEnd.svelte';
+	import WhoPlays from '#lib/ui/WhoPlays.svelte';
 
 	let canvas: HTMLCanvasElement;
 	let touchScreen = $state(false);
 	let showFps = $state(false);
 	let game = $state.raw<Game | null>(null);
+	let who = $state.raw<Who | null>(null); // the faces of the children are up
 	let picking = $state.raw<Pick | null>(null); // the avatar picker is up
 	let photos = $state.raw<string[] | null>(null); // the end of the session: today's builds
 
@@ -45,6 +47,7 @@
 		showFps = params.has('fps');
 		return startSession(canvas, params, {
 			game: (g) => (game = g),
+			who: (faces) => (who = faces),
 			picking: (pick) => (picking = pick),
 			photos: (pictures) => (photos = pictures)
 		});
@@ -96,6 +99,7 @@
 {#if game && view.intro}
 	<Onboarding where={game.where} open={game.orders.open} buildNow={game.orders.buildNow} />
 {/if}
+{#if who}<WhoPlays {...who} />{/if}
 {#if picking}<AvatarPicker pick={picking} />{/if}
 {#if photos}<SessionEnd {photos} />{/if}
 

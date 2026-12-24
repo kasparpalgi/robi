@@ -1,8 +1,8 @@
-import type { RaceKind } from '#lib/shared/save.ts';
+import type { Challenge, RaceKind } from '#lib/shared/save.ts';
 import type { World } from './world.ts';
 
 // How hard the races (race.ts) are. The parent chooses the stars at /vanem. Within them a race gets
-// easier by itself for a child who keeps losing it, and nobody says so.
+// easier by itself for a child who keeps losing it, and nobody says so. How it has gone is the child's own (shared/profile.ts).
 
 interface Level {
 	goal: number; // blocks in the tower, carrots to pick, gold to bring
@@ -37,7 +37,7 @@ export const speedOf = ({ challenge }: World, kind: RaceKind, level: number) =>
 	LEVELS[kind][level].speed * SLOWER ** challenge[kind].ease[level];
 
 /** A race has ended. One that was left does not count. */
-export function learn({ challenge }: World, kind: RaceKind, level: number, won: boolean) {
+export function learn(challenge: Challenge, kind: RaceKind, level: number, won: boolean) {
 	const c = challenge[kind];
 	if (won) {
 		c.won = Math.max(c.won, level + 1);

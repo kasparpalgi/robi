@@ -1,8 +1,8 @@
 <script lang="ts">
 	import AiPanel from './AiPanel.svelte';
+	import ChildPanel from './ChildPanel.svelte';
 	import Howto from './Howto.svelte';
 	import LinksPanel from './LinksPanel.svelte';
-	import ReadingPanel from './ReadingPanel.svelte';
 	import VoicePanel from './VoicePanel.svelte';
 
 	let { data, form } = $props();
@@ -14,11 +14,6 @@
 		const at = new Date(`${day}T${time.replace(/(..)(..)(..)/, '$1:$2:$3')}Z`);
 		return `${at.toLocaleString('et')} (teises arvutis, saarele ei jõudnud)`;
 	};
-	const left = (s: {
-		session: { perDayMinutes: number; extraToday: number };
-		usage: { seconds: number };
-	}) =>
-		Math.max(0, s.session.perDayMinutes + s.session.extraToday - Math.ceil(s.usage.seconds / 60));
 </script>
 
 <svelte:head><title>Vanema ala</title></svelte:head>
@@ -73,38 +68,12 @@
 		<p><a href="/">← Mängu</a></p>
 		<Howto />
 
-		<h2>Mänguaeg</h2>
-		<form method="POST" action="?/save">
-			<label>
-				Üks mäng (min) <input
-					name="minutes"
-					type="number"
-					min="1"
-					max="120"
-					value={s.session.minutes}
-				/>
-			</label>
-			<label>
-				Päevas kokku (min) <input
-					name="perDay"
-					type="number"
-					min="1"
-					max="600"
-					value={s.session.perDayMinutes}
-				/>
-			</label>
-			<label>
-				Võistluste raskus 🏆
-				<select name="raceLevel" value={String(s.raceLevel)}>
-					<option value="0">⭐ Kerge</option>
-					<option value="1">⭐⭐ Raskem</option>
-					<option value="2">⭐⭐⭐ Väga raske</option>
-				</select>
-			</label>
-			<label>
-				<input name="reading" type="checkbox" checked={s.reading} /> Lugema õppimine (suured trükitähed,
-				hiire all loetakse sõna tähthaaval ette, Kopp küsib vahel tähte)
-			</label>
+		{#key data.child.id}
+			<ChildPanel profiles={data.profiles} child={data.child} learning={data.learning} />
+		{/key}
+
+		<h2>Kõigile</h2>
+		<form method="POST" action="?/all">
 			<label>
 				<input name="calm" type="checkbox" checked={s.calmMode} /> Rahulik ehitamine (robotid ei katkesta)
 			</label>
@@ -118,12 +87,7 @@
 			</label>
 			<button>Salvesta</button>
 		</form>
-		<p>Täna jäänud: <strong data-testid="left">{left(s)}</strong> min.</p>
-		<form method="POST" action="?/extra"><button>+5 min täna</button></form>
-
 		{#if data.links}<LinksPanel links={data.links} />{/if}
-
-		<ReadingPanel learning={data.learning} />
 
 		<VoicePanel voice={s.voice} keys={data.keys} ready={data.ready} />
 

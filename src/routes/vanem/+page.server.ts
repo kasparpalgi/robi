@@ -7,8 +7,10 @@ import { hasClaude } from '#lib/server/ai/providers/claude-code.ts';
 import { KEYS, configured } from '#lib/server/speech/stt.ts';
 import { aiLog } from '#lib/server/store/log.ts';
 import { learningStore } from '#lib/server/store/learning.ts';
+import { profileStore } from '#lib/server/store/profiles.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
-import { Provider, Settings } from '#lib/shared/settings.ts';
+import { Face, RaceLevel } from '#lib/shared/profile.ts';
+import { Provider } from '#lib/shared/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,6 +23,10 @@ const cookie = (url: URL) => ({
 	maxAge: SESSION_MS / 1000
 });
 
+/** The child that a form or the page is about. */
+const lapsOf = (url: URL) => url.searchParams.get('laps') ?? '';
+const NOBODY = { error: 'Seda mängijat ei ole.' };
+
 export const load: PageServerLoad = async ({ cookies, url }) => {
 	const s = await settingsStore.load();
 	if (!s.pinHash) return { state: 'setup' as const };
@@ -29,12 +35,16 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 	const asked = url.searchParams.get('world') ?? s.activeWorld;
 	const id = validId(asked) ? asked : s.activeWorld;
 	const { pinHash: _hidden, ...settings } = s;
+	const profiles = await profileStore.load();
+	const child = profiles.find((p) => p.id === lapsOf(url)) ?? profiles[0];
 	const logDays = await aiLog.days();
 	const logDay = url.searchParams.get('log') ?? logDays[0] ?? '';
 	return {
 		state: 'open' as const,
 		settings,
-		learning: await learningStore.load(),
+		profiles,
+		child,
+		learning: await learningStore.load(child.id),
 		links: linksOf(),
 		id,
 		worlds: await worlds.ids(),
@@ -59,6 +69,16 @@ const parent =
 		if (!auth.valid(cookies.get(COOKIE))) return fail(401, { error: 'Sisene PIN-koodiga.' });
 		return (await run({ form: await request.formData(), url })) ?? { ok: true };
 	};
+
+const TAKEN = { error: 'Vali nägu ja värv, mida teisel mängijal ei ole.' };
+/** The face in the form, or null when another child has the same. */
+async function freeFace(form: FormData) {
+	const face = Face.safeParse({ look: num(form, 'look'), color: num(form, 'color') });
+	if (!face.success) return null;
+	const { look, color } = face.data;
+	const taken = (await profileStore.load()).some((p) => p.look === look && p.color === color);
+	return taken ? null : face.data;
+}
 
 const num = (f: FormData, k: string) => Number(f.get(k));
 
@@ -94,21 +114,47 @@ export const actions: Actions = {
 		cookies.delete(COOKIE, { path: '/' });
 	},
 
-	save: parent(async ({ form }) => {
+	/** What one child has: the time, the races and reading (ChildPanel.svelte). */
+	save: parent(async ({ form, url }) => {
 		const minutes = num(form, 'minutes');
 		const perDay = num(form, 'perDay');
 		if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120)
 			return fail(400, { error: 'Mänguaeg on 1–120 min.' });
 		if (!Number.isInteger(perDay) || perDay < 1 || perDay > 600)
 			return fail(400, { error: 'Päevane aeg on 1–600 min.' });
-		const level = Settings.shape.raceLevel.safeParse(num(form, 'raceLevel'));
+		const level = RaceLevel.safeParse(num(form, 'raceLevel'));
 		if (!level.success) return fail(400, { error: 'Vali võistluste raskus.' });
+		const known = await profileStore.change(lapsOf(url), (p) => {
+			p.session.minutes = minutes;
+			p.session.perDayMinutes = perDay;
+			p.raceLevel = level.data;
+			p.reading = form.has('reading');
+		});
+		if (!known) return fail(400, NOBODY);
+	}),
+
+	/** One more child, or another face for one. Two with the same could not be told apart. */
+	add: parent(async ({ form }) => {
+		const face = await freeFace(form);
+		if (!face) return fail(400, TAKEN);
+		await profileStore.add(face.look, face.color);
+	}),
+	face: parent(async ({ form, url }) => {
+		const face = await freeFace(form);
+		if (!face) return fail(400, TAKEN);
+		if (!(await profileStore.change(lapsOf(url), (p) => void Object.assign(p, face))))
+			return fail(400, NOBODY);
+	}),
+	remove: parent(async ({ url }) => {
+		const id = lapsOf(url);
+		if (!(await profileStore.remove(id))) return fail(400, NOBODY);
+		await learningStore.forget(id);
+	}),
+
+	/** What holds for everybody. */
+	all: parent(async ({ form }) => {
 		const quality = form.get('quality') === 'low' ? 'low' : 'high';
 		await settingsStore.update((s) => {
-			s.session.minutes = minutes;
-			s.session.perDayMinutes = perDay;
-			s.raceLevel = level.data;
-			s.reading = form.has('reading');
 			s.calmMode = form.has('calm');
 			s.voice.tts = form.has('tts');
 			s.quality = quality;
@@ -159,7 +205,8 @@ export const actions: Actions = {
 	),
 
 	extra: parent(
-		async () => void (await settingsStore.update((s) => void (s.session.extraToday += 5)))
+		async ({ url }) =>
+			void (await profileStore.change(lapsOf(url), (p) => void (p.session.extraToday += 5)))
 	),
 
 	restore: parent(async ({ form }) => {

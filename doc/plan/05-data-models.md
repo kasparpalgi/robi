@@ -10,7 +10,8 @@ state separate"). All of them are zod schemas in `src/lib/shared/`, and each typ
 ```
 data/
 ├─ settings.json                       Settings (parent only)
-├─ learning.json                       Learning: which letters and words the child has learnt (09)
+├─ profiles.json                       Profile[]: who plays, and what is each child's own (037)
+├─ learning.json                       Learning by profile: which letters and words each child has learnt (09)
 ├─ worlds/<worldId>/world.json         WorldSave: game state
 ├─ worlds/<worldId>/ai.json            AiState: robot memory and idea history
 ├─ worlds/<worldId>/snapshots/YYYY-MM-DD.json   a daily copy of world.json
@@ -74,9 +75,9 @@ Task 011 left three things out of the save because they follow from the rest:
 - **Animals:** two hens belong to each coop and a frog to the lake, so they start there after a load (`sim/animals.ts`).
 - **Unlocked objects:** an object is locked while its treasure is not `found` (`sim/treasure.ts`).
 
-`challenge` (tasks 027 and 028) holds for each race (`tower`, `carrots`, `chest`) the most stars won, the losses in a row, and how many steps
+`challenge` (tasks 027 and 028) was here until task 037, and is now in the child's profile (below). It holds for each race (`tower`, `carrots`, `chest`) the most stars won, the losses in a row, and how many steps
 the robot holds back for each number of stars (`sim/challenge.ts`). A save from task 027 had only the tower's, without a name, and still loads.
-The difficulty itself is a setting (`raceLevel`). A race is not saved: a save in the middle of one has the island without it.
+The difficulty itself is `raceLevel` in the same profile. A race is not saved: a save in the middle of one has the island without it.
 
 The charging station (id `station`) and the chests (`chest-<object>`) are objects whose def is `hidden`: not in 🎠,
 and not the child's to move. `wake(world, calm)` in `sim/life.ts` adds them once, also to an older world.
@@ -200,7 +201,6 @@ keeps it in its own file. A missing or damaged `ai.json` is an empty memory, and
 ```ts
 interface Settings {
   pinHash: string;                                   // scrypt hash, set on first visit to /vanem
-  session: { minutes: number; perDayMinutes: number; extraToday: number };   // 15, 60, 0
   ai: { mode: "off" | "with-parent" | "solo";
         planner: ModelRef; talker: ModelRef; checker: ModelRef;
         check: boolean;                              // the second opinion on every answer
@@ -208,14 +208,29 @@ interface Settings {
         month: string; calls: { date: string; count: number };   // what the spend and the count belong to
         hereUntil: number };                         // "with a parent nearby": the parent's "Olen siin" lasts till then
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
-  reading: boolean;                                  // learning to read (09)
-  raceLevel: 0 | 1 | 2; calmMode: boolean; quality: "low" | "high";
+  calmMode: boolean; quality: "low" | "high";
 }
 interface ModelRef { provider: "claude-code" | "anthropic" | "openai-compatible"; model: string;
                      inPerMTok: number; outPerMTok: number; cachedPerMTok: number }
 ```
 
 API keys are **not** in `settings.json`. They are server environment variables (`.env`), never sent to the browser.
+
+## Who plays (`profiles.json`)
+
+```ts
+interface Profile {                                  // no name and no age
+  id: string;                                        // "k1", "k2", …
+  look: 0..5; color: 0..7;                           // the face to tap, and the avatar on the island
+  session: { minutes: number; perDayMinutes: number; extraToday: number };   // 15, 60, 0
+  usage: { date: string; seconds: number };          // played today
+  reading: boolean;                                  // learning to read (09)
+  raceLevel: 0 | 1 | 2; challenge: Challenge;        // how hard the races are, and how they have gone
+}
+```
+
+There is always at least one. The first (`k1`) is made when the server starts and there is no file yet: from the `settings.json` and the island
+of before task 037. A `learning.json` of that time is `k1`'s.
 
 ## AI log (`logs/ai-*.jsonl`, parent only)
 

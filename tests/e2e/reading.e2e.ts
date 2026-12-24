@@ -90,7 +90,7 @@ test('Kopp asks for a letter: the right one lands on the island, and a new islan
 	expect(options).toHaveLength(3);
 	await said(page, `letter.${letter.toLowerCase()}`); // the first ones are A, I and U
 	await page.screenshot({ path: 'test-results/reading-question.png' });
-	const sent = page.waitForResponse((r) => r.url().endsWith('/api/learning'));
+	const sent = page.waitForResponse((r) => r.url().includes('/api/learning?'));
 	await page.getByTestId(`letter-${letter}`).click();
 	expect((await sent).status()).toBe(204);
 	await expect(page.getByTestId('letter-card')).toBeHidden();

@@ -305,7 +305,7 @@ describe('what a player does on a shared island', () => {
 		expect(drawn() - start).toBeGreaterThan(3);
 	});
 
-	it('a race is only on its own page: the other one plays on, and the stars are for both', async () => {
+	it('a race is only on its own page: the other one plays on, and the stars are for the one who ran', async () => {
 		const { first, second, pass, settle } = house();
 		const a = first();
 		const b = await second();
@@ -322,7 +322,7 @@ describe('what a player does on a shared island', () => {
 		await settle();
 		expect(playerOf(b.world, 'p1').away).toBe(false);
 		expect(built(a.world)).toBe(1);
-		expect(b.world.challenge.tower.losses).toBe(1);
+		expect([a, b].map((p) => p.world.challenge.tower.losses)).toEqual([1, 0]);
 		expect(b.hears.filter((t) => t === 'whole')).toHaveLength(1);
 	});
 });

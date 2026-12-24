@@ -1,4 +1,4 @@
-import { giveThrough, me, playAs, showAhead } from '#lib/me.ts';
+import { giveThrough, playAs, showAhead } from '#lib/me.ts';
 import { joinedSaver, openWorld, type Saver } from '#lib/save-client.ts';
 import { createSharedIsland, type SharedIsland } from '#lib/shared-island.ts';
 import { P1 } from '#lib/shared/save.ts';
@@ -23,7 +23,7 @@ export interface OpenIsland {
 
 interface Ui {
 	busy: (b: boolean) => void; // a save starts or ends
-	picked: () => Promise<{ look: number; color: number }>; // from the avatar picker
+	face: () => Promise<{ look: number; color: number } | null>; // who comes to an island that somebody plays on. Null: as it was there
 }
 
 export async function openIsland(id: string, ui: Ui, together?: Together): Promise<OpenIsland> {
@@ -38,12 +38,11 @@ export async function openIsland(id: string, ui: Ui, together?: Together): Promi
 	return { world, saver, fresh, joined: false, open() {}, stop };
 }
 
-async function join(id: string, { busy, picked }: Ui, together: Together): Promise<OpenIsland> {
+async function join(id: string, { busy, face }: Ui, together: Together): Promise<OpenIsland> {
 	const world = emptyWorld(0, { id });
 	const shared = share(world, joinedSaver(world, busy, together.id), together);
 	shared.open();
-	// The first player has an avatar already: this is its page, opened again.
-	const avatar = me === P1 ? null : await picked();
+	const avatar = await face();
 	await shared.island.enter(avatar?.look, avatar?.color);
 	drainEvents(world); // nothing is drawn yet
 	return { world, fresh: false, joined: true, ...shared };

@@ -16,6 +16,9 @@ export const JOB_ICONS: Record<JobWord, string> = {
 	explore: '🔭'
 };
 
+/** The avatar colours, by their place in the block palette (et.colors). */
+export const AVATAR_COLORS = [0, 1, 2, 4, 5, 6, 8, 9];
+
 /** Wood, stone, glass, candy. */
 export const MATERIAL_ICONS = ['🪵', '🪨', '🧊', '🍬'];
 

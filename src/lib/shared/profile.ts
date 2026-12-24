@@ -1,0 +1,56 @@
+import { z } from 'zod';
+import { Challenge, RaceKind } from './save.ts';
+
+// Who plays (doc/plan/10-together.md, rows 6 and 7): one record for each child in `data/profiles.json`. A face and a
+// colour, no name and no age. What is learnt to read is in `data/learning.json`, by the same id.
+
+const look = z.int().min(0).max(5);
+const color = z.int().min(0).max(7);
+export const RaceLevel = z.int().min(0).max(2); // the 🏆 races: ⭐, ⭐⭐ or ⭐⭐⭐ (sim/challenge.ts)
+
+export const Face = z.object({ look, color });
+
+/** The child who was there before there were profiles. */
+export const FIRST = 'k1';
+
+export const Profile = z.object({
+	id: z.string().regex(/^k\d{1,4}$/),
+	look: look.default(0),
+	color: color.default(0),
+	session: z
+		.object({
+			minutes: z.int().min(1).max(120).default(15),
+			perDayMinutes: z.int().min(1).max(600).default(60),
+			extraToday: z.int().min(0).max(600).default(0)
+		})
+		.prefault({}),
+	usage: z
+		.object({ date: z.string().default(''), seconds: z.number().min(0).default(0) })
+		.prefault({}),
+	reading: z.boolean().default(false), // learning to read: big capitals, and a word is spelled out under the mouse
+	raceLevel: RaceLevel.default(0),
+	challenge: Challenge.prefault({}) // the stars and losses of the races
+});
+export type Profile = z.infer<typeof Profile>;
+
+/** Seconds of play left now: the session, or what is left of today, whichever is less. */
+export function secondsLeft(p: Pick<Profile, 'session' | 'usage'>, playedThisSession = 0) {
+	const day = (p.session.perDayMinutes + p.session.extraToday) * 60 - p.usage.seconds;
+	return Math.max(0, Math.min(p.session.minutes * 60 - playedThisSession, day));
+}
+
+/** What the game needs to know about a child. */
+export const childOf = (p: Profile) => {
+	const { id, look, color, reading, raceLevel, challenge } = p;
+	return { id, look, color, reading, raceLevel, challenge, left: secondsLeft(p) };
+};
+export type Child = ReturnType<typeof childOf>;
+
+/** What the game tells about the child who plays: the seconds since the last report, a race against a robot, a new face. */
+export const News = z.object({
+	who: z.string().default(FIRST),
+	seconds: z.number().min(0).max(120).optional(),
+	raced: z.object({ kind: RaceKind, level: RaceLevel, won: z.boolean() }).optional(),
+	face: Face.optional()
+});
+export type News = Omit<z.infer<typeof News>, 'who'>;

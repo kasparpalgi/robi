@@ -53,7 +53,7 @@ export interface Race {
 	sides: Side[]; // one for each lane
 	friend: Friend | null; // who runs in lane 1, when it is not a robot
 	winner: number | null; // a lane
-	before: Pick<World, 'blocks' | 'objects' | 'players' | 'robots' | 'challenge'>; // the island without the race
+	before: Pick<World, 'blocks' | 'objects' | 'players' | 'robots'>; // the island without the race
 }
 
 /** The commands that work during a race, and only from the one who runs. The others would change the island. */
@@ -102,8 +102,7 @@ export function startRace(
 			blocks: world.blocks.slice(),
 			objects: new Map(world.objects),
 			players: new Map([...world.players].map(([id, one]) => [id, { ...one }])),
-			robots: world.robots.map((r) => ({ ...r })),
-			challenge: structuredClone(world.challenge) // endRace leaves the new one: what was won stays
+			robots: world.robots.map((r) => ({ ...r }))
 		}
 	};
 	const startOf = (lane: number): Player['pos'] => {
@@ -220,7 +219,12 @@ function finish(world: World, race: Race, lane: number) {
 		colors: []
 	});
 	const won = race.sides[lane].who === 'child';
-	if (!race.friend) learn(world, race.kind, race.level, won); // stars are for races against the robots
+	if (!race.friend) {
+		// Stars are for races against the robots.
+		const { kind, level } = race;
+		learn(world.challenge, kind, level, won);
+		world.events.push({ t: 'raceOver', kind, level, won });
+	}
 	const rival = world.robots.find((r) => r.id === game.rival);
 	if (rival) {
 		drop(rival);

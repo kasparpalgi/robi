@@ -3,20 +3,26 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
- * One JSON file in the data folder. `parse` checks what was read (`{}` when there is no file yet) and
+ * One JSON file in the data folder. `parse` checks what was read (`first()` when there is no file yet) and
  * what is written. Written to a temporary file and renamed, like the worlds.
  */
-export function createJsonStore<T>(dir: string, name: string, parse: (raw: unknown) => T) {
+export function createJsonStore<T>(
+	dir: string,
+	name: string,
+	parse: (raw: unknown) => T,
+	first: () => unknown = () => ({})
+) {
 	const path = join(dir, name);
 
 	async function load(): Promise<T> {
-		let raw: unknown = {};
+		let text: string;
 		try {
-			raw = JSON.parse(await readFile(path, 'utf8'));
+			text = await readFile(path, 'utf8');
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+			return parse(await first());
 		}
-		return parse(raw);
+		return parse(JSON.parse(text));
 	}
 
 	async function save(value: T) {

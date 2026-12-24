@@ -79,8 +79,7 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			step: world.intro.step,
 			base: world.intro.base,
 			...(world.intro.target && { target: world.intro.target })
-		},
-		challenge: structuredClone(world.challenge)
+		}
 	};
 }
 
@@ -106,7 +105,6 @@ export function load(json: unknown): World {
 	world.treasures = save.treasures;
 	if (save.intro && isStep(save.intro.step))
 		world.intro = { ...save.intro, wait: 0, entered: false };
-	world.challenge = save.challenge;
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
 	world.players = new Map(

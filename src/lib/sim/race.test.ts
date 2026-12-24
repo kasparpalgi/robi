@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RaceKind, Vec3 } from '#lib/shared/save.ts';
+import { parseSave, type RaceKind, type Vec3 } from '#lib/shared/save.ts';
 import { LEVELS } from './challenge.ts';
 import { apply } from './commands.ts';
 import { cellIn, findCourse, laneBox, widthOf } from './course.ts';
@@ -21,8 +21,8 @@ const island = () => {
 	drainEvents(w);
 	return w;
 };
-/** Everything a save holds, except how the races went. */
-const saved = (w: World) => JSON.stringify({ ...toSave(w, ''), challenge: null });
+/** Everything a save holds. */
+const saved = (w: World) => JSON.stringify(toSave(w, ''));
 const start = (w: World, kind: RaceKind = 'tower', level = 0) => {
 	expect(apply(w, { t: 'startRace', kind, level })).toEqual({ ok: true, undo: [] });
 };
@@ -128,8 +128,10 @@ describe('a race against a robot', () => {
 		const before = saved(w);
 		start(w, kind);
 		expect(play(w, idle).won).toBe(false);
+		const over = w.events.filter((e) => e.t === 'raceOver');
 		expect(said(w)).toContain(`${GAMES[kind].rival}.raceLost`);
 		expect(w.challenge[kind]).toMatchObject({ won: 0, losses: 1 });
+		expect(over).toEqual([{ t: 'raceOver', kind, level: 0, won: false }]); // the child's profile hears of it
 		start(w, kind); // 🔁
 		expect(w.race).toMatchObject({ kind, step: 'count', winner: null, level: 0 });
 		expect(w.race!.sides.map((s) => s.done)).toEqual([0, 0]);
@@ -256,7 +258,6 @@ describe('how hard it is', () => {
 		expect(speeds.at(-1)).toBeCloseTo(speeds.at(-3)!, 10); // one small step back up
 		expect(w.challenge.tower.ease[0]).toBe(0); // the other stars and races stay as they were
 		expect(w.challenge.chest.ease).toEqual([0, 0, 0]);
-		expect(load(JSON.parse(JSON.stringify(toSave(w, '')))).challenge).toEqual(w.challenge);
 	});
 });
 
@@ -318,7 +319,7 @@ describe('leaving in the middle', () => {
 	it('a save from when there was only the tower keeps its stars', () => {
 		const old = JSON.parse(JSON.stringify(toSave(island(), '')));
 		old.challenge = { level: 1, won: 2, losses: 1, ease: [0, 3, 0] };
-		expect(load(old).challenge).toMatchObject({
+		expect(parseSave(old).challenge).toMatchObject({
 			tower: { won: 2, losses: 1, ease: [0, 3, 0] },
 			carrots: { won: 0 },
 			chest: { won: 0 }

@@ -69,17 +69,12 @@ describe('save and load', () => {
 		expect(w.nextId).toBe(3);
 		expect(p1(w).pos).toEqual([4.5, 2, 4.5]);
 		expect(p1(w).avatar).toEqual({ look: 2, color: 5 });
-		const { robots, treasures, intro, builds, halted, challenge, ...rest } = toSave(
-			w,
-			json.savedAt
-		);
+		const { robots, treasures, intro, builds, halted, ...rest } = toSave(w, json.savedAt);
 		const { player, ...same } = json;
 		expect(rest).toEqual({ ...same, version: 2, players: [{ id: 'p1', ...player }] });
 		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(builds).toEqual([]);
 		expect(halted).toEqual([]);
-		const fresh = { won: 0, losses: 0, ease: [0, 0, 0] };
-		expect(challenge).toEqual({ tower: fresh, carrots: fresh, chest: fresh });
 		expect(intro).toBeNull(); // an older world has played without it
 		expect(robots.map((r) => [r.id, r.queue])).toEqual([
 			['kopp', []],

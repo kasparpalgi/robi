@@ -133,7 +133,7 @@ export const WorldSaveV2 = z.object({
 		.object({ step: z.string(), base: int.min(0), target: z.string().optional() })
 		.nullable()
 		.default(null),
-	challenge: Challenge.prefault({}) // tasks 027 and 028
+	challenge: Challenge.optional() // from before task 037: now it is in the child's profile (shared/profile.ts)
 });
 export type WorldSave = z.infer<typeof WorldSaveV2>;
 

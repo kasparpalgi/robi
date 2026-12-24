@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { et } from '#lib/i18n/et.ts';
 	import { palette } from '#lib/render/palette.ts';
+	import { AVATAR_COLORS } from './pictures.ts';
 	import { renderAvatars } from '#lib/render/thumbnails.ts';
 
 	// Before the first look at the island: who am I? Eight colours, then six figures in that colour;
@@ -14,8 +15,6 @@
 		return () => clearTimeout(timer);
 	});
 	const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-	// The avatar colours, by their place in the block palette (et.colors).
-	const NAMES = [0, 1, 2, 4, 5, 6, 8, 9];
 </script>
 
 <div class="picker" data-testid="avatar-picker">
@@ -25,8 +24,8 @@
 				data-testid="avatar-color-{i}"
 				class={{ sel: color === i }}
 				style:background={css(c)}
-				aria-label={et.colors[NAMES[i]]}
-				data-say="colors.{NAMES[i]}"
+				aria-label={et.colors[AVATAR_COLORS[i]]}
+				data-say="colors.{AVATAR_COLORS[i]}"
 				onclick={() => (color = i)}
 			></button>
 		{/each}

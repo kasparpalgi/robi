@@ -42,7 +42,7 @@ Step 1 works with a mouse only. On a touch screen a tap says the word as before,
 
 ### Remembering what is learnt
 
-One small record for each letter and word, in `data/learning.json`, not in the world, so that a new island doesn't forget it:
+One small record for each letter and word, in `data/learning.json` (by child, since 037), not in the world, so that a new island doesn't forget it:
 
 ```ts
 interface Learnt { box: 0 | 1 | 2 | 3 | 4; due: string; seen: number; right: number }   // by "M", "MAJA"

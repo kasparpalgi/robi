@@ -4,11 +4,11 @@ import { setBlock, setObject, SIZE, type World } from './world.ts';
 // All of a world, for a computer that comes to an island that somebody plays on (lib/shared-island.ts). A save (serialize.ts)
 // leaves out what can be worked out again: paths, pauses, animals, undo. A world from it would go its own way from the first tick on.
 
-/** Not part of the shared world: each page has its own. A race is only on the page of the one who runs. */
-type Own = 'acc' | 'events' | 'race';
+/** Not part of the shared world: each page has its own. A race is only on the page of the one who runs, and so are its stars. */
+type Own = 'acc' | 'events' | 'race' | 'challenge';
 
 function plain(world: World) {
-	const { acc: _acc, events: _events, race, ...rest } = world;
+	const { acc: _acc, events: _events, challenge: _challenge, race, ...rest } = world;
 	const all: Omit<World, Own> = { ...rest, ...race?.before };
 	return {
 		...all,

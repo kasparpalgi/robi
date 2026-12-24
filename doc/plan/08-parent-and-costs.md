@@ -39,7 +39,8 @@
 
 ### The data folder: starting again, or moving to another machine
 
-`data/` holds everything the game remembers: `worlds/`, `settings.json` (PIN, times, AI and voice choices), `logs/`,
+`data/` holds everything the game remembers: `worlds/`, `settings.json` (PIN, AI and voice choices),
+`profiles.json` (each child's face, times and stars), `learning.json` (letters), `logs/`,
 `stt-samples/` (the child's recordings) and `tts-cache/`. It is not in git, so each machine has its own.
 
 First stop the game (`systemctl --user stop robotisaar`, or Ctrl+C) and close its browser tabs: an open game saves

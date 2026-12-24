@@ -5,6 +5,7 @@ import {
 	type Halted,
 	type Job,
 	type ObjectInstance,
+	type RaceKind,
 	type RobotId,
 	type Treasure,
 	type Vec3
@@ -51,6 +52,7 @@ export type GameEvent =
 	| { t: 'shrug'; robot: RobotId }
 	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go!
 	| { t: 'racePick' | 'racePlace'; lane: number }
+	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -123,7 +125,7 @@ export interface World {
 	did: Record<string, number>; // the day something that happens once a day last happened
 	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
-	challenge: Challenge; // how the races have gone
+	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
 	events: GameEvent[];
 	undo: UndoEntry[]; // everybody's, the newest last. Not saved
 	redo: UndoEntry[];

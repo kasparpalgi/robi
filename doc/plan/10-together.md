@@ -53,11 +53,18 @@ Nothing new to see: there is still one player on each computer's island until `0
 - **The same on both.** Every 5 seconds each page tells a hash of the whole world. If they differ, the joined page gets the whole world again. The child sees nothing of it.
 - **Lost connection.** After half a second the avatar yawns. After 3 seconds the page plays on by itself, and when it is back, the blocks and objects placed meanwhile are placed on the shared island.
 - **A race** is only on the computer of the one who runs. On the other one that avatar yawns, and life goes on. When both race, the island waits.
-- **Who is who:** the first page is `p1`, the child. The letters, the time limit and the first five minutes are `p1`'s. `037` lets each one choose.
+- **Who is who:** the first page is `p1`, the child. The first five minutes are `p1`'s. The letters and the time limit are the chosen child's since `037`.
 
 **Built in 036:** row 4. ↶ takes back only your own: a place that somebody else has written since stays as it is, also when it looks the same
 (`sim/marks.ts`). ✋ stops only your robots while somebody else is there. Removing what the other one built today asks them with their face and a picture
 of the thing, ✔ or ✖, and no answer in 10 seconds is ✖ (`sim/ask.ts`). Who built what is not saved: after everybody has left, nothing is asked.
+
+**Built in 037:** rows 6 and 7. A profile (`shared/profile.ts`) is a face and a colour, with that child's time limit, letters, reading, race level and stars.
+
+- **Choosing.** With two or more, the game begins with the faces, and one tap starts it as that avatar. One whose time is up for today sleeps 🌙. With one profile nothing is asked.
+- **The parent** adds, changes and removes them at `/vanem` → Mängijad. Voice, AI, calm building and graphics stay the same for everybody.
+- **Bedtime.** Each page counts its own child's time. Who is done sees the sunset and leaves, and the other plays on. The robots go home when the last one's time is up.
+- **Nobody chose** (one profile, and a second computer joins): that player has no time limit, letters or stars, as in 035.
 
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.
