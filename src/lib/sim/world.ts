@@ -67,6 +67,7 @@ export interface Player {
 	path: Vec3[]; // the cells left to walk through, the next first (path.ts)
 	steer: { x: number; z: number; jump: boolean }; // held keys or stick: a direction, 0..1 long (a steer command)
 	ride: Ride | null; // on a slide, a swing or a bed: not walking (ride.ts). Not saved
+	away: boolean; // its computer is silent, or busy with a race: it stands still and yawns. Not saved
 	avatar: { look: number; color: number };
 }
 

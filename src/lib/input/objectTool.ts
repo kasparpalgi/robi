@@ -4,6 +4,7 @@ import { act, myPlayer } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Hit } from '#lib/render/picking.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
+import { reaches } from '#lib/sim/catalog/actions.ts';
 import { defOf, isFixed } from '#lib/sim/catalog/index.ts';
 import { fits } from '#lib/sim/collide.ts';
 import type { Command } from '#lib/sim/commands.ts';
@@ -34,7 +35,7 @@ const cellAbove = (hit: Hit): Vec3 | null => {
  */
 export function createObjectTool(world: World, renderer: Renderer) {
 	let pending: string | null = null; // a ride to start once the avatar has walked over
-	const walk = (at: Vec3) => act(world, { t: 'walkTo', at });
+	const walk = (at: Vec3, done?: () => void) => act(world, { t: 'walkTo', at }, done);
 
 	function select(id: string | null) {
 		view.selected = id;
@@ -51,19 +52,23 @@ export function createObjectTool(world: World, renderer: Renderer) {
 		if (!obj) return;
 		// No buttons round what belongs to the island, nor before the intro has shown 🎠.
 		select(isFixed(obj) || !shown('catalog') ? null : id);
-		if (act(world, { t: 'tapObject', id }).ok) return;
-		walk(approach(obj)); // a ride needs the avatar close: walk there, then it starts
-		pending = id;
+		act(world, { t: 'tapObject', id }, ({ ok }) => {
+			// A ride needs the avatar close: walk there, then it starts.
+			if (!ok) walk(approach(obj), () => (pending = id));
+		});
 	}
 
-	function run(cmd: Command | null): boolean {
-		const ok = cmd !== null && act(world, cmd).ok;
-		if (ok) sfx.plop();
-		else {
+	function run(cmd: Command | null, then = () => {}) {
+		const refused = () => {
 			sfx.nope();
 			view.shake++;
-		}
-		return ok;
+		};
+		if (!cmd) return refused();
+		act(world, cmd, ({ ok }) => {
+			if (!ok) return refused();
+			sfx.plop();
+			then();
+		});
 	}
 
 	return {
@@ -86,12 +91,13 @@ export function createObjectTool(world: World, renderer: Renderer) {
 			if (!inReach(world, cell)) return void walk(cell); // too far: walk closer first
 			const at = anchor(def, moving?.rot ?? 0, cell);
 			if (moving) {
-				if (run(moveCommand(moving.id, at))) view.moving = false;
+				run(moveCommand(moving.id, at), () => (view.moving = false));
 				renderer.preview(null, at, 0, 'M', true);
-			} else if (run(placeCommand(def, at))) {
-				renderer.puff(cell);
-				renderer.preview(null, at, 0, 'M', true);
-			}
+			} else
+				run(placeCommand(def, at), () => {
+					renderer.puff(cell);
+					renderer.preview(null, at, 0, 'M', true);
+				});
 		},
 		/** The mouse over the ground: a see-through copy of what a tap would place or move. */
 		hover(x: number, y: number) {
@@ -108,9 +114,11 @@ export function createObjectTool(world: World, renderer: Renderer) {
 		/** Once a frame: start a ride when the avatar arrives, follow the selected object on the screen, drop it if it is gone. */
 		frame() {
 			if (pending) {
-				const near = act(world, { t: 'tapObject', id: pending }).ok;
-				const { path, steer } = myPlayer(world);
-				const walking = path.length > 0 && !steer.x && !steer.z;
+				const obj = world.objects.get(pending);
+				const player = myPlayer(world);
+				const near = obj && reaches(player, obj);
+				if (near) act(world, { t: 'tapObject', id: pending });
+				const walking = player.path.length > 0 && !player.steer.x && !player.steer.z;
 				if (near || !walking) pending = null;
 			}
 			if (!view.selected) return;
@@ -129,7 +137,7 @@ export function createObjectTool(world: World, renderer: Renderer) {
 			else if (button === 'copy') run(copyCommand(world, obj));
 			else if (button === 'color') run(recolorCommand(obj, def));
 			else if (button === 'size') run(resizeCommand(obj, def));
-			else if (run({ t: 'removeObject', id: obj.id })) select(null);
+			else run({ t: 'removeObject', id: obj.id }, () => select(null));
 		}
 	};
 }

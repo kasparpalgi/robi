@@ -7,6 +7,7 @@ import { say } from './robots/speak.ts';
 import { groundAt } from './robots/walk.ts';
 import { beside } from './spots.ts';
 import { COLORS, MATERIALS, SIZE, setObject, type Robot, type World } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // The first five minutes (doc/plan/02-child-experience.md › D): one world event in steps. Each step
 // says its lines, shows its controls and waits for the child. A child who does nothing loses
@@ -49,7 +50,7 @@ const robotOf = (world: World, id: RobotId) => world.robots.find((r) => r.id ===
 /** The five minutes are the first player's: the child whose island it is. */
 const child = (world: World) => playerOf(world, P1).pos;
 const childCell = (world: World) => child(world).map(Math.floor) as Vec3;
-const apart = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const apart = (a: readonly number[], b: readonly number[]) => hypot(a[0] - b[0], a[2] - b[2]);
 const busy = (world: World) => world.robots.some((r) => r.queue.some((j) => j.source === 'child'));
 const trampoline = (world: World) => world.treasures.find((t) => t.id === 'trampoline' && !t.found);
 

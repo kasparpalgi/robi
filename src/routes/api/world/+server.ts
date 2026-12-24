@@ -24,7 +24,7 @@ async function put({ url, request }: Parameters<RequestHandler>[0]) {
 	const text = await request.text();
 	try {
 		if (page && !hub.holds(id, page)) {
-			await worlds.aside(id, text);
+			if (!hub.knows(id, page)) await worlds.aside(id, text);
 			error(409, 'another page has this island');
 		}
 		await worlds.save(id, text);

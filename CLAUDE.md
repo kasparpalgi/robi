@@ -26,7 +26,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
-  On the page use `act(world, cmd)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
+  On the page use `act(world, cmd, done)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
   that looks for the child, `anyone` for whether a place is free. In a race only the runner's commands work (`race.by`). The intro is `p1`'s.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
@@ -46,9 +46,14 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
   `endRace` puts it back. The parent sets the stars at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
   A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's three lines.
-- **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island saves it, any
-  other is a visitor (`view.visitor`): it looks and races, and saves nothing. The server refuses a save (409) from a page that no longer `holds` the island, and keeps it as a copy. Against a friend (`view.rival`) each computer runs the race with its own player in
-  lane 0, tells 10 times a second where it is (`friendAt`), and the server says who won. Messages: `shared/together.ts`. A `?test` page joins only with `together`.
+- **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island is its `owner` and saves it,
+  the family's others are `joined` and play on it too, and a guest is a `visitor` (`view.visitor`): it looks and races, and saves nothing. When the owner goes, one that has joined gets the
+  island at once. The server refuses a save (409) from a page that no longer `holds` the island, and keeps it as a copy when nobody else has it all. Against a friend (`view.rival`) each computer runs the race with its own player in
+  lane 0, tells 10 times a second where it is (`friendAt`), and the server says who won. Messages: `shared/together.ts`. A `?test` page joins only with `together` (as a guest: `&visit`).
+- **A shared island** (`lib/shared-island.ts`, `lib/asks.ts` ↔ `server/turns.ts`): every page runs the whole simulation, and the server only puts the commands in order and names the ticks ("turns", 10 a second).
+  So `act(world, cmd, done)` answers later there: put what comes after a command in `done`, never after the call. A page alone on its island gets no turns, and `done` is called at once.
+  Whatever changes the world has to be a command, also in `shared/orders.ts`, or the two islands differ (then the joined page gets the whole world again within 10 seconds: `sim/whole.ts`).
+  In `sim/`, use `hypot()` and no other `Math` that may differ between browsers. A race runs only on the page of its runner, and the others hear how it went (`raced`). The own avatar is drawn ahead of the answer (`lib/ahead.ts`, `meDrawn`).
 - **Who gets in** (`server/gate.ts`): with `FAMILY_KEY` in `.env` (on Karel, which is on the open internet), only a device that has opened `/tere/<key>`. A guest
   reaches only what `guestMay` lists: a new route is closed to guests until it is there.
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)

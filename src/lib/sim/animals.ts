@@ -4,6 +4,7 @@ import { cellOf } from './path.ts';
 import { placesOf } from './places.ts';
 import { createRng } from './rng.ts';
 import { AIR, GRASS, blockAt, isNight, type Animal, type World } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // Two chickens for every coop and a frog by the lake. They step about near home, a cell at a time,
 // and sleep at night. They do not talk. A fence keeps chickens in.
@@ -43,7 +44,7 @@ function move(world: World, a: Animal) {
 		return;
 	}
 	const target = [a.to[0] + 0.5, a.to[1], a.to[2] + 0.5];
-	const d = Math.hypot(...target.map((v, i) => v - a.pos[i]));
+	const d = hypot(...target.map((v, i) => v - a.pos[i]));
 	const k = Math.min(1, STEP[a.kind] / (d || 1));
 	a.pos = a.pos.map((v, i) => v + (target[i] - v) * k) as Animal['pos'];
 	if (k === 1) a.to = null;
@@ -59,7 +60,7 @@ function choose(world: World, a: Animal) {
 	const [x, y, z] = cellOf(a.pos);
 	const [dx, dz] = rng.pick([[1, 0], [-1, 0], [0, 1], [0, -1]] as const); // prettier-ignore
 	const [nx, nz] = [x + dx, z + dz];
-	const back = Math.hypot(nx - a.home[0], nz - a.home[2]) > RANGE;
+	const back = hypot(nx - a.home[0], nz - a.home[2]) > RANGE;
 	const to = [y, y - 1, y + 1].find((ny) => stands(world, nx, ny, nz));
 	if (to === undefined || back) a.rest = 5;
 	else a.to = [nx, to, nz];

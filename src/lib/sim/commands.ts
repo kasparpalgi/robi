@@ -20,7 +20,7 @@ export const UNDO_LIMIT = 100;
  * `by` is the player who gives the command.
  */
 export function apply(world: World, cmd: Command, group?: string | null, by = P1): Result {
-	if (!world.players.has(by)) return { ok: false, reason: 'unknownPlayer' };
+	if (cmd.t !== 'join' && !world.players.has(by)) return { ok: false, reason: 'unknownPlayer' };
 	if (world.race && !inRace(world.race, cmd, by)) return { ok: false, reason: 'racing' };
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t);
 	const { edit, before } = recorder(world);

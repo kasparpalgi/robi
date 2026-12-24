@@ -1,6 +1,7 @@
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import type { Race, Side } from '../race.ts';
 import type { Robot, World } from '../world.ts';
+import { hypot } from '../hypot.ts';
 
 export type Point = readonly [number, number, number];
 
@@ -31,7 +32,7 @@ export interface RaceGame {
 }
 
 export const near = ([x, , z]: Point, [gx, , gz]: Point, reach: number) =>
-	Math.hypot(x - gx, z - gz) < reach;
+	hypot(x - gx, z - gz) < reach;
 
 /** A robot that runs straight along its lane: back with something in hand, and there without. */
 export const ahead = (side: Side, towards: 1 | -1) => (side.has ? towards : -towards);

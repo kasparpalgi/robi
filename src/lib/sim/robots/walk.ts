@@ -2,6 +2,7 @@ import type { RobotId, RobotSave, Vec3 } from '#lib/shared/save.ts';
 import { toWorld } from '../collide.ts';
 import { cellOf, findPath } from '../path.ts';
 import { SIZE, blockAt, isSolid, type Robot, type World } from '../world.ts';
+import { hypot } from '../hypot.ts';
 
 // How robots get about: along a path on the grid, at a steady pace. They do not push or bump into
 // anything, so a robot never gets stuck in a build.
@@ -65,7 +66,7 @@ export function follow(robot: Robot, left: number) {
 	while (left > 1e-9 && robot.path.length) {
 		const [x, y, z] = robot.path[0];
 		const target = [x + 0.5, y, z + 0.5];
-		const d = Math.hypot(...target.map((v, i) => v - robot.pos[i]));
+		const d = hypot(...target.map((v, i) => v - robot.pos[i]));
 		const k = d <= left ? 1 : left / d;
 		robot.pos = robot.pos.map((v, i) => v + (target[i] - v) * k) as Robot['pos'];
 		left -= d * k;

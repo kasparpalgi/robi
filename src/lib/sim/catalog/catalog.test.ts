@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WIDEST } from '../collide.ts';
 import { COLORS } from '../world.ts';
 import { CATEGORIES, catalog, defOf, inCategory } from './index.ts';
 
@@ -27,6 +28,7 @@ describe('the catalogue', () => {
 		expect(d.sizes).toContain('M');
 		expect(d.parts.length).toBeGreaterThan(0);
 		const [fx, fy, fz] = d.footprint;
+		expect(Math.max(fx, fz)).toBeLessThanOrEqual(WIDEST);
 		for (const p of d.parts) {
 			if (p.slot !== undefined) expect(p.slot).toBeLessThan(d.colorSlots);
 			else expect(p.hex).toBeGreaterThan(0xff);

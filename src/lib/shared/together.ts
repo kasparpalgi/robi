@@ -1,13 +1,18 @@
 import { z } from 'zod';
+import { Ask, Turn } from './orders.ts';
 import { RaceKind } from './save.ts';
 
 // What two computers with the game open tell each other, through the server (server/together.ts): who races
-// whom, and where the other one runs. Nothing to read or write to each other: there is no chat.
+// whom, and where the other one runs, and the commands of an island they share (orders.ts). Nothing to read or write to
+// each other: there is no chat.
 
+export const WHOLE = 8 * 1024 * 1024; // characters
+const look = z.int().min(0).max(5);
+const color = z.int().min(0).max(7);
 const count = z.int().min(0).max(10);
 const Runner = z.object({
-	look: z.int().min(0).max(5),
-	color: z.int().min(0).max(7),
+	look,
+	color,
 	level: z.int().min(0).max(2),
 	goal: count.min(1)
 });
@@ -23,7 +28,23 @@ const At = z.object({ t: z.literal('at'), at, has: z.boolean(), done: count });
 
 /** From a page to the server. */
 export const Say = z.discriminatedUnion('t', [
-	z.object({ t: z.literal('here') }), // every few seconds: this page is still open
+	// This page is still open: every few seconds, and 5 times a second on a shared island. `busy`: with a race.
+	z.object({
+		t: z.literal('here'),
+		busy: z.boolean().optional(),
+		asks: z.array(Ask).max(200).optional(),
+		hash: z.object({ at: z.int(), hash: z.string().max(8) }).optional() // of the whole world after that tick
+	}),
+	// Comes to an island that somebody plays on, or back to it: it needs the whole world.
+	z.object({ t: z.literal('enter'), look: look.optional(), color: color.optional() }),
+	// The whole world for the player `to`, and the turns that this page has heard and not run yet.
+	z.object({
+		t: z.literal('whole'),
+		to: z.string().max(8),
+		at: z.int(), // the last tick that this page has heard of
+		world: z.string().max(WHOLE),
+		turns: z.array(Turn)
+	}),
 	z.object({ t: z.literal('bye') }),
 	z.object({ t: z.literal('invite'), kind: RaceKind, runner: Runner }), // and a yes to somebody else's
 	z.object({ t: z.literal('leave') }), // the invitation, or the race
@@ -31,9 +52,20 @@ export const Say = z.discriminatedUnion('t', [
 ]);
 export type Say = z.infer<typeof Say>;
 
+/** What a page has to do with its island. A visitor (a guest) looks and races, and `joined` plays on it with the one who has it. */
+export type Role = 'owner' | 'joined' | 'visitor';
+/** From the server, about the island (lib/shared-island.ts). */
+export type ToIsland =
+	| { t: 'role'; role: Role; me: string } // `me`: the player this page plays
+	| { t: 'reload' } // the saved island is another one now
+	| { t: 'hold' } // the one who had the island has gone: this page saves it from now on
+	| { t: 'give'; to: string; at: number } // the whole world, for the player `to`. The next turn begins at the tick `at`
+	| { t: 'whole'; at: number; world: string; turns: Turn[] }
+	| ({ t: 'turn' } & Turn)
+	| { t: 'alone' }; // nobody else is on the island any more
 /** From the server to a page. */
 export type Hear =
-	| { t: 'role'; visitor: boolean; same: boolean } // `same`: nobody else has had the island in between
+	| ToIsland
 	| { t: 'others'; count: number } // how many other pages are open
 	| { t: 'invited'; kind: RaceKind; runner: Runner }
 	| { t: 'uninvited' }

@@ -20,6 +20,7 @@ import { assign } from './orders.ts';
 import { chat } from './speak.ts';
 import type { Task } from './validate.ts';
 import { ROBOT_IDS, groundAt, padOf } from './walk.ts';
+import { hypot } from '../hypot.ts';
 
 // What a robot does when nobody has asked it for anything (doc/plan/04-ai-agents.md › Schedule):
 // by the game hour, from fixed rules and seeded chance. When there is nothing to do, it takes a walk.
@@ -128,7 +129,7 @@ export function live(world: World, robot: Robot) {
 	const rng = createRng(world.seed ^ (world.time * 3 + ROBOT_IDS.indexOf(robot.id))); // the same world, the same day
 	if (isNight(world)) {
 		const pad = padOf(world, robot.id);
-		if (Math.hypot(pad[0] + 0.5 - robot.pos[0], pad[2] + 0.5 - robot.pos[2]) < 1) {
+		if (hypot(pad[0] + 0.5 - robot.pos[0], pad[2] + 0.5 - robot.pos[2]) < 1) {
 			robot.activity = 'charging';
 			return;
 		}

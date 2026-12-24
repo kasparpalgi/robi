@@ -20,7 +20,7 @@ import { act, myPlayer } from '#lib/me.ts';
 import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
-import type { Saver } from '#lib/save-client.ts';
+import type { OpenIsland } from '#lib/open-island.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { defOf } from '#lib/sim/catalog/index.ts';
 import { createDiary } from '#lib/sim/diary.ts';
@@ -38,9 +38,10 @@ export function startGame(
 	canvas: HTMLCanvasElement,
 	world: World,
 	params: URLSearchParams,
-	saver?: Saver,
+	open?: Pick<OpenIsland, 'saver' | 'island'>,
 	together?: Together
 ) {
+	const { saver, island } = open ?? {};
 	const keys = createKeys(() => Boolean(view.writing));
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
@@ -54,7 +55,8 @@ export function startGame(
 		steering = active;
 		const look = keys.look();
 		if (look.x || look.y) renderer.camera.orbit(-look.x * TURN * dt, -look.y * TURN * dt);
-		step(world, dt);
+		if (island) island.frame(dt);
+		else step(world, dt);
 		const events = drainEvents(world);
 		renderer.changed(events);
 		diary.saw(events);
@@ -103,9 +105,8 @@ export function startGame(
 		land(id) {
 			const def = defOf(id)!;
 			const at = spot(def.footprint[0], def.footprint[2]);
-			const ok = at && act(world, placeCommand(def, at)).ok;
-			if (ok) landed(at);
-			return Boolean(ok);
+			if (at) act(world, placeCommand(def, at), ({ ok }) => ok && landed(at));
+			return at !== null;
 		}
 	});
 	const letters = createLetterTool(world, {
@@ -147,7 +148,7 @@ export function startGame(
 		where,
 		press: tool.press,
 		undo() {
-			if (act(world, { t: 'undo' }).ok) sfx.rewind();
+			act(world, { t: 'undo' }, ({ ok }) => ok && sfx.rewind());
 		},
 		stopRobots: () => void act(world, { t: 'stopRobots' }),
 		/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
@@ -155,8 +156,9 @@ export function startGame(
 			view.ending = true;
 			closePanels();
 			tool.select(null);
-			act(world, { t: 'bedtime' });
-			for (let i = 0; i < 30 && world.robots.some((r) => r.queue.length); i++)
+			// Others may play on: the robots go home when the last one leaves.
+			if (!island?.shared()) act(world, { t: 'bedtime' });
+			for (let i = 0; i < 30 && !island?.shared() && world.robots.some((r) => r.queue.length); i++)
 				await new Promise((r) => setTimeout(r, 500));
 			return renderer.photos(diary.today(world));
 		},

@@ -93,9 +93,11 @@ export function createRaceTool(world: World, deselect: () => void, together?: To
 		/** ▶ on the card, or 🔁. */
 		start(kind: RaceKind) {
 			if (view.rival === 'friend' && view.others) return ask(kind);
-			if (!act(world, { t: 'startRace', kind, level: view.raceLevel }).ok) return sfx.nope();
-			closePanels();
-			voice.hush(); // the countdown starts now
+			act(world, { t: 'startRace', kind, level: view.raceLevel }, ({ ok }) => {
+				if (!ok) return sfx.nope();
+				closePanels();
+				voice.hush(); // the countdown starts now
+			});
 		},
 		/** ✔ to a friend who asks. */
 		accept: () => view.invite && ask(view.invite.kind),

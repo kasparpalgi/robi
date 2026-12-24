@@ -43,12 +43,14 @@ export function createTaps(
 			const cell = aimed(x, y, erase);
 			if (!cell) return;
 			if (!inReach(world, cell)) return walk(x, y); // too far: walk closer first
-			if (!act(world, buildCommand(cell, erase, view.color, view.material)).ok) return;
-			if (!erase) diary.placed(cell);
-			renderer.puff(cell);
-			if (erase) sfx.pop();
-			else sfx.plop();
-			renderer.ghost(null);
+			act(world, buildCommand(cell, erase, view.color, view.material), ({ ok }) => {
+				if (!ok) return;
+				if (!erase) diary.placed(cell);
+				renderer.puff(cell);
+				if (erase) sfx.pop();
+				else sfx.plop();
+				renderer.ghost(null);
+			});
 		},
 		hover(x, y) {
 			if (view.moving || view.tool === 'object') return tool.hover(x, y);

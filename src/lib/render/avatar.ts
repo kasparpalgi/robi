@@ -13,7 +13,7 @@ import {
 	type Material,
 	type Object3D
 } from 'three';
-import { me, myPlayer } from '#lib/me.ts';
+import { me, meDrawn } from '#lib/me.ts';
 import type { Friend } from '#lib/sim/race.ts';
 import type { Player, World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
@@ -84,11 +84,13 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 	const load = carriedBlock(1.95);
 	body.add(load);
 	const figure = {
+		look,
+		color,
 		group,
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
-		walk(dt: number, to: readonly number[]) {
+		walk(dt: number, to: readonly number[], yawns = false) {
 			const k = 1 - Math.exp(-dt * quick);
 			const moved = [0, 1, 2].map((i) => (to[i] - figure.pos[i]) * k);
 			for (let i = 0; i < 3; i++) figure.pos[i] += moved[i];
@@ -102,6 +104,10 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 			const walking = Math.min(speed / 4, 1);
 			body.position.y = Math.abs(Math.sin(t * 11)) * 0.07 * walking + Math.sin(t * 2) * 0.012;
 			body.rotation.z = Math.sin(t * 11) * 0.08 * walking;
+			// A yawn every four seconds: it leans back and stretches.
+			const yawn = yawns ? Math.max(0, Math.sin((t * Math.PI) / 2)) ** 2 : 0;
+			body.rotation.x = -0.35 * yawn;
+			body.scale.y = 1 + 0.12 * yawn;
 			feet[0].position.z = 0.02 + Math.sin(t * 11) * 0.16 * walking;
 			feet[1].position.z = 0.02 - Math.sin(t * 11) * 0.16 * walking;
 			group.position.set(...figure.pos);
@@ -138,15 +144,15 @@ export function createFriend(world: World) {
 export function createAvatars(world: World) {
 	const group = new Group();
 	const figures = new Map<string, ReturnType<typeof createFigure>>();
-	const figureOf = (id: string, { avatar: { look, color }, pos }: Player) => {
-		let figure = figures.get(id);
-		if (!figure) {
-			figure = createFigure(look, color, pos, 25); // the world ticks 20 times a second: this smooths the steps
-			figures.set(id, figure);
-			group.add(figure.group);
-		}
+	function figureOf(id: string, { avatar: { look, color }, pos }: Player) {
+		const old = figures.get(id);
+		if (old?.look === look && old.color === color) return old;
+		if (old) group.remove(old.group); // it has chosen another avatar
+		const figure = createFigure(look, color, pos, 25); // the world ticks 20 times a second: this smooths the steps
+		figures.set(id, figure);
+		group.add(figure.group);
 		return figure;
-	};
+	}
 
 	const ring = new Mesh(
 		new RingGeometry(0.28, 0.4, 24),
@@ -159,15 +165,18 @@ export function createAvatars(world: World) {
 	return {
 		group,
 		/** This page's own avatar: the camera follows it. */
-		mine: figureOf(me, myPlayer(world)),
+		mine: () => figureOf(me, meDrawn(world)),
 		update(dt: number) {
-			for (const [id, player] of world.players) {
+			for (const [id, { group: gone }] of figures)
+				if (!world.players.has(id)) (group.remove(gone), figures.delete(id));
+			for (const [id, one] of world.players) {
+				const player = id === me ? meDrawn(world) : one;
 				const figure = figureOf(id, player);
-				figure.walk(dt, player.pos);
+				figure.walk(dt, player.pos, player.away);
 				if (id === world.race?.by) showCarried(figure.load, world, 'child');
 				else figure.load.visible = false;
 			}
-			const { target } = myPlayer(world);
+			const { target } = meDrawn(world);
 			ring.visible = target !== null;
 			if (target) {
 				const pulse = 1 + Math.sin((performance.now() / 1000) * 6) * 0.12;

@@ -19,7 +19,13 @@ const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal });
 function house() {
 	let time = 0;
 	const hub = createHub(() => time);
-	const open = (id: string, world = 'main', guest = false, was?: 'owner' | 'visitor') => {
+	const open = (
+		id: string,
+		world = 'main',
+		guest = false,
+		was?: 'owner' | 'joined',
+		me?: string
+	) => {
 		const heard: Hear[] = [];
 		let closed = false;
 		const leave = hub.join({
@@ -27,6 +33,7 @@ function house() {
 			world,
 			guest,
 			was,
+			me,
 			tell: (m) => heard.push(m),
 			close: () => (closed = true)
 		});
@@ -49,28 +56,53 @@ function house() {
 	return { hub, open, pass, wait: (ms: number) => void (time += ms) };
 }
 
-describe('one island on two computers', () => {
-	it('the first page saves it, and the next one is a visitor. Another island is free', () => {
-		const { open } = house();
-		const [a, b, c] = [open('a'), open('b'), open('c', 'teine')];
-		expect(a.last('role')).toMatchObject({ visitor: false });
-		expect(b.last('role')).toMatchObject({ visitor: true });
-		expect(c.last('role')).toMatchObject({ visitor: false });
-		expect(a.last('others')).toMatchObject({ count: 2 });
+describe('who has an island', () => {
+	const owner = { t: 'role', role: 'owner', me: 'p1' };
+
+	it('the first page saves it, and the next ones join as other players. Another island is free', () => {
+		const { hub, open } = house();
+		const [a, b, c, d] = [open('a'), open('b'), open('c', 'teine'), open('d')];
+		expect(a.last('role')).toEqual(owner);
+		expect(b.last('role')).toEqual({ t: 'role', role: 'joined', me: 'p2' });
+		expect(c.last('role')).toEqual(owner);
+		expect(d.last('role')).toMatchObject({ me: 'p3' });
+		expect(a.last('others')).toMatchObject({ count: 3 });
+		expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([true, false]);
+		b.leave();
+		expect(open('e').last('role')).toMatchObject({ role: 'joined', me: 'p2' });
 	});
 
-	it('a reload gets it back, and a visitor only after a while', () => {
+	it('a reload gets it back when nobody else has the whole of it', () => {
 		const { open, pass } = house();
-		const [a, b] = [open('a'), open('b')];
+		const [a, b] = [open('a'), open('b')]; // b is still choosing its avatar
 		a.leave();
 		pass(10_000, b);
-		const again = open('a2'); // reloaded
-		expect(again.last('role')).toEqual({ t: 'role', visitor: false, same: false });
+		const again = open('a2');
+		expect(again.last('role')).toEqual(owner);
 		pass(60_000, again, b);
-		expect(b.last('role')).toMatchObject({ visitor: true });
-		again.leave();
-		pass(40_000, b);
-		expect(b.last('role')).toEqual({ t: 'role', visitor: false, same: false });
+		expect(b.last('reload')).toBeUndefined();
+	});
+
+	it('one who has joined gets it at once when the first one goes, and the old one joins it later', () => {
+		const { hub, open, pass } = house();
+		const [a, b] = [open('a'), open('b')];
+		b.say({ t: 'enter' });
+		expect(a.last('give')).toMatchObject({ to: 'p2' });
+		a.say({ t: 'whole', to: 'p2', at: 0, world: '{}', turns: [] });
+		expect(b.last('whole')).toMatchObject({ world: '{}' });
+		a.leave();
+		expect(b.last('hold')).toBeDefined();
+		expect(b.last('alone')).toBeDefined();
+		expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([false, true]);
+		expect(hub.knows('main', 'a')).toBe(true); // b has all that a had built
+		const back = open('a', 'main', false, 'owner', 'p1');
+		expect(back.last('role')).toEqual({ t: 'role', role: 'joined', me: 'p1' });
+
+		// Another device is the first player by now: this page starts again.
+		back.leave();
+		open('c');
+		expect(open('a', 'main', false, 'owner', 'p1').last('reload')).toBeDefined();
+		pass(1000, b);
 	});
 
 	it('a page that crashed is gone after a while, and one that comes back still has its island', () => {
@@ -80,67 +112,69 @@ describe('one island on two computers', () => {
 		expect(a.closed()).toBe(true);
 		expect(a.say({ t: 'here' })).toBe(false);
 		expect(b.last('others')).toMatchObject({ count: 0 });
-		const back = open('a', 'main', false, 'owner');
-		expect(back.last('role')).toEqual({ t: 'role', visitor: false, same: true });
+		expect(open('a', 'main', false, 'owner', 'p1').last('role')).toEqual(owner);
 	});
 
-	it.each(['crashed', 'closed'])('a game that %s frees the island within 30 seconds', (how) => {
-		for (const phase of [0, 1000, 4999]) {
-			const { hub, open, pass, wait } = house();
-			const [a, b] = [open('a'), open('b')];
-			wait(phase);
-			a.say(how === 'closed' ? { t: 'bye' } : { t: 'here' }); // its last word, between two sweeps
-			wait(5000 - phase);
-			hub.sweep();
-			pass(10_000, b);
-			expect(b.last('role')).toMatchObject({ visitor: true }); // not at once: it may be a reload
-			pass(15_000, b);
-			expect(b.last('role')).toMatchObject({ visitor: false });
-			expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([false, true]);
+	it.each(['crashed', 'closed'])(
+		'a game that %s frees the island within 30 seconds for one who has not got it yet',
+		(how) => {
+			for (const phase of [0, 1000, 4999]) {
+				const { hub, open, pass, wait } = house();
+				const [a, b] = [open('a'), open('b')];
+				wait(phase);
+				a.say(how === 'closed' ? { t: 'bye' } : { t: 'here' }); // its last word, between two sweeps
+				wait(5000 - phase);
+				hub.sweep();
+				pass(10_000, b);
+				expect(b.last('reload')).toBeUndefined(); // not at once: it may be a reload
+				pass(15_000, b);
+				expect(b.last('reload')).toBeDefined();
+				b.leave();
+				expect(open('b2').last('role')).toEqual(owner);
+				expect([hub.holds('main', 'a'), hub.holds('main', 'b2')]).toEqual([false, true]);
+			}
 		}
-	});
+	);
 
-	it('a page that wakes up may not save over the one that got the island', () => {
+	it('a page that was asleep alone may not save over the one that got the island, and starts again', () => {
 		const { hub, open, pass } = house();
-		const [, b] = [open('a'), open('b')];
-		expect([hub.holds('main', 'a'), hub.holds('main', 'b')]).toEqual([true, false]);
-		pass(30_000, b);
-		expect(hub.holds('main', 'a')).toBe(false);
-		expect(open('a', 'main', false, 'owner').last('role')).toMatchObject({ visitor: true });
+		open('a');
+		pass(30_000);
+		const b = open('b');
+		expect(b.last('role')).toEqual(owner);
+		expect([hub.holds('main', 'a'), hub.knows('main', 'a')]).toEqual([false, false]); // kept as a copy
+		expect(open('a', 'main', false, 'owner', 'p1').last('reload')).toBeDefined();
 
-		// The other one has built and gone: it starts again with what was built, and saves nothing before that.
+		// The other one has built and gone.
 		b.leave();
-		const back = open('a', 'main', false, 'owner');
-		expect(back.last('role')).toEqual({ t: 'role', visitor: false, same: false });
-		pass(60_000, back);
+		expect(open('a', 'main', false, 'owner', 'p1').last('reload')).toBeDefined();
 		expect(hub.holds('main', 'a')).toBe(false);
-		back.leave();
-		expect(open('a2').last('role')).toMatchObject({ visitor: false });
-		expect(hub.holds('main', 'a2')).toBe(true);
+		expect(open('a2').last('role')).toEqual(owner);
 	});
 
 	it('after a restart of the server the island goes to the page that had it, whoever is back first', () => {
 		const { hub, open, pass } = house();
-		const b = open('b', 'main', false, 'visitor');
-		expect(b.last('role')).toMatchObject({ visitor: true });
+		const b = open('b', 'main', false, 'joined', 'p2');
+		expect(b.last('role')).toEqual({ t: 'role', role: 'joined', me: 'p2' });
+		b.say({ t: 'enter' });
 		expect(hub.holds('main', 'a')).toBe(true); // it may save before it is back
-		const a = open('a', 'main', false, 'owner');
-		expect(a.last('role')).toEqual({ t: 'role', visitor: false, same: true });
+		const a = open('a', 'main', false, 'owner', 'p1');
+		expect(a.last('role')).toEqual(owner);
+		expect(a.last('give')).toMatchObject({ to: 'p2' });
 		pass(60_000, a, b);
-		expect(b.last('role')).toMatchObject({ visitor: true });
+		expect(b.last('reload')).toBeUndefined();
 
 		const other = house();
-		const alone = other.open('b', 'main', false, 'visitor'); // nobody else comes back
+		const alone = other.open('b', 'main', false, 'joined', 'p2'); // nobody else comes back
 		other.pass(30_000, alone);
-		expect(alone.last('role')).toMatchObject({ visitor: false });
+		expect(alone.last('reload')).toBeDefined();
 	});
 
-	it('when the parent takes an old copy, the open game starts again with it', () => {
+	it('when the parent takes an old copy, every open game starts again with it', () => {
 		const { hub, open } = house();
 		const [a, b] = [open('a'), open('b')];
 		hub.replaced('main');
-		expect(a.last('role')).toEqual({ t: 'role', visitor: false, same: false });
-		expect(b.last('role')).toMatchObject({ visitor: true });
+		for (const p of [a, b]) expect(p.last('reload')).toBeDefined();
 		expect(hub.holds('main', 'a')).toBe(false);
 	});
 
@@ -152,13 +186,24 @@ describe('one island on two computers', () => {
 		expect(now.say({ t: 'here' })).toBe(true);
 	});
 
-	it('a guest never gets the island, even alone', () => {
-		const { open, pass } = house();
+	it('a guest never gets the island, even alone, nor the world, nor a word in it', () => {
+		const { hub, open, pass } = house();
 		const guest = open('g', 'main', true);
-		expect(guest.last('role')).toMatchObject({ visitor: true });
+		expect(guest.last('role')).toMatchObject({ role: 'visitor' });
 		pass(120_000, guest);
-		expect(guest.last('role')).toMatchObject({ visitor: true });
-		expect(open('a').last('role')).toMatchObject({ visitor: false });
+		const a = open('a');
+		expect(a.last('role')).toEqual(owner);
+		const b = open('b');
+		b.say({ t: 'enter' });
+		guest.say({ t: 'enter' });
+		guest.say({ t: 'here', asks: [{ n: 1, cmd: { t: 'undo' } }] });
+		guest.say({ t: 'whole', to: 'p2', at: 0, world: '{}', turns: [] });
+		pass(1000, a, b, guest);
+		hub.turn();
+		expect(b.last('whole')).toBeUndefined();
+		expect(guest.last('turn')).toBeUndefined();
+		const orders = a.heard.flatMap((m) => (m.t === 'turn' ? m.orders : []));
+		expect(orders.some((o) => o.cmd.t === 'undo')).toBe(false);
 	});
 
 	it('twenty pages at most', () => {

@@ -1,6 +1,7 @@
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import { isNight, type World } from '../world.ts';
 import { assign } from './orders.ts';
+import { hypot } from '../hypot.ts';
 
 // Something new has appeared: a robot nearby walks over and says a fitting line. At most once a
 // minute, and never in calm mode, so the child is not interrupted all the time.
@@ -42,7 +43,7 @@ const ANY: Record<RobotId, string> = {
 export function react(world: World, what: string, at: Vec3, builder?: RobotId) {
 	if (!world.living || world.calm || isNight(world) || world.time - world.reactAt < GAP) return;
 	const line = LINES[what];
-	const far = (r: World['robots'][0]) => Math.hypot(r.pos[0] - at[0], r.pos[2] - at[2]);
+	const far = (r: World['robots'][0]) => hypot(r.pos[0] - at[0], r.pos[2] - at[2]);
 	const [robot] = world.robots
 		.filter((r) => r.id !== builder && far(r) <= EARSHOT)
 		.filter((r) => r.queue.every((j) => j.source === 'schedule'))

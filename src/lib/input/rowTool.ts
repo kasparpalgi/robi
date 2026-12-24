@@ -49,9 +49,11 @@ export function createRowTool(world: World, ahead: () => Vec3) {
 			if (!view.row) return;
 			const { robot } = view.row;
 			const cards = view.row.cards.map((c) => ({ ...c }));
-			if (!act(world, { t: 'startRow', robot, cards, near: ahead() }).ok) return sfx.nope();
-			running = world.row;
-			closePanels();
+			act(world, { t: 'startRow', robot, cards, near: ahead() }, ({ ok }) => {
+				if (!ok) return sfx.nope();
+				running = world.row;
+				closePanels();
+			});
 		},
 		/** Once a frame: brings the cards back when the row is over, unless the child is busy with something else. */
 		frame() {

@@ -8,6 +8,7 @@ import { playerOf } from './players.ts';
 import { keepInLane, tickRace } from './race.ts';
 import { tickRow } from './robots/row.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
 // give the same world. One game day is 10 real minutes.
@@ -36,7 +37,8 @@ export function step(world: World, dt: number): number {
 	return ticks;
 }
 
-function tick(world: World) {
+/** One tick of 1/20 s. */
+export function tick(world: World) {
 	if (world.race) {
 		const runner = playerOf(world, world.race.by);
 		tickRace(world); // the rest of the island waits
@@ -58,9 +60,11 @@ function clock(world: World) {
 	if (t === DUSK * TICKS_PER_HOUR) nightFall(world);
 }
 
-/** A player walks along the path from walkTo, or where the keys and the stick point. */
-function walk(world: World, p: Player) {
-	const { x: sx, z: sz, jump } = p.steer;
+const STILL: Player['steer'] = { x: 0, z: 0, jump: false };
+
+/** A player walks along the path from walkTo, or where the keys and the stick point. One who is away goes on later. */
+export function walk(world: World, p: Player) {
+	const { x: sx, z: sz, jump } = p.away ? STILL : p.steer;
 	if (sx || sz) endRide(p); // steering gets off, at the end of the ride
 	if (p.ride) {
 		p.pos = rideAt(p.ride);
@@ -74,12 +78,12 @@ function walk(world: World, p: Player) {
 		p.path = []; // steering takes over from a tap
 		vx = sx * WALK_SPEED;
 		vz = sz * WALK_SPEED;
-	} else if (p.path.length) [vx, vz] = alongPath(p);
+	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p);
 	const [x, , z] = p.pos;
 	moveBody(world, p, vx, vz, jump, TICK_SECONDS, !world.race); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
-	if (p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
+	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
 	if (!p.path.length) p.target = null;
 }
 
@@ -91,7 +95,7 @@ function alongPath(p: Player): [number, number] {
 	while (left > 1e-9 && p.path.length) {
 		const ex = p.path[0][0] + 0.5 - cx;
 		const ez = p.path[0][2] + 0.5 - cz;
-		const d = Math.hypot(ex, ez);
+		const d = hypot(ex, ez);
 		const k = d <= left + 1e-9 ? 1 : left / d;
 		[dx, dz, cx, cz] = [dx + ex * k, dz + ez * k, cx + ex * k, cz + ez * k];
 		left -= d * k;

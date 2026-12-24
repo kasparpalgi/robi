@@ -7,6 +7,7 @@ import { assign } from './orders.ts';
 import { findSite, planAt } from './site.ts';
 import { say } from './speak.ts';
 import type { Task } from './validate.ts';
+import { hypot } from '../hypot.ts';
 
 // Robot school (doc/plan/09-reading.md › Learning AI agents): a row of 3 to 5 cards that one robot does in
 // order, exactly as they lie, also when that is silly. Each card becomes a job only when its turn comes, so
@@ -70,8 +71,7 @@ const holds = (world: World, robot: Robot, when: Condition): boolean => {
 	if (when === 'night') return isNight(world);
 	if (when === 'thirsty') return bedsAt(world, SOWN).length > 0;
 	return world.animals.some(
-		({ kind, pos }) =>
-			kind === 'hen' && Math.hypot(pos[0] - robot.pos[0], pos[2] - robot.pos[2]) <= NEAR
+		({ kind, pos }) => kind === 'hen' && hypot(pos[0] - robot.pos[0], pos[2] - robot.pos[2]) <= NEAR
 	);
 };
 
@@ -85,7 +85,7 @@ function taskOf(world: World, { robot, near, by }: Row, { job, thing }: Card): T
 
 /** The robot says a line instead of the job. It shrugs, beside the bed when it is about one. */
 function shrug(world: World, robot: Robot, { job }: Card, line: string): Task {
-	const far = ([x, , z]: Vec3) => Math.hypot(x - robot.pos[0], z - robot.pos[2]);
+	const far = ([x, , z]: Vec3) => hypot(x - robot.pos[0], z - robot.pos[2]);
 	const beds = [...world.objects.values()].filter((o) => o.defId === 'carrots');
 	const [bed] = beds.toSorted((a, b) => far(a.at) - far(b.at));
 	const at = job === 'water' || job === 'harvest' ? bed?.at : undefined;

@@ -6,7 +6,7 @@ import type { createWish } from '#lib/input/wish.ts';
 import { act } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import type { Saver } from '#lib/save-client.ts';
-import type { Command } from '#lib/sim/commands.ts';
+import type { Command, Result } from '#lib/sim/commands.ts';
 import type { World } from '#lib/sim/world.ts';
 
 /** `window.robi` on a `?test` page: the end-to-end tests look at the world and ask what a tap would pick. */
@@ -27,7 +27,14 @@ export function exposeRobi(
 			view,
 			deselect: () => tool.select(null),
 			tapObject: (id: string) => tool.tapObject(id),
-			apply: (cmd: Command) => act(world, cmd),
+			/** The answer, or on a shared island a promise of it. */
+			apply(cmd: Command) {
+				let answer: Result | undefined;
+				const later = new Promise<Result>((done) =>
+					act(world, cmd, (result) => done((answer = result)))
+				);
+				return answer ?? later;
+			},
 			say: voice.say,
 			wish: wishes.ask,
 			askLetter: letters.ask,

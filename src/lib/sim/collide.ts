@@ -10,6 +10,7 @@ export interface Box {
 	min: V;
 	max: V;
 }
+export const WIDEST = 8; // no object is wider (catalog.test.ts)
 const EPS = 1e-6; // boxes that only touch do not collide
 
 /** The space an object takes: its footprint from `at`, with x and z swapped by a quarter turn. */
@@ -57,8 +58,11 @@ export function blocked(world: World, box: Box, ignore?: string): boolean {
 	for (let y = y0; y <= y1; y++)
 		for (let z = z0; z <= z1; z++)
 			for (let x = x0; x <= x1; x++) if (isSolid(blockAt(world, x, y, z))) return true;
-	for (const obj of world.objects.values())
+	for (const obj of world.objects.values()) {
+		if (obj.at[0] > x1 || obj.at[2] > z1 || obj.at[0] + WIDEST <= x0 || obj.at[2] + WIDEST <= z0)
+			continue; // too far away to look closer
 		if (obj.id !== ignore && solidBoxes(obj).some((b) => overlap(box, b))) return true;
+	}
 	return false;
 }
 

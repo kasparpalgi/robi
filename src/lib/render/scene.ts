@@ -8,7 +8,8 @@ import {
 	Vector3,
 	WebGLRenderer
 } from 'three';
-import type { RobotId, Rot, Size, Vec3 } from '#lib/shared/save.ts';
+import { me } from '#lib/me.ts';
+import { P1, type RobotId, type Rot, type Size, type Vec3 } from '#lib/shared/save.ts';
 import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
@@ -92,7 +93,6 @@ export function createRenderer(
 	const planned = createPlanPreview();
 	scene.add(chunks.group, createSea(), ghost.mesh, objects.group, planned.group);
 	const avatars = createAvatars(world);
-	const avatar = avatars.mine;
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
@@ -128,13 +128,15 @@ export function createRenderer(
 		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
 		sky.update(Math.max(evening, 0));
 		if (admired && ((admired.left -= dt) < 0 || steering)) admired = null;
-		if (world.intro?.target !== target) {
-			target = world.intro?.target;
+		const about = me === P1 ? world.intro?.target : undefined;
+		if (about !== target) {
+			target = about;
 			const obj = target && world.objects.get(target);
 			rig.face(obj ? obj.at.map((v) => v + 1) : null);
 		}
 		if (world.race && world.race !== race) rig.straight();
 		race = world.race;
+		const avatar = avatars.mine();
 		const look = courseView(world) ?? planned.look() ?? admired;
 		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);

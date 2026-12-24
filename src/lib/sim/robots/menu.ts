@@ -10,6 +10,7 @@ import { beside, flatSpot } from '../spots.ts';
 import { toHelp } from './help.ts';
 import type { World } from '../world.ts';
 import type { Task } from './validate.ts';
+import { hypot } from '../hypot.ts';
 
 // The words of the command builder: [robot] + [job] + [thing]. Only what works is on offer, so a
 // child never picks something a robot cannot do. (`help` shows only while there is a build to help with.)
@@ -54,7 +55,7 @@ export function taskFor(
 	near: Vec3,
 	by: string
 ): Task | string {
-	const far = ([x, , z]: Vec3) => Math.hypot(x - near[0], z - near[2]);
+	const far = ([x, , z]: Vec3) => hypot(x - near[0], z - near[2]);
 	const bed = (stage: number) =>
 		bedsAt(world, stage).toSorted((a, b) => far(a.at) - far(b.at))[0]?.id;
 	const here = () => beside(world, cellOf(playerOf(world, by).pos));

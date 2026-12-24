@@ -2,7 +2,9 @@ import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save
 import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
+import { learn } from './challenge.ts';
 import { blocked, fits } from './collide.ts';
+import { join, part } from './company.ts';
 import { laneBox } from './course.ts';
 import { letterBlock } from './letters.ts';
 import { cellOf, findPath, landing } from './path.ts';
@@ -15,7 +17,8 @@ import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import { startRow, type Card } from './robots/row.ts';
 import type { Task } from './robots/validate.ts';
 import { locked } from './treasure.ts';
-import { AIR, COLORS, blockAt, inBounds, isBlock, type World } from './world.ts';
+import { AIR, COLORS, blockAt, inBounds, isBlock, type Player, type World } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // The game rules: is a command allowed, and what does it change? A rule checks everything first
 // and only then writes through `Edit`, so a command that is not allowed changes nothing.
@@ -51,6 +54,11 @@ export type Command =
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
+	| { t: 'raced'; kind: RaceKind; level: number; won: boolean } // how a race went that this player ran on its own computer
+	// From the server (server/turns.ts), about the player `by`:
+	| { t: 'join'; look?: number; color?: number } // comes to the island, or comes back
+	| { t: 'away'; away: boolean } // is silent, or busy with a race
+	| { t: 'part' } // has gone
 	| { t: 'bedtime' } // the session is over: the robots go home
 	| { t: 'undo' }
 	| { t: 'redo' };
@@ -159,14 +167,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return runTap(world, p, obj, def) ? null : 'tooFar';
 		}
 		case 'walkTo': {
-			// Around what is in the way, to the spot or to the closest one that can be reached.
 			if (!inBounds(cmd.at)) return 'outOfBounds';
-			endRide(p); // a tap to walk gets off, at the end of the ride
-			const from = cellOf(p.pos);
-			const lane = world.race ? laneBox(world.race, 0) : undefined;
-			p.path = findPath(world, p.onGround ? from : landing(world, from), cmd.at, lane);
-			if (world.race) p.path = upToStep(p, p.path);
-			p.target = p.path.at(-1) ?? null;
+			walkTo(world, p, cmd.at);
 			return null;
 		}
 		case 'steer': {
@@ -174,7 +176,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const { x, z, jump } = cmd;
 			if (!Number.isFinite(x) || !Number.isFinite(z) || typeof jump !== 'boolean')
 				return 'badSteer';
-			const length = Math.hypot(x, z) || 1;
+			const length = hypot(x, z) || 1;
 			const scale = Math.min(1, length) / length;
 			p.steer = { x: x * scale, z: z * scale, jump };
 			return null;
@@ -200,11 +202,33 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'leaveRace':
 			endRace(world);
 			return null;
+		case 'raced':
+			learn(world, cmd.kind, cmd.level, cmd.won);
+			return null;
+		case 'join':
+			join(world, by, cmd.look, cmd.color);
+			return null;
+		case 'away':
+			p.away = cmd.away;
+			return null;
+		case 'part':
+			part(world, by);
+			return null;
 		case 'bedtime':
 			endRace(world);
 			sendHome(world);
 			return null;
 	}
+}
+
+/** Around what is in the way, to the spot or to the closest one that can be reached. */
+export function walkTo(world: World, p: Player, at: Vec3) {
+	endRide(p); // a tap to walk gets off, at the end of the ride
+	const from = cellOf(p.pos);
+	const lane = world.race ? laneBox(world.race, 0) : undefined;
+	p.path = findPath(world, p.onGround ? from : landing(world, from), at, lane);
+	if (world.race) p.path = upToStep(p, p.path);
+	p.target = p.path.at(-1) ?? null;
 }
 
 function checkObject(world: World, obj: ObjectInstance): Reason | null {

@@ -3,7 +3,8 @@ import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
 import type { Runner } from '#lib/shared/together.ts';
-import type { RaceKind, RobotId, Rot, Vec3 } from '#lib/shared/save.ts';
+import { me } from '#lib/me.ts';
+import { P1, type RaceKind, type RobotId, type Rot, type Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
@@ -67,7 +68,7 @@ export const view = $state({
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
 	challenge: null as { kind: RaceKind; won: Record<RaceKind, number> } | null, // the 🏆 card: the race it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
-	visitor: false, // another computer has this island: here one can look and race (lib/together.ts)
+	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
 	others: 0, // how many other computers have the game open
 	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
 	stars: 0, // how hard this player has it against a friend
@@ -140,6 +141,6 @@ export function syncView(world: World) {
 	const { row } = world;
 	const running = row && { robot: row.robot, cards: row.cards, at: row.at };
 	if (JSON.stringify(running) !== JSON.stringify(view.running)) view.running = running;
-	const step = world.intro?.step ?? null;
+	const step = (me === P1 && world.intro?.step) || null; // the five minutes are the first player's
 	if (step !== (view.intro?.step ?? null)) view.intro = step ? introScreen(step) : null;
 }

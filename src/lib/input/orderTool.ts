@@ -25,7 +25,8 @@ export function createOrderTool(world: World, renderer: Renderer) {
 	let shown = '';
 	let wish: ReturnType<typeof findPlanSite> = null; // the AI plan's build that waits for ✔
 	let wished: Parameters<typeof findPlanSite>[1] | null = null; // and what it is made of
-	const give = (robot: RobotId, task: Task) => act(world, { t: 'assignTask', robot, task }).ok;
+	const give = (robot: RobotId, task: Task, then?: (ok: boolean) => void) =>
+		act(world, { t: 'assignTask', robot, task }, ({ ok }) => then?.(ok));
 	const ahead = (): Vec3 => {
 		const [x, y, z] = cellOf(myPlayer(world).pos);
 		const [fx, fz] = renderer.camera.forward();
@@ -104,7 +105,7 @@ export function createOrderTool(world: World, renderer: Renderer) {
 			}
 			const task = taskFor(world, order, near, me);
 			if (typeof task === 'string') return voice.say(task);
-			voice.say(give(order.robot, task) ? answerOf(order) : `${order.robot}.failed`);
+			give(order.robot, task, (ok) => voice.say(ok ? answerOf(order) : `${order.robot}.failed`));
 			// "Kolm puud": the others go a few steps to the side.
 			for (let i = 1; i < Math.min(count, 5) && order.thing !== 'carrot'; i++) {
 				const next = taskFor(world, order, [near[0] + 3 * i, near[1], near[2]], me);
@@ -114,9 +115,10 @@ export function createOrderTool(world: World, renderer: Renderer) {
 		/** A picture card of the intro: Kopp builds it in front of the child at once. */
 		buildNow(blueprint: string) {
 			const at = findSite(world, blueprint, ahead());
-			if (at && give('kopp', { cap: 'build', args: { blueprint, params: {}, at } })) return;
-			sfx.nope();
-			voice.say('kopp.noRoom');
+			const noRoom = () => (sfx.nope(), voice.say('kopp.noRoom'));
+			if (!at) return noRoom();
+			const task = { cap: 'build', args: { blueprint, params: {}, at } };
+			give('kopp', task, (ok) => ok || noRoom());
 		},
 		/** A tap on the ground moves the see-through build there. */
 		move(x: number, y: number) {
@@ -134,14 +136,17 @@ export function createOrderTool(world: World, renderer: Renderer) {
 		build() {
 			const here = site();
 			if (!here) return;
-			if (!give('kopp', here.task)) {
-				sfx.nope();
-				return voice.say('kopp.noRoom');
-			}
-			view.placing = null;
-			const [x, y, z] = siteOf(here.plan.box).stand;
-			const [px, , pz] = myPlayer(world).pos;
-			if (Math.hypot(x - px, z - pz) > WATCH) act(world, { t: 'walkTo', at: [x, y, z + 3] });
+			const placing = view.placing;
+			give('kopp', here.task, (ok) => {
+				if (!ok) {
+					sfx.nope();
+					return voice.say('kopp.noRoom');
+				}
+				if (view.placing === placing) view.placing = null;
+				const [x, y, z] = siteOf(here.plan.box).stand;
+				const [px, , pz] = myPlayer(world).pos;
+				if (Math.hypot(x - px, z - pz) > WATCH) act(world, { t: 'walkTo', at: [x, y, z + 3] });
+			});
 		},
 		/** 💡: three things the island could use now. */
 		think() {

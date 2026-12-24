@@ -31,6 +31,20 @@ describe('src/lib/sim stays pure', () => {
 		expect(bad).toEqual([]);
 	});
 
+	// Two computers run the same island (lib/shared-island.ts). These may differ in the last digit from one browser to
+	// another. Allowed: what is worked out once and then sent as it is, and what the rounding of `hashWhole` hides.
+	it('uses no mathematics that differs between browsers', () => {
+		const allowed = ['island.ts', 'ride.ts', join('catalog', 'playground.ts')];
+		const bad = files
+			.filter((f) => !f.endsWith('.test.ts') && !allowed.includes(f))
+			.filter((f) =>
+				/Math\.(hypot|sin|cos|tan|atan2?|exp|log\w*|pow|cbrt|random)\(|\bDate\b/.test(
+					readFileSync(join(SIM_DIR, f), 'utf8').replace(/`[^`]*`|\/\/.*/g, '')
+				)
+			);
+		expect(bad).toEqual([]);
+	});
+
 	it('the check catches each forbidden import form', () => {
 		const sample = `import * as THREE from 'three';
 			import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";

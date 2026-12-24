@@ -6,6 +6,7 @@ import { chestOf } from '../treasure.ts';
 import type { Robot, World } from '../world.ts';
 import { say } from './speak.ts';
 import { arrive } from './walk.ts';
+import { hypot } from '../hypot.ts';
 
 // Piilu has found a treasure. It goes to look, comes to tell the child, and leads the way, waiting
 // whenever the child falls behind. A child who does not come loses nothing: Piilu asks another day.
@@ -20,7 +21,7 @@ export function runLead(world: World, robot: Robot, job: Job, what: string): boo
 	if (!chest || chest.state?.on) return true; // open already
 	const spot = beside(world, chest.at);
 	const child = nearestPlayer(world, robot.pos).pos;
-	const far = Math.hypot(child[0] - robot.pos[0], child[2] - robot.pos[2]);
+	const far = hypot(child[0] - robot.pos[0], child[2] - robot.pos[2]);
 	const waits = () => {
 		robot.activity = 'idle';
 		return ++robot.wait > PATIENCE;
@@ -32,7 +33,7 @@ export function runLead(world: World, robot: Robot, job: Job, what: string): boo
 		case 1: {
 			// Towards the child. A new way only when the child has moved on from where it was.
 			const [x, , z] = robot.goal ?? chest.at;
-			const moved = Math.hypot(child[0] - x, child[2] - z) > NEAR;
+			const moved = hypot(child[0] - x, child[2] - z) > NEAR;
 			const there = arrive(world, robot, moved || !robot.goal ? cellOf(child) : robot.goal);
 			if (!there && far > NEAR) return false;
 			say(world, robot, 'found');

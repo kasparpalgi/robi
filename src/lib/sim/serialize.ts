@@ -110,9 +110,13 @@ export function load(json: unknown): World {
 	return world;
 }
 
-/** A short fingerprint of everything saved (FNV-1a). Equal worlds give equal hashes. */
+/** A short fingerprint of everything saved. Equal worlds give equal hashes. */
 export function hashWorld(world: World): string {
-	const text = JSON.stringify(toSave(world, ''));
+	return fingerprint(JSON.stringify(toSave(world, '')));
+}
+
+/** FNV-1a. */
+export function fingerprint(text: string): string {
 	let h = 0x811c9dc5;
 	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
 	return (h >>> 0).toString(16).padStart(8, '0');

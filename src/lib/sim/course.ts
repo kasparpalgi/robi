@@ -15,6 +15,7 @@ import {
 	setObject,
 	type World
 } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // The course of a race (race.ts): two lanes side by side, with a low wall round each. What is in them
 // depends on the race (races/). It is laid over the island for as long as the race lasts.
@@ -70,7 +71,7 @@ export function findCourse(world: World, game: RaceGame, from: readonly number[]
 		for (let x = 0; x <= SX - width; x++) {
 			const y = height[x + (width >> 1) + SX * (z + (depth >> 1))];
 			if (y < 2 || y > HIGHEST) continue;
-			let cost = Math.hypot(x + width / 2 - px, z + depth / 2 - pz) / 2;
+			let cost = hypot(x + width / 2 - px, z + depth / 2 - pz) / 2;
 			for (let dz = 0; dz < depth && cost < (best?.cost ?? Infinity); dz++)
 				for (let dx = 0; dx < width; dx++) {
 					const i = x + dx + SX * (z + dz);

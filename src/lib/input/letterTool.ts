@@ -108,7 +108,7 @@ export function createLetterTool(world: World, deps: LetterDeps) {
 			}
 			close();
 			const color = Math.floor(Math.random() * 10); // not white, not grey
-			if (at && act(world, { t: 'dropLetter', letter, at, color }).ok) deps.landed(at);
+			if (at) act(world, { t: 'dropLetter', letter, at, color }, ({ ok }) => ok && deps.landed(at));
 		}
 	};
 }

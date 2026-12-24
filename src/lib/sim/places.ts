@@ -2,6 +2,7 @@ import type { Vec3 } from '#lib/shared/save.ts';
 import { MEADOW, layout } from './island.ts';
 import { groundAt, padOf } from './robots/walk.ts';
 import { SAND, SIZE, blockAt, type World } from './world.ts';
+import { hypot } from './hypot.ts';
 
 // The places on the island that have a name (et.places): where Piilu goes to look around, and
 // where the treasures are. They follow from the seed, so they are not saved.
@@ -29,7 +30,7 @@ export function placesOf(world: World): Record<Place, Vec3> {
 /** The named place within 12 blocks of a spot, if there is one. */
 export function placeNear(world: World, at: Vec3): Place | undefined {
 	const places = placesOf(world);
-	const far = (p: Place) => Math.hypot(places[p][0] - at[0], places[p][2] - at[2]);
+	const far = (p: Place) => hypot(places[p][0] - at[0], places[p][2] - at[2]);
 	const [nearest] = PLACES.toSorted((a, b) => far(a) - far(b));
 	return far(nearest) <= 12 ? nearest : undefined;
 }
