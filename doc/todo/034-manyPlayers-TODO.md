@@ -1,4 +1,5 @@
 > Run with: Opus 5.6 / high
+> Machine: karel
 
 # Many players: `players` in place of `player`, with nothing new to see
 
@@ -6,8 +7,15 @@
 
 [NEVER REMOVE]
 
-Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in
-`doc/plan/10-together.md`. This slice:
+> Run with: Opus 5.6 / high
+
+# Many players: `players` in place of `player`, with nothing new to see
+
+## Original Requirement
+
+\[NEVER REMOVE\]
+
+Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in `doc/plan/10-together.md`. This slice:
 
 > Multiplayer what challenges?
 
@@ -22,8 +30,7 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 1. `World.players: Map<string, Player>`. The player's id is a short word that is saved (`p1`), not the random id of the page.
 2. A command says who gives it: `apply(world, cmd, group, by)`. `walkTo`, `steer`, `chooseAvatar`, `tapObject` and the races move the player `by`.
-3. `sim/` asks for the right one: the *nearest* player where a robot looks for the child (`robots/lead.ts`, `robots/jobs.ts`, `spots.ts`), *every* player where a
-   place must be free (`rules.ts`, `robots/site.ts`, `input/build.ts`), and the one who does the step in `onboarding.ts`.
+3. `sim/` asks for the right one: the *nearest* player where a robot looks for the child (`robots/lead.ts`, `robots/jobs.ts`, `spots.ts`), *every* player where a place must be free (`rules.ts`, `robots/site.ts`, `input/build.ts`), and the one who does the step in `onboarding.ts`.
 4. The page knows its own id (`me`). `render/avatar.ts` draws one avatar for each player, and the camera follows `me`.
 5. The save: version 2 with `players`, and the migration makes `player` the player `p1`.
 
@@ -37,5 +44,9 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
+
+*GitHub issue #34 — end the commit subject with* `(#34)`*.*
+
+_From Kanban card `8e83b8ff-bca7-41b6-b91e-2d6f60d6cd26`, moved to the agent list._
 
 _GitHub issue #34 — end the commit subject with `(#34)`._
