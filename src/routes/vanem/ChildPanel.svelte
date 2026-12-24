@@ -7,8 +7,9 @@
 	import ReadingPanel from './ReadingPanel.svelte';
 
 	// Who can play, and what the parent sets for each: the time, the races, reading and the face (shared/profile.ts).
-	let { profiles, child, learning }: { profiles: Profile[]; child: Profile; learning: Learning } =
-		$props();
+	// `waiting`: a tap now would be lost, or about the wrong child (+page.svelte).
+	type Props = { profiles: Profile[]; child: Profile; learning: Learning; waiting: boolean };
+	let { profiles, child, learning, waiting }: Props = $props();
 
 	let drawing = $state(false); // the faces need WebGL, which the server has not
 	$effect(() => void (drawing = true));
@@ -48,7 +49,7 @@
 			{#if drawing}<Face {look} {color} size={90} />{/if}
 		</a>
 	{/each}
-	<button type="button" onclick={() => (picking = 'add')}>Lisa mängija</button>
+	<button type="button" disabled={waiting} onclick={() => (picking = 'add')}>Lisa mängija</button>
 </nav>
 <form method="POST" action="?/{picking ?? 'add'}{at}" bind:this={send} hidden>
 	<input type="hidden" name="look" value={picked.look} />
@@ -61,11 +62,15 @@
 			<span>
 				Kindel? Selle mängija selged kirjatähed, võidetud ⭐ ja ajad kustutatakse. Saar jääb alles.
 			</span>
-			<button>Jah, eemalda</button>
+			<button disabled={waiting}>Jah, eemalda</button>
 			<button type="button" onclick={() => (removing = false)}>Ei</button>
 		{:else}
-			<button type="button" onclick={() => (picking = 'face')}>Muuda nägu</button>
-			<button type="button" onclick={() => (removing = true)}>Eemalda mängija</button>
+			<button type="button" disabled={waiting} onclick={() => (picking = 'face')}>
+				Muuda nägu
+			</button>
+			<button type="button" disabled={waiting} onclick={() => (removing = true)}>
+				Eemalda mängija
+			</button>
 		{/if}
 	</form>
 {/if}

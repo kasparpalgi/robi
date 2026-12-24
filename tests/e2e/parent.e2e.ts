@@ -23,8 +23,10 @@ async function login(page: Page) {
 /** "Salvesta" in one of the forms of the parent area. */
 async function save(page: Page, action: 'save' | 'voice' | 'ai') {
 	const saved = page.waitForResponse((r) => r.url().includes(`?/${action}`));
+	const loaded = page.waitForEvent('load'); // a tap on the page before it would be lost
 	await page.locator(`form[action^="?/${action}"] button`).click();
 	expect((await saved).status()).toBe(200);
+	await loaded;
 }
 
 test('the security headers and the parent API', async ({ page, request }) => {
@@ -179,6 +181,28 @@ test('with two children the game begins with their faces, and one tap starts it'
 	await page.getByTestId('race-button').click();
 	await page.getByTestId('race-start').click();
 	expect(await page.evaluate(() => window.robi.world.race?.level)).toBe(1);
+});
+
+test('on a slow connection "Eemalda mängija" waits, and asks about the child that was tapped', async ({
+	page
+}) => {
+	await login(page);
+	await page.route(/\.js$|__data\.json/, async (route) => {
+		await new Promise((done) => setTimeout(done, 1000));
+		await route.continue();
+	});
+	const remove = page.getByRole('button', { name: 'Eemalda mängija' });
+	const sure = page.getByRole('button', { name: 'Jah, eemalda' });
+	await page.reload({ waitUntil: 'commit' });
+	await remove.click(); // the scripts are still on the way
+	await expect(sure).toBeVisible();
+	await page.getByTestId('child-k2').click();
+	await expect(sure).toBeDisabled(); // it is still about the first one
+	await remove.click();
+	await expect(sure).toBeVisible();
+	await expect(page.getByTestId('child-k2')).toHaveAttribute('aria-current', 'true');
+	await page.getByRole('button', { name: 'Ei', exact: true }).click();
+	await expect(remove).toBeVisible();
 });
 
 test('when the time of one child is up, the other one plays on', async ({ browser }) => {

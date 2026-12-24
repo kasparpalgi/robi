@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { navigating } from '$app/state';
 	import AiPanel from './AiPanel.svelte';
 	import ChildPanel from './ChildPanel.svelte';
 	import Howto from './Howto.svelte';
@@ -7,6 +8,11 @@
 
 	let { data, form } = $props();
 	let confirming = $state('');
+	// Before the scripts are up a tap would do nothing, and while another child is on the way it would be about
+	// the one before: until then the buttons that need the page itself are off.
+	let up = $state(false);
+	$effect(() => void (up = true));
+	const waiting = $derived(!up || navigating.to !== null);
 	/** The copy of a day, or (with a time) what was built on a computer that had lost the island to another one. */
 	const copyName = (name: string) => {
 		const [day, time] = name.split('T');
@@ -69,7 +75,7 @@
 		<Howto />
 
 		{#key data.child.id}
-			<ChildPanel profiles={data.profiles} child={data.child} learning={data.learning} />
+			<ChildPanel profiles={data.profiles} child={data.child} learning={data.learning} {waiting} />
 		{/key}
 
 		<h2>Kõigile</h2>
@@ -126,7 +132,9 @@
 					Kindel? Praegune maailm asendatakse. <button>Jah, taasta</button>
 					<button type="button" onclick={() => (confirming = '')}>Ei</button>
 				{:else}
-					<button type="button" onclick={() => (confirming = date)}>Taasta</button>
+					<button type="button" disabled={waiting} onclick={() => (confirming = date)}>
+						Taasta
+					</button>
 				{/if}
 			</form>
 		{:else}
