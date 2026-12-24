@@ -45,7 +45,7 @@ describe('apply: each command and its undo', () => {
 		const w = flatWorld();
 		const states = [snap(w)];
 		const placed = apply(w, tree([4, 1, 4]));
-		expect(placed).toEqual({ ok: true, undo: [{ id: 'o1', obj: null }] });
+		expect(placed).toMatchObject({ ok: true, undo: [{ id: 'o1', obj: null }] });
 		states.push(snap(w));
 		for (const cmd of [
 			{ t: 'editObject', id: 'o1', patch: { at: [8, 1, 4], rot: 1, size: 'L', colors: [5] } },

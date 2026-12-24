@@ -14,7 +14,8 @@ import type { JobWord } from '#lib/sim/robots/menu.ts';
 import { clockOf } from '#lib/sim/tick.ts';
 import type { Card, Condition } from '#lib/sim/robots/row.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
-import type { World } from '#lib/sim/world.ts';
+import { letterOf } from '#lib/sim/letters.ts';
+import { blockAt, type World } from '#lib/sim/world.ts';
 
 // The few values the HUD shows, as $state copies. Never the world itself: the simulation runs
 // outside Svelte, 20 times a second (doc/plan/03-architecture.md › The shape of it).
@@ -72,6 +73,8 @@ export const view = $state({
 	others: 0, // how many other computers have the game open
 	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
 	stars: 0, // how hard this player has it against a friend
+	// "May I take this away?": the other player's face and the thing. `mine`: this player is the one who asked.
+	ask: null as ReturnType<typeof askScreen>,
 	waiting: null as RaceKind | null, // a friend has been asked to this race
 	invite: null as { kind: RaceKind; runner: Runner } | null, // a friend asks
 	ai: false, // the parent has turned the AI on: the ✨ card is there
@@ -126,6 +129,24 @@ const raceScreen = (race: Race) => {
 	};
 };
 
+/** The question that this page's player has asked, or is being asked. */
+const askScreen = (world: World) => {
+	const { ask } = world;
+	if (!ask || (ask.from !== me && ask.to !== me)) return null;
+	const mine = ask.from === me;
+	const other = world.players.get(mine ? ask.to : ask.from);
+	if (!other) return null;
+	const { cmd } = ask;
+	const obj = cmd.t === 'removeObject' ? world.objects.get(cmd.id) : undefined;
+	return {
+		mine,
+		...other.avatar,
+		def: obj?.defId ?? null,
+		letter: letterOf(obj),
+		block: cmd.t === 'removeBlock' ? blockAt(world, ...cmd.at) : 0
+	};
+};
+
 /** Runs every frame. Copies only when a value changes, so Svelte has little to do. */
 export function syncView(world: World) {
 	const { day, minute } = clockOf(world.time);
@@ -138,6 +159,8 @@ export function syncView(world: World) {
 	const race = world.race && raceScreen(world.race);
 	if (race ? JSON.stringify(race) !== JSON.stringify(view.race) : view.race?.step !== 'over')
 		view.race = race;
+	const ask = askScreen(world);
+	if (JSON.stringify(ask) !== JSON.stringify(view.ask)) view.ask = ask;
 	const { row } = world;
 	const running = row && { robot: row.robot, cards: row.cards, at: row.at };
 	if (JSON.stringify(running) !== JSON.stringify(view.running)) view.running = running;

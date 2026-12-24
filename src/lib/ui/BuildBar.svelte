@@ -2,8 +2,8 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import { palette } from '#lib/render/palette.ts';
+	import { MATERIAL_ICONS } from './pictures.ts';
 
-	const icons = ['🪵', '🪨', '🧊', '🍬'];
 	const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 	const pick = (patch: Partial<Pick<typeof view, 'color' | 'material'>>) => {
 		Object.assign(view, patch);
@@ -34,7 +34,7 @@
 				title={name}
 				onclick={() => pick({ material: m })}
 			>
-				{icons[m]}
+				{MATERIAL_ICONS[m]}
 			</button>
 		{/each}
 		<button

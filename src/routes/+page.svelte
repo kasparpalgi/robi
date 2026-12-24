@@ -23,6 +23,7 @@
 	import RowCard from '#lib/ui/RowCard.svelte';
 	import RowStrip from '#lib/ui/RowStrip.svelte';
 	import RobotBar from '#lib/ui/RobotBar.svelte';
+	import AskCard from '#lib/ui/AskCard.svelte';
 	import AvatarPicker from '#lib/ui/AvatarPicker.svelte';
 	import Onboarding from '#lib/ui/Onboarding.svelte';
 	import TalkButton from '#lib/ui/TalkButton.svelte';
@@ -73,6 +74,7 @@
 			more={game.race.open}
 		/>{/if}
 	<FriendCard accept={game.race.accept} part={game.race.part} />
+	<AskCard answer={(yes) => game?.answer(yes)} />
 	{#if view.order}<CommandBuilder start={game.orders.start} row={game.rows.open} />{/if}
 	{#if view.row}<RowCard tool={game.rows} />{/if}
 	<RowStrip />

@@ -78,7 +78,8 @@ function unload(world: World, job: Job, [x0, y, z0]: Vec3) {
 		const inside = (pos: readonly number[]) => Math.floor(pos[0]) === x && Math.floor(pos[2]) === z;
 		if (anyone(world, inside) || !isSolid(blockAt(world, x, y - 1, z))) continue;
 		const block = buildingBlock(left[0], 0);
-		if (apply(world, { t: 'placeBlock', at: [x, y, z], block }, groupOf(job)).ok) left.shift();
+		if (apply(world, { t: 'placeBlock', at: [x, y, z], block }, groupOf(job), job.by).ok)
+			left.shift();
 	}
 }
 
@@ -109,7 +110,12 @@ export function runPlant(world: World, robot: Robot, job: Job): boolean {
 	const colors = def === 'flower' ? [FLOWERS[job.step % FLOWERS.length]] : [];
 	const { buildId } = job;
 	const id = `o${world.nextId}`;
-	apply(world, { t: 'placeObject', def, at, rot: 0, size: 'M', colors, buildId }, groupOf(job));
+	apply(
+		world,
+		{ t: 'placeObject', def, at, rot: 0, size: 'M', colors, buildId },
+		groupOf(job),
+		job.by
+	);
 	const bed = def === 'carrots' && world.objects.get(id);
 	if (bed) tend(world, bed, true); // a new bed is sown at once
 	robot.activity = 'working';

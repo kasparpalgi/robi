@@ -203,6 +203,8 @@ describe('one island on two computers', () => {
 					{ t: 'tapObject', id: rng.pick(objects) },
 					{ t: 'removeBlock', at: [at[0], at[1] - 1, at[2]] },
 					{ t: 'undo' },
+					{ t: 'removeObject', id: rng.pick(objects) },
+					{ t: 'answer', yes: rng.chance(0.5) },
 					{ t: 'assignTask', robot: 'tilk', task: { cap: 'plant', args: { what: 'carrot', at } } },
 					rng.chance(0.2) ? { t: 'stopRobots' } : tower(world)
 				] as Command[];
@@ -233,8 +235,12 @@ describe('one island on two computers', () => {
 		await pass(30);
 		await settle();
 		expect(b.world.robots.some((r) => r.queue.some((j) => j.source === 'child'))).toBe(false);
-		// ↶ takes the whole build away, also for the one who came later.
+		// ↶ takes the whole build away, but only for the one who ordered it.
+		const all = built(a.world);
 		b.give({ t: 'undo' });
+		await settle();
+		expect([built(a.world), built(b.world)]).toEqual([all, all]);
+		a.give({ t: 'undo' });
 		await settle();
 		expect([built(a.world), built(b.world)]).toEqual([0, 0]);
 	});

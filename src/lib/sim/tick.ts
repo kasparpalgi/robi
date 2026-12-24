@@ -1,3 +1,4 @@
+import { tickAsk } from './ask.ts';
 import { moveBody } from './collide.ts';
 import { endRide, rideAt } from './ride.ts';
 import { tickRobots } from './robots/brain.ts';
@@ -39,6 +40,7 @@ export function step(world: World, dt: number): number {
 
 /** One tick of 1/20 s. */
 export function tick(world: World) {
+	tickAsk(world);
 	if (world.race) {
 		const runner = playerOf(world, world.race.by);
 		tickRace(world); // the rest of the island waits

@@ -151,6 +151,7 @@ export function startGame(
 			act(world, { t: 'undo' }, ({ ok }) => ok && sfx.rewind());
 		},
 		stopRobots: () => void act(world, { t: 'stopRobots' }),
+		answer: (yes: boolean) => void act(world, { t: 'answer', yes }),
 		/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
 		async goodnight(): Promise<string[]> {
 			view.ending = true;

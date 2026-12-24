@@ -1,11 +1,12 @@
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
+import { stands } from './marks.ts';
 import { isStep } from './onboarding.ts';
 import { newPlayer } from './players.ts';
 import { parseTask } from './robots/validate.ts';
 import { robotOf, spawnRobots } from './robots/walk.ts';
 import { clockOf, timeOf } from './tick.ts';
-import { SIZE, emptyWorld, isBlock, type World } from './world.ts';
+import { SIZE, emptyWorld, isBlock, type Change, type World } from './world.ts';
 
 // World ⇄ WorldSave. The block grid is stored as run-length pairs [count 1..255, block] in base64:
 // a fresh island's 131,072 cells take about 6 KB. The undo history is not saved,
@@ -42,6 +43,10 @@ const liveGroups = ({ robots, halted }: World) =>
 		[...robots.flatMap((r) => r.queue), ...halted.map((h) => h.job)].map((j) => j.buildId ?? j.id)
 	);
 
+/** The marks are not saved, so what another one has changed since is left out of a saved build. */
+const still = (world: World, changes: Change[]) =>
+	changes.filter((c) => stands(world, c)).map(({ n: _n, was: _was, ...c }) => structuredClone(c));
+
 export function toSave(world: World, savedAt: string): WorldSave {
 	const { blocks, objects, players, robots } = world.race?.before ?? world; // the island, never the race on it
 	const live = liveGroups(world);
@@ -66,8 +71,8 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			queue: r.queue.map((j) => ({ ...j }))
 		})),
 		halted: structuredClone(world.halted),
-		builds: world.undo.flatMap((e) =>
-			e.group && live.has(e.group) ? [{ group: e.group, changes: structuredClone(e.changes) }] : []
+		builds: world.undo.flatMap(({ by, group, changes }) =>
+			group && live.has(group) ? [{ by, group, changes: still(world, changes) }] : []
 		),
 		treasures: world.treasures.map((t) => ({ ...t })),
 		intro: world.intro && {

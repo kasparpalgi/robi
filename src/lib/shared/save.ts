@@ -51,6 +51,7 @@ export const Job = z.object({
 	cap: Capability,
 	args: z.record(z.string(), z.unknown()),
 	step: int.min(0), // how far it got, so a build resumes after a reload
+	by: z.string().optional(), // the player who ordered it. None: the first one
 	buildId: z.string().optional(), // the build it belongs to: its blocks share one undo entry
 	after: z.string().optional() // waits until no robot has this job left
 });
@@ -71,8 +72,6 @@ export type Halted = z.infer<typeof Halted>;
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
 
-/** The first player of an island: the child whose island it is. */
-export const P1 = 'p1';
 /** Somebody who plays on the island. The id is a short word that stays the same, not the random id of a page. */
 export const PlayerSave = z.object({
 	id: z.string(),
@@ -85,8 +84,14 @@ export const Change = z.union([
 	z.object({ at: Vec3, block: int }),
 	z.object({ id: z.string(), obj: ObjectInstance.nullable() })
 ]);
+/** The first player of an island: the child whose island it is. */
+export const P1 = 'p1';
 /** The undo entry of a robot build still going on, so ↶ after a reload takes the whole build away. */
-export const BuildUndo = z.object({ group: z.string(), changes: z.array(Change) });
+export const BuildUndo = z.object({
+	by: z.string().default(P1), // whose ↶ it is (task 036)
+	group: z.string(),
+	changes: z.array(Change)
+});
 export type BuildUndo = z.infer<typeof BuildUndo>;
 
 export const RaceKind = z.enum(['tower', 'carrots', 'chest']);

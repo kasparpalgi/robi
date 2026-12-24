@@ -16,6 +16,9 @@ export const JOB_ICONS: Record<JobWord, string> = {
 	explore: '🔭'
 };
 
+/** Wood, stone, glass, candy. */
+export const MATERIAL_ICONS = ['🪵', '🪨', '🧊', '🍬'];
+
 export const WHEN_ICONS: Record<Condition, string> = { night: '🌙', thirsty: '🥕', hen: '🐔' };
 
 export const thingName = (id: string) => ({ ...et.things, ...et.places })[id as 'house'];

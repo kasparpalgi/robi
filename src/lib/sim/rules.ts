@@ -60,6 +60,7 @@ export type Command =
 	| { t: 'away'; away: boolean } // is silent, or busy with a race
 	| { t: 'part' } // has gone
 	| { t: 'bedtime' } // the session is over: the robots go home
+	| { t: 'answer'; yes: boolean } // ✔ or ✖: may what I built be removed? (ask.ts)
 	| { t: 'undo' }
 	| { t: 'redo' };
 
@@ -91,6 +92,8 @@ export type Reason =
 	| 'nothingToHelp' // no build of the child's that this robot could help with
 	| 'racing' // not while a race goes on
 	| 'unknownRace'
+	| 'asking' // another one's from today: they are asked first
+	| 'notAsked'
 	| 'nothingToUndo'
 	| 'nothingToRedo';
 
@@ -100,7 +103,7 @@ export interface Edit {
 	object(id: string, obj: ObjectInstance | null): void;
 }
 
-type WorldCommand = Exclude<Command, { t: 'undo' | 'redo' }>;
+export type WorldCommand = Exclude<Command, { t: 'undo' | 'redo' | 'answer' }>;
 
 /** Checks the command of the player `by` against the rules and, if it is allowed, carries it out. */
 export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string): Reason | null {
@@ -183,11 +186,11 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		}
 		case 'assignTask':
 			// Not undoable itself: what the robot builds is (one entry per build).
-			return assign(world, cmd.robot, cmd.task);
+			return assign(world, cmd.robot, cmd.task, 'child', by);
 		case 'startRow':
 			return startRow(world, cmd.robot, cmd.cards, cmd.near, by);
 		case 'stopRobots':
-			stopRobots(world);
+			stopRobots(world, by);
 			return null;
 		case 'chooseAvatar':
 			return chooseAvatar(world, by, cmd.look, cmd.color) ? null : 'badAvatar';

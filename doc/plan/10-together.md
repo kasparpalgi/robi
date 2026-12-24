@@ -55,6 +55,10 @@ Nothing new to see: there is still one player on each computer's island until `0
 - **A race** is only on the computer of the one who runs. On the other one that avatar yawns, and life goes on. When both race, the island waits.
 - **Who is who:** the first page is `p1`, the child. The letters, the time limit and the first five minutes are `p1`'s. `037` lets each one choose.
 
+**Built in 036:** row 4. ↶ takes back only your own: a place that somebody else has written since stays as it is, also when it looks the same
+(`sim/marks.ts`). ✋ stops only your robots while somebody else is there. Removing what the other one built today asks them with their face and a picture
+of the thing, ✔ or ✖, and no answer in 10 seconds is ✖ (`sim/ask.ts`). Who built what is not saved: after everybody has left, nothing is asked.
+
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.
 

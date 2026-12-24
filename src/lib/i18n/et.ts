@@ -19,6 +19,7 @@ export const et = {
 		sayNow: 'Robi, ütle nüüd!', // the recording page, when the microphone starts to listen
 		yes: 'Jah',
 		no: 'Ei',
+		mayI: 'Kas võin selle ära võtta?', // said to the one whose thing it is
 		close: 'Kinni',
 		other: 'Midagi muud',
 		listen: 'Kuula',

@@ -28,6 +28,10 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
   On the page use `act(world, cmd, done)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
   that looks for the child, `anyone` for whether a place is free. In a race only the runner's commands work (`race.by`). The intro is `p1`'s.
+- **Mine and yours**: each player has their own ↶ (`UndoEntry.by`), and a robot's job is for the one who ordered it (`Job.by`; ✋ stops only those
+  while somebody else is there). Every write of a command leaves a mark (`sim/marks.ts`): ↶ puts back only what nobody has written since, and removing
+  what another one built the same game day returns `asking` and puts a question in `world.ask` (`sim/ask.ts`, `ui/AskCard.svelte`, command `answer`).
+  So a rule writes blocks and objects only through `Edit`.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
 - **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`). A mouse drag turns it only while 👀 (`view.look`)

@@ -64,9 +64,10 @@ export function createObjectTool(world: World, renderer: Renderer) {
 			view.shake++;
 		};
 		if (!cmd) return refused();
-		act(world, cmd, ({ ok }) => {
-			if (!ok) return refused();
-			sfx.plop();
+		act(world, cmd, (result) => {
+			// 'asking': the other one built it today, and says if it may go (ui/AskCard.svelte).
+			if (!result.ok && result.reason !== 'asking') return refused();
+			if (result.ok) sfx.plop();
 			then();
 		});
 	}

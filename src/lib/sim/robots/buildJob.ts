@@ -39,12 +39,12 @@ function putPiece(world: World, robot: Robot, job: Job, plan: Plan) {
 		if (i === 0 || plan.blocks[i - 1][0][1] !== at[1])
 			world.events.push({ t: 'buildRow', robot: robot.id });
 		robot.aim = at;
-		apply(world, { t: 'placeBlock', at, block }, groupOf(job)); // a cell taken since: left as it is
+		apply(world, { t: 'placeBlock', at, block }, groupOf(job), job.by); // a cell taken since: left as it is
 	} else {
 		const { defId: def, at, rot, size, colors } = plan.objects[i - plan.blocks.length];
 		const { buildId } = job;
 		robot.aim = at;
-		apply(world, { t: 'placeObject', def, at, rot, size, colors, buildId }, groupOf(job));
+		apply(world, { t: 'placeObject', def, at, rot, size, colors, buildId }, groupOf(job), job.by);
 	}
 }
 

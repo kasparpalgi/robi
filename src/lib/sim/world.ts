@@ -10,6 +10,8 @@ import {
 	type Vec3
 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
+import type { Ask } from './ask.ts';
+import type { Mark, Where } from './marks.ts';
 import { newPlayer } from './players.ts';
 import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
@@ -53,8 +55,12 @@ export type GameEvent =
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
 /** The exact value something had before a command changed it. Undo writes it back. */
-export type Change = { at: Vec3; block: number } | { id: string; obj: ObjectInstance | null };
+export type Change = ({ at: Vec3; block: number } | { id: string; obj: ObjectInstance | null }) & {
+	n?: number; // the write that changed it (marks.ts). None: from a save
+	was?: Mark | null; // the mark before that write
+};
 export interface UndoEntry {
+	by: string; // whose ↶ takes it back
 	group?: string; // a robot build's buildId: its commands share one entry
 	changes: Change[];
 }
@@ -119,8 +125,11 @@ export interface World {
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
 	challenge: Challenge; // how the races have gone
 	events: GameEvent[];
-	undo: UndoEntry[]; // not saved
+	undo: UndoEntry[]; // everybody's, the newest last. Not saved
 	redo: UndoEntry[];
+	marks: Map<Where, Mark>; // who has written where (marks.ts). Not saved: after a reload nothing is asked
+	writes: number; // the writes of commands so far
+	ask: Ask | null; // may this be removed? (ask.ts). Not saved
 }
 
 export const index = (x: number, y: number, z: number) => x + SX * (z + SZ * y);
@@ -201,6 +210,9 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		challenge: Challenge.parse({}),
 		events: [],
 		undo: [],
-		redo: []
+		redo: [],
+		marks: new Map(),
+		writes: 0,
+		ask: null
 	};
 }

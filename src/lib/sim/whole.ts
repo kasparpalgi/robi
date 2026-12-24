@@ -14,7 +14,8 @@ function plain(world: World) {
 		...all,
 		blocks: encodeBlocks(all.blocks),
 		objects: [...all.objects.values()],
-		players: [...all.players]
+		players: [...all.players],
+		marks: [...all.marks]
 	};
 }
 
@@ -24,7 +25,7 @@ export const readWhole = (text: string): Whole => JSON.parse(text);
 
 /** Makes `world` the same as `whole`. What differs is told as events, so the renderer draws it again. */
 export function become(world: World, whole: Whole) {
-	const { blocks, objects, players, chatAt, reactAt, ...rest } = whole;
+	const { blocks, objects, players, marks, chatAt, reactAt, ...rest } = whole;
 	const [sx, , sz] = SIZE;
 	decodeBlocks(blocks, world.blocks.length).forEach((b, i) => {
 		if (b === world.blocks[i]) return;
@@ -37,6 +38,7 @@ export function become(world: World, whole: Whole) {
 	Object.assign(world, rest, {
 		objects: now, // in the same order
 		players: new Map(players),
+		marks: new Map(marks),
 		chatAt: chatAt ?? -Infinity, // JSON has no Infinity
 		reactAt: reactAt ?? -Infinity
 	});

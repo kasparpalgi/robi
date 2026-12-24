@@ -233,3 +233,44 @@ test('a computer that was asleep comes back to the island as it is now, with wha
 	expect(errors).toEqual([]);
 	await one.close();
 });
+
+test('removing the other one’s block asks them: ✖ leaves it, and ✔ takes it', async ({
+	browser
+}) => {
+	test.setTimeout(400_000);
+	const world = `e2e-${Math.random().toString(36).slice(2, 10)}`;
+	const [one, two] = [await browser.newContext(), await browser.newContext()];
+	const [child, parent] = [await one.newPage(), await two.newPage()];
+	const errors = await open(child, world);
+	await ready(child);
+	errors.push(...(await join(parent, world)));
+	await expect.poll(() => players(child), { timeout: TOGETHER }).toEqual(['p1', 'p2']);
+	expect(await build(child, 10)).toBe(true);
+	await expect.poll(() => seen(parent), { timeout: TOGETHER }).toEqual([10]);
+	const erase = () =>
+		parent.evaluate(() => window.robi.apply({ t: 'removeBlock', at: [10, 20, 10] }));
+
+	// ↶ of the parent leaves the child's block.
+	expect(await parent.evaluate(() => window.robi.apply({ t: 'undo' }))).toMatchObject({
+		reason: 'nothingToUndo'
+	});
+
+	expect(await erase()).toEqual({ ok: false, reason: 'asking' });
+	await expect(parent.getByTestId('ask-waiting')).toBeVisible();
+	await expect(child.getByTestId('ask-card')).toBeVisible({ timeout: TOGETHER });
+	await child.screenshot({ path: 'test-results/together/asked.png' });
+	await parent.screenshot({ path: 'test-results/together/asking.png' });
+	await child.getByTestId('ask-no').click();
+	for (const page of [child, parent])
+		await expect(page.getByTestId(/^ask-(card|waiting)$/)).toHaveCount(0, { timeout: TOGETHER });
+	for (const page of [child, parent]) expect(await seen(page)).toEqual([10]);
+
+	expect(await erase()).toEqual({ ok: false, reason: 'asking' });
+	await child.getByTestId('ask-yes').click({ timeout: TOGETHER });
+	for (const page of [child, parent])
+		await expect.poll(() => seen(page), { timeout: TOGETHER }).toEqual([]);
+	await expect(parent.getByTestId('ask-waiting')).toHaveCount(0);
+	expect(errors).toEqual([]);
+	await one.close();
+	await two.close();
+});

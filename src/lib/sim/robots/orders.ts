@@ -1,7 +1,7 @@
-import type { Job } from '#lib/shared/save.ts';
+import { P1, type Halted, type Job } from '#lib/shared/save.ts';
 import type { Reason } from '../rules.ts';
 import type { Robot, World } from '../world.ts';
-import { halt } from './help.ts';
+import { byOf, halt } from './help.ts';
 import { siteOf } from './site.ts';
 import { say, tell } from './speak.ts';
 import { validate, type Task } from './validate.ts';
@@ -16,7 +16,8 @@ export function assign(
 	world: World,
 	robotId: string,
 	task: Task,
-	source: Job['source'] = 'child'
+	source: Job['source'] = 'child',
+	by = P1
 ): Reason | null {
 	const parsed = validate(world, robotId, task);
 	if (typeof parsed === 'string') return parsed;
@@ -27,17 +28,20 @@ export function assign(
 		cap,
 		args,
 		step: 0,
+		...(by !== P1 && { by }),
 		...extra
 	});
 	if (parsed.cap === 'help') {
 		const { task } = parsed.args;
-		if (world.halted.some((h) => h.job.id === task)) {
-			for (const h of world.halted)
+		const left = world.halted.find((h) => h.job.id === task)?.job;
+		if (left) {
+			const of = (h: Halted) => h.job.buildId === left.buildId;
+			for (const h of world.halted.filter(of))
 				enqueue(
 					world.robots.find((r) => r.id === h.robot)!,
 					h.job
 				);
-			world.halted = [];
+			world.halted = world.halted.filter((h) => !of(h));
 		}
 		const { buildId } = world.robots.flatMap((r) => r.queue).find((j) => j.id === task)!;
 		// The builder itself only had to come back.
@@ -87,18 +91,25 @@ function enqueue(robot: Robot, job: Job) {
 
 const STAY = 20 * 20; // ticks a robot stands still after ✋ before it goes back to its own day
 
-/** ✋: every robot stops and forgets its jobs. What is half built stays (↶ removes it, "Aita" finishes it). */
-export function stopRobots(world: World) {
-	world.row = null;
-	halt(world);
-	const busy = world.robots.filter((r) => r.queue.length);
-	const asked = busy.filter((r) => r.queue.some((j) => RANK[j.source] === 0));
-	// Those at work for the child answer. When none is, one speaks for all.
+/**
+ * ✋: the robots that work for `by` stop and forget those jobs, or all of them when nobody else is there.
+ * What is half built stays (↶ removes it, "Aita" finishes it).
+ */
+export function stopRobots(world: World, by = P1) {
+	const others = [...world.players].some(([id, p]) => id !== by && !p.away);
+	const stops = (j: Job) => !others || (RANK[j.source] === 0 && byOf(j) === by);
+	if (!others || world.row?.by === by) world.row = null;
+	halt(world, others ? by : undefined);
+	const busy = world.robots.filter((r) => r.queue.some(stops));
+	const asked = busy.filter((r) => r.queue.some((j) => RANK[j.source] === 0 && stops(j)));
+	// Those at work for the one who taps answer. When none is, one speaks for all.
 	for (const r of asked.length ? asked : busy.slice(0, 1)) say(world, r, 'stopped');
-	for (const r of world.robots) {
-		r.queue = [];
+	for (const r of others ? busy : world.robots) {
+		const [first] = r.queue;
+		r.queue = r.queue.filter((j) => !stops(j));
+		if (others && r.queue[0] === first) continue;
 		drop(r);
-		if (world.living) r.pause = STAY;
+		if (world.living && !r.queue.length) r.pause = STAY;
 	}
 }
 

@@ -55,6 +55,7 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('dropLetter'), letter: z.string().max(2), at: Vec3, color: int }),
 	z.object({ t: z.literal('chooseAvatar'), look, color }),
 	z.object({ t: z.literal('raced'), kind: RaceKind, level: int.min(0).max(2), won: z.boolean() }),
+	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })
 ]) as unknown as z.ZodType<Command>; // `job` is a word that startRow checks

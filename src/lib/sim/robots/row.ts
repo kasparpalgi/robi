@@ -95,14 +95,14 @@ function shrug(world: World, robot: Robot, { job }: Card, line: string): Task {
 function begin(world: World, robot: Robot, row: Row) {
 	const card = row.cards[row.at];
 	const before = new Set(robot.queue.map((j) => j.id));
+	const give = (task: Task) => assign(world, robot.id, task, 'child', row.by);
 	if (card.when && !holds(world, robot, card.when))
-		assign(world, robot.id, { cap: 'talk', args: { line: `${robot.id}.skip` } });
+		give({ cap: 'talk', args: { line: `${robot.id}.skip` } });
 	else {
 		const task = taskOf(world, row, card);
 		if (task === 'tilk.emptyBed') row.silly = true;
-		if (typeof task === 'string') assign(world, robot.id, shrug(world, robot, card, task));
-		else if (assign(world, robot.id, task))
-			assign(world, robot.id, shrug(world, robot, card, `${robot.id}.failed`));
+		if (typeof task === 'string') give(shrug(world, robot, card, task));
+		else if (give(task)) give(shrug(world, robot, card, `${robot.id}.failed`));
 	}
 	row.jobs = robot.queue.map((j) => j.id).filter((id) => !before.has(id));
 }
