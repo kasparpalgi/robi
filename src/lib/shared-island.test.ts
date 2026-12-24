@@ -327,6 +327,32 @@ describe('what a player does on a shared island', () => {
 	});
 });
 
+describe('"Loe ja leia" on a shared island', () => {
+	it('is only on the two pages, the island waits, and then goes on the same for both', async () => {
+		const { first, second, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		await pass(1);
+		for (const p of [a, b]) p.give({ t: 'startFind' });
+		b.give({ t: 'findThings', defs: ['car', 'lamp', 'bed'] });
+		await pass(1);
+		const { time } = a.world;
+		const at = [...playerOf(b.world, 'p2').pos];
+		await pass(3, () => b.give({ t: 'steer', x: 1, z: 0, jump: false }));
+		expect(a.world.time).toBe(time);
+		expect(playerOf(b.world, 'p2').pos).not.toEqual(at);
+		expect([a, b].map((p) => p.world.objects.has('find-0'))).toEqual([false, true]);
+		for (const p of [a, b]) p.give({ t: 'leaveFind' });
+		await pass(2);
+		await settle();
+		expect(a.world.time).toBeGreaterThan(time);
+		b.give({ t: 'placeBlock', at: near(b.world, 'p2', 2, 0), block: 5 });
+		await settle();
+		expect([a, b].map((p) => built(p.world))).toEqual([1, 1]);
+		expect(b.hears.filter((t) => t === 'whole')).toHaveLength(1); // nothing had to be put right
+	});
+});
+
 describe('when a computer is silent', () => {
 	it('its avatar stands still and yawns, and nobody waits', async () => {
 		const { first, second, pass, settle } = house();

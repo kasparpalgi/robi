@@ -32,6 +32,7 @@ interface Robi {
 			slip?: { word: string; at: number; wrong: string };
 		} | null;
 		ring: { x: number; y: number } | null;
+		find: { n: number; word: string | null; over: string[] | null } | null;
 	};
 	world: {
 		blocks: Uint8Array;
@@ -81,6 +82,7 @@ interface Robi {
 	};
 	renderer: {
 		pick(x: number, y: number): number[] | null;
+		pickObject(x: number, y: number): string | null;
 		pickRobot(x: number, y: number): string | null;
 		screenOf(id: string): [number, number] | null;
 		camera: { forward(): [number, number] };

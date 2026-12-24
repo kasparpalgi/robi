@@ -2,7 +2,7 @@ import type { Robot } from '#lib/i18n/bank.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
-import type { Runner } from '#lib/shared/together.ts';
+import type { Game, Runner } from '#lib/shared/together.ts';
 import { me } from '#lib/me.ts';
 import { P1, type RaceKind, type RobotId, type Rot, type Vec3 } from '#lib/shared/save.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
@@ -15,11 +15,12 @@ import { clockOf } from '#lib/sim/tick.ts';
 import type { Card, Condition } from '#lib/sim/robots/row.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { letterOf } from '#lib/sim/letters.ts';
-import { blockAt, type World } from '#lib/sim/world.ts';
+import { blockAt, type Player, type World } from '#lib/sim/world.ts';
 
 // The few values the HUD shows, as $state copies. Never the world itself: the simulation runs
 // outside Svelte, 20 times a second (doc/plan/03-architecture.md › The shape of it).
 
+type Avatar = Player['avatar'];
 type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
 export const WISH = 'wish';
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
@@ -67,16 +68,25 @@ export const view = $state({
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
-	challenge: null as { kind: RaceKind; won: Record<RaceKind, number> } | null, // the 🏆 card: the race it is about, and the stars won
+	challenge: null as { kind: Game; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia") it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
+	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
+	find: null as {
+		two: [Avatar, Avatar]; // this player and the friend
+		n: number; // words found
+		word: string | null; // only for the one who reads
+		help: { id: string; letter: string } | null; // the first letter, over the right thing
+		cheer: boolean;
+		over: string[] | null; // the things, for the picture
+	} | null,
 	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
 	others: 0, // how many other computers have the game open
 	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
 	stars: 0, // how hard this player has it against a friend
 	// "May I take this away?": the other player's face and the thing. `mine`: this player is the one who asked.
 	ask: null as ReturnType<typeof askScreen>,
-	waiting: null as RaceKind | null, // a friend has been asked to this race
-	invite: null as { kind: RaceKind; runner: Runner } | null, // a friend asks
+	waiting: null as Game | null, // a friend has been asked to this
+	invite: null as { kind: Game; runner: Runner } | null, // a friend asks
 	ai: false, // the parent has turned the AI on: the ✨ card is there
 	reading: false, // the parent has turned reading on: big capitals, and words spelled out (ui/Reader.svelte)
 	learning: null as Learning | null, // what the child has learnt to read. Null: no letters are asked
@@ -93,14 +103,21 @@ export const view = $state({
 export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
-	(view.visitor
-		? control === 'look' || control === 'race'
+	(view.visitor || view.find
+		? control === 'look' || (control === 'race' && !view.find)
 		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));
 
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
 	view.menu = view.catalog = false;
-	view.order = view.placing = view.ideas = view.wish = view.challenge = view.race = null;
+	view.order =
+		view.placing =
+		view.ideas =
+		view.wish =
+		view.challenge =
+		view.race =
+		view.find =
+			null;
 	view.letter = view.writing = view.row = null;
 	view.tool = 'walk';
 	view.defId = null;
@@ -110,7 +127,7 @@ export function closePanels() {
 export const nothingOpen = () =>
 	view.tool === 'walk' &&
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
-	!(view.race || view.ending || view.hearing || view.thinking || view.row) &&
+	!(view.race || view.find || view.ending || view.hearing || view.thinking || view.row) &&
 	!(view.waiting || view.invite || view.challenge || view.selected || view.letter || view.writing);
 
 /** What the screen needs to know about a race. */

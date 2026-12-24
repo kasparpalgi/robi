@@ -4,7 +4,8 @@ import { closePanels, view } from '#lib/game.svelte.ts';
 import { act, myPlayer } from '#lib/me.ts';
 import { tell } from '#lib/play-clock.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
-import type { Hear } from '#lib/shared/together.ts';
+import { canPlay, type Reads } from '#lib/shared/find.ts';
+import type { Game, Hear } from '#lib/shared/together.ts';
 import { LEVELS } from '#lib/sim/challenge.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
@@ -14,13 +15,15 @@ const TELL = 0.1; // seconds between two words about where this player runs
 
 /**
  * The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds.
- * How they go against the robots is written down for the child `who`.
+ * How they go against the robots is written down for the child `who`. A friend is asked to "Loe ja leia" here too (findTool.ts):
+ * `reads` are the letters that this player knows.
  */
 export function createRaceTool(
 	world: World,
 	deselect: () => void,
-	together?: Together,
-	who?: string
+	together: Together | undefined,
+	who: string | undefined,
+	reads: () => Reads
 ) {
 	let losses = 0; // against a friend, in a row
 	let ease = 0; // how much less this player needs, after two of them
@@ -28,22 +31,27 @@ export function createRaceTool(
 	let since = 0;
 
 	/** The card is about one of the races, and its robot says what to do there. */
-	function choose(kind: RaceKind) {
+	function choose(kind: Game) {
 		if (!view.challenge) return;
 		view.challenge.kind = kind;
+		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const who = GAMES[kind].rival;
 		voice.say(`${who}.raceGoal`, who, true);
 	}
 
-	/** Asks the friend to a race, or says yes to one: the server starts it when both have. */
-	async function ask(kind: RaceKind) {
+	/** Asks the friend to a race or to "Loe ja leia", or says yes to one: the server starts it when both have. */
+	async function ask(kind: Game) {
+		// To one who has asked, the server says it, and both hear.
+		if (kind === 'find' && !view.invite && !canPlay(reads()))
+			return voice.say('kopp.moreLetters', 'kopp', true);
 		const { look, color } = myPlayer(world).avatar;
-		const goal = Math.max(2, LEVELS[kind][view.stars].goal - ease);
+		const race = kind === 'find' ? 'tower' : kind; // the friend may ask to a race at the same moment
+		const goal = Math.max(2, LEVELS[race][view.stars].goal - ease);
 		act(world, { t: 'leaveRace' }); // the last one may still be on show
 		closePanels();
 		view.invite = null;
 		view.waiting = kind;
-		const runner = { look, color, level: view.stars, goal };
+		const runner = { look, color, level: view.stars, goal, reads: reads() };
 		if (!(await together?.say({ t: 'invite', kind, runner }))) view.waiting = null;
 	}
 
@@ -53,14 +61,15 @@ export function createRaceTool(
 		view.waiting = view.invite = null;
 	}
 
-	together?.listen((msg: Hear) => {
+	function hear(msg: Hear) {
 		if (msg.t === 'others') {
 			view.others = msg.count;
 			if (!msg.count) view.rival = 'robot';
 		}
 		if (msg.t === 'invited' && !view.waiting) {
 			view.invite = { kind: msg.kind, runner: msg.runner };
-			if (world.race?.step !== 'run' && !world.intro) voice.say('kopp.invited', 'kopp', true);
+			if (world.race?.step !== 'run' && !world.intro)
+				voice.say(msg.kind === 'find' ? 'kopp.invitedFind' : 'kopp.invited', 'kopp', true);
 		}
 		if (msg.t === 'uninvited') view.invite = null;
 		if (msg.t === 'start') {
@@ -82,9 +91,10 @@ export function createRaceTool(
 			view.waiting = null;
 			if (world.race?.friend && world.race.step !== 'over') act(world, { t: 'leaveRace' });
 		}
-	});
+	}
 
 	return {
+		hear,
 		/** 🏆: a picture of every race and the stars won. It begins with the one that has the fewest. */
 		open() {
 			const open = view.challenge;
@@ -100,8 +110,8 @@ export function createRaceTool(
 		},
 		choose,
 		/** ▶ on the card, or 🔁. */
-		start(kind: RaceKind) {
-			if (view.rival === 'friend' && view.others) return ask(kind);
+		start(kind: Game) {
+			if (kind === 'find' || (view.rival === 'friend' && view.others)) return ask(kind);
 			act(world, { t: 'startRace', kind, level: view.raceLevel }, ({ ok }) => {
 				if (!ok) return sfx.nope();
 				closePanels();

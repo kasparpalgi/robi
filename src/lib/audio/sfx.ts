@@ -31,6 +31,10 @@ export const sfx = {
 	pop: () => blip(700, 200, 0.1, 'triangle'),
 	tap: () => blip(400 + Math.random() * 300, 900, 0.14, 'triangle', 0.12),
 	nope: () => blip(200, 120, 0.18, 'square', 0.05),
+	giggle: () =>
+		[700, 880, 760, 940].forEach((f, i) =>
+			setTimeout(() => blip(f, f * 1.25, 0.09, 'triangle', 0.1), i * 90)
+		),
 	go: () => blip(500, 1200, 0.35, 'triangle', 0.18),
 	win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, f, 0.3), i * 130)),
 	rewind: () => blip(900, 300, 0.25, 'sawtooth', 0.06)

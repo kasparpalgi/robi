@@ -3,6 +3,7 @@ import { STOP, createAsks } from '#lib/asks.ts';
 import { me, myPlayer, showAhead, type Done } from '#lib/me.ts';
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Say, ToIsland } from '#lib/shared/together.ts';
+import { aside } from '#lib/sim/aside.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
 import { TICK_SECONDS, step, tick } from '#lib/sim/tick.ts';
 import { become, hashWhole, readWhole, toWhole, type Whole } from '#lib/sim/whole.ts';
@@ -12,7 +13,7 @@ import type { Player, World } from '#lib/sim/world.ts';
 // order the players' commands come and which ticks to run, so every page has the same island. Alone on its island, a page
 // runs by its own clock and asks nobody. The same goes for a page that has lost the server: it plays on, and gets the island as it is
 // now when the server is back, and what the child has built meanwhile is built there again.
-// A race is only on the page of the one who runs. The turns wait, and are caught up with afterwards.
+// A race, or "Loe ja leia", is only on the page of the one who plays (sim/aside.ts). The turns wait, and are caught up with afterwards.
 
 const LOST = 3; // seconds without a turn: the server is away
 const BUFFER = 2; // ticks: further behind than this, a page hurries
@@ -22,7 +23,11 @@ const CHECK = 100; // ticks from one hash of the world to the next: 5 seconds
 const AGAIN = 50; // beats until the world is asked for again
 const RECENT = 3000; // turns: five minutes
 
-const PRIVATE = new Set<Command['t']>(['startRace', 'friendAt', 'raceWon', 'leaveRace', 'bedtime']);
+const PRIVATE = new Set<Command['t']>([
+	...(['startRace', 'friendAt', 'raceWon', 'leaveRace'] as const),
+	...(['startFind', 'findThings', 'findTap', 'leaveFind'] as const),
+	'bedtime'
+]);
 /** Built while the server is away, and built again on the island as it is then. (An object's id may be another one's there.) */
 const BUILDS = new Set<Command['t']>(['placeBlock', 'removeBlock', 'placeObject', 'dropLetter']);
 const LOUD = new Set(['robotSays', 'shrug', 'objectTapped', 'buildRow']);
@@ -50,7 +55,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 	const asks = createAsks(
 		say,
 		() => mode === 'shared',
-		() => Boolean(world.race)
+		() => Boolean(aside(world))
 	);
 
 	const mine = (cmd: Command, done: Done) => done(apply(world, cmd, undefined, me));
@@ -81,7 +86,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 
 	/** Goes on from the whole world that has come, once this player is on it, or about to join. */
 	function take() {
-		if (!arrived || world.race) return;
+		if (!arrived || aside(world)) return;
 		const { at, whole, turns } = arrived;
 		const next = [...turns, ...recent.filter((t) => t === 'alone' || t.at > at)].map(copy);
 		const joins = (t: Turn | 'alone') =>
@@ -100,7 +105,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 
 	function give(cmd: Command, done: Done) {
 		if (PRIVATE.has(cmd.t)) return race(cmd, done);
-		if (world.race || mode === 'alone') return mine(cmd, done);
+		if (aside(world) || mode === 'alone') return mine(cmd, done);
 		if (mode === 'lost') {
 			if (BUILDS.has(cmd.t)) again.push(cmd);
 			return mine(cmd, done);
@@ -110,23 +115,24 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 	}
 
 	function race(cmd: Command, done: Done) {
-		if (cmd.t === 'startRace') {
+		if (cmd.t === 'startRace' || cmd.t === 'startFind') {
+			if (world.find) race({ t: 'leaveFind' }, () => {});
 			if (world.race) race({ t: 'leaveRace' }, () => {}); // the last one is still on show
 			if (mode === 'shared') {
 				give(STOP, () => {}); // for the others it stands still
 				was = { ...myPlayer(world) };
 			}
 		}
-		const before = world.race;
+		const before = aside(world);
 		mine(cmd, done);
 		if (before) raceOver();
-		else if (!world.race) was = null;
+		else if (!aside(world)) was = null;
 		void asks.tell();
 	}
 
 	/** Back on the shared island, where this player still is as it was. */
 	function raceOver() {
-		if (world.race) return;
+		if (aside(world)) return;
 		if (was) Object.assign(myPlayer(world), was);
 		was = null;
 	}
@@ -212,7 +218,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		frame(dt: number) {
 			asks.pass(dt);
 			ahead.pass(dt);
-			if (world.race) {
+			if (aside(world)) {
 				step(world, dt);
 				quiet = 0; // when everybody is in a race, there are no turns
 				raceOver();

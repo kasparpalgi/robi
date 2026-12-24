@@ -1,4 +1,5 @@
 import type { RaceKind, RobotId, Vec3 } from '#lib/shared/save.ts';
+import { islandNow, putBack, stand, type Before } from './aside.ts';
 import { LEVELS, learn, speedOf } from './challenge.ts';
 import type { Command, Reason } from './commands.ts';
 import { cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
@@ -8,7 +9,7 @@ import type { Point, RaceGame } from './races/types.ts';
 import { endRide } from './ride.ts';
 import { drop } from './robots/orders.ts';
 import { say } from './robots/speak.ts';
-import { SIZE, setBlock, setObject, type Player, type World } from './world.ts';
+import { setObject, type Player, type World } from './world.ts';
 
 // "Kes jõuab enne?": the child races against a robot, or a friend on another computer, each in a lane of its own. What they do there is in
 // races/. Only the race can be lost: the rest of the island waits meanwhile, and afterwards everything is
@@ -53,14 +54,14 @@ export interface Race {
 	sides: Side[]; // one for each lane
 	friend: Friend | null; // who runs in lane 1, when it is not a robot
 	winner: number | null; // a lane
-	before: Pick<World, 'blocks' | 'objects' | 'players' | 'robots'>; // the island without the race
+	before: Before; // the island without the race
 }
 
 /** The commands that work during a race, and only from the one who runs. The others would change the island. */
 export const inRace = (race: Race, { t }: Command, by: string) =>
 	t === 'bedtime' ||
 	(by === race.by &&
-		['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace'].includes(t));
+		['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace', 'startFind'].includes(t));
 
 /** For the player `by`, against the robot, or against a `friend`: then `goal` is what this player needs. */
 export function startRace(
@@ -98,12 +99,7 @@ export function startRace(
 		],
 		friend: null,
 		winner: null,
-		before: {
-			blocks: world.blocks.slice(),
-			objects: new Map(world.objects),
-			players: new Map([...world.players].map(([id, one]) => [id, { ...one }])),
-			robots: world.robots.map((r) => ({ ...r }))
-		}
+		before: islandNow(world)
 	};
 	const startOf = (lane: number): Player['pos'] => {
 		const [x, y, z] = cellIn(race, lane, 0, 0);
@@ -128,18 +124,9 @@ export function startRace(
 /** The race is over, or the child leaves it: the island is as it was before. */
 export function endRace(world: World) {
 	if (!world.race) return;
-	const { blocks, objects, players, robots } = world.race.before;
+	const { before } = world.race;
 	world.race = null;
-	const [sx, , sz] = SIZE;
-	blocks.forEach((b, i) => {
-		if (b === world.blocks[i]) return;
-		setBlock(world, [i % sx, Math.floor(i / (sx * sz)), Math.floor(i / sx) % sz], b);
-	});
-	for (const id of new Set([...world.objects.keys(), ...objects.keys()]))
-		if (world.objects.get(id) !== objects.get(id)) setObject(world, id, objects.get(id) ?? null);
-	world.objects = objects; // in their old order
-	for (const [id, p] of players) Object.assign(playerOf(world, id), p);
-	world.robots.forEach((r, i) => Object.assign(r, robots[i]));
+	putBack(world, before);
 }
 
 /** Once a tick, before the avatar walks. */
@@ -244,11 +231,4 @@ export function upToStep(p: Player, path: Vec3[]): Vec3[] {
 	if (i > 1) return path.slice(0, i);
 	if (i >= 0) p.steer.jump = true;
 	return path;
-}
-
-/** The avatar stops where it is. */
-function stand(p: Player) {
-	p.path = [];
-	p.target = null;
-	p.steer = { x: 0, z: 0, jump: false };
 }

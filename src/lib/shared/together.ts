@@ -3,7 +3,7 @@ import { Ask, Turn } from './orders.ts';
 import { RaceKind } from './save.ts';
 
 // What two computers with the game open tell each other, through the server (server/together.ts): who races
-// whom, and where the other one runs, and the commands of an island they share (orders.ts). Nothing to read or write to
+// whom, and where the other one runs, the words of "Loe ja leia", and the commands of an island they share (orders.ts). Nothing to read or write to
 // each other: there is no chat.
 
 export const WHOLE = 8 * 1024 * 1024; // characters
@@ -14,9 +14,13 @@ const Runner = z.object({
 	look,
 	color,
 	level: z.int().min(0).max(2),
-	goal: count.min(1)
+	goal: count.min(1),
+	reads: z.string().max(30).nullable() // the letters it can read, for "Loe ja leia" (find.ts). Null: a grown-up
 });
 export type Runner = z.infer<typeof Runner>;
+/** What two can play: a race, or "Loe ja leia". */
+export const Game = RaceKind.or(z.literal('find'));
+export type Game = z.infer<typeof Game>;
 
 /** A place in the runner's own lane, from the corner of the course: the islands of the two differ. */
 const at = z.tuple([
@@ -46,8 +50,9 @@ export const Say = z.discriminatedUnion('t', [
 		turns: z.array(Turn)
 	}),
 	z.object({ t: z.literal('bye') }),
-	z.object({ t: z.literal('invite'), kind: RaceKind, runner: Runner }), // and a yes to somebody else's
-	z.object({ t: z.literal('leave') }), // the invitation, or the race
+	z.object({ t: z.literal('invite'), kind: Game, runner: Runner }), // and a yes to somebody else's
+	z.object({ t: z.literal('leave') }), // the invitation, the race or the round
+	z.object({ t: z.literal('tap'), n: count, def: z.string().max(40) }), // the finder, for the word number `n`
 	At
 ]);
 export type Say = z.infer<typeof Say>;
@@ -67,9 +72,16 @@ export type ToIsland =
 export type Hear =
 	| ToIsland
 	| { t: 'others'; count: number } // how many other pages are open
-	| { t: 'invited'; kind: RaceKind; runner: Runner }
+	| { t: 'invited'; kind: Game; runner: Runner }
 	| { t: 'uninvited' }
 	| { t: 'start'; kind: RaceKind; me: Runner; friend: Runner }
 	| z.infer<typeof At>
+	// "Loe ja leia" (server/find.ts). `n`: the words found so far.
+	| { t: 'find'; friend: Runner } // it begins
+	| { t: 'fewLetters' } // or not yet
+	| { t: 'read'; n: number; word: string } // for the one who reads
+	| { t: 'seek'; n: number; things: string[] } // for the one who finds
+	| { t: 'wrong'; help: { def: string; letter: string } | null } // and what it begins with, after two
+	| { t: 'foundAll'; things: string[] }
 	| { t: 'won'; lane: 0 | 1 } // 0: the one who hears it
 	| { t: 'left' }; // the other one has gone, or said no

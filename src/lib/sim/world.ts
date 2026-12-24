@@ -12,6 +12,7 @@ import {
 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
 import type { Ask } from './ask.ts';
+import type { Find } from './find.ts';
 import type { Mark, Where } from './marks.ts';
 import { newPlayer } from './players.ts';
 import type { Race } from './race.ts';
@@ -125,6 +126,7 @@ export interface World {
 	did: Record<string, number>; // the day something that happens once a day last happened
 	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
+	find: Find | null; // a round of "Loe ja leia", while it lasts (find.ts). Not saved either
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
 	events: GameEvent[];
 	undo: UndoEntry[]; // everybody's, the newest last. Not saved
@@ -209,6 +211,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		did: {},
 		intro: null,
 		race: null,
+		find: null,
 		challenge: Challenge.parse({}),
 		events: [],
 		undo: [],

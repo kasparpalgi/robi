@@ -47,6 +47,7 @@ export function tick(world: World) {
 		walk(world, runner);
 		return keepInLane(world);
 	}
+	if (world.find) return walk(world, playerOf(world, world.find.by)); // here too
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
 	for (const p of world.players.values()) walk(world, p);

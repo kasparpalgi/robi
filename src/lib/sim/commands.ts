@@ -4,6 +4,7 @@ import { recorder, restore, stands } from './marks.ts';
 import type { Change, World } from './world.ts';
 import { cancelBuild } from './robots/orders.ts';
 import { react } from './robots/reactions.ts';
+import { inFind } from './find.ts';
 import { inRace } from './race.ts';
 import { perform, type Command, type Edit, type Reason, type WorldCommand } from './rules.ts';
 
@@ -25,6 +26,7 @@ export function apply(world: World, cmd: Command, group?: string | null, by = P1
 	if (cmd.t !== 'join' && group === undefined && !world.players.has(by))
 		return { ok: false, reason: 'unknownPlayer' };
 	if (world.race && !inRace(world.race, cmd, by)) return { ok: false, reason: 'racing' };
+	if (world.find && !inFind(world.find, cmd, by)) return { ok: false, reason: 'finding' };
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t, by);
 	if (cmd.t === 'answer') return answer(world, cmd.yes, by);
 	const ask = isRemoval(cmd) ? question(world, cmd, by) : null;

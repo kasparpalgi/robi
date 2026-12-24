@@ -15,6 +15,7 @@
 	import Gear from '#lib/ui/Gear.svelte';
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
+	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
 	import LetterCard from '#lib/ui/LetterCard.svelte';
@@ -75,6 +76,11 @@
 			start={game.race.start}
 			leave={game.race.leave}
 			more={game.race.open}
+		/>{/if}
+	{#if view.find}<FindHud
+			where={game.where}
+			again={() => game?.race.start('find')}
+			leave={game.find.leave}
 		/>{/if}
 	<FriendCard accept={game.race.accept} part={game.race.part} />
 	<AskCard answer={(yes) => game?.answer(yes)} />

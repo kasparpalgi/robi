@@ -15,6 +15,8 @@ const HIDDEN: [what: string, place: Place, dx: number, dz: number][] = [
 	['rocket', 'cave', 2, 2] // a corner of the room
 ];
 
+export const TREASURES = HIDDEN.map(([what]) => what);
+
 export const chestOf = (world: World, what: string) => world.objects.get(`chest-${what}`);
 /** Is this object still in a chest? */
 export const locked = (world: World, defId: string) =>

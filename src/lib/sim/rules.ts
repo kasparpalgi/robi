@@ -3,6 +3,7 @@ import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { blocked, fits } from './collide.ts';
+import { endFind, putThings, startFind, tapThing } from './find.ts';
 import { join, part } from './company.ts';
 import { laneBox } from './course.ts';
 import { letterBlock } from './letters.ts';
@@ -53,6 +54,11 @@ export type Command =
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
+	// "Loe ja leia" with somebody on another computer (find.ts):
+	| { t: 'startFind' }
+	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
+	| { t: 'findTap'; id: string }
+	| { t: 'leaveFind' }
 	// From the server (server/turns.ts), about the player `by`:
 	| { t: 'join'; look?: number; color?: number } // comes to the island, or comes back
 	| { t: 'away'; away: boolean } // is silent, or busy with a race
@@ -90,6 +96,8 @@ export type Reason =
 	| 'nothingToHelp' // no build of the child's that this robot could help with
 	| 'racing' // not while a race goes on
 	| 'unknownRace'
+	| 'finding' // not while "Loe ja leia" goes on
+	| 'notFinding'
 	| 'asking' // another one's from today: they are asked first
 	| 'notAsked'
 	| 'nothingToUndo'
@@ -203,6 +211,15 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'leaveRace':
 			endRace(world);
 			return null;
+		case 'startFind':
+			return startFind(world, by);
+		case 'findThings':
+			return putThings(world, cmd.defs);
+		case 'findTap':
+			return tapThing(world, cmd.id);
+		case 'leaveFind':
+			endFind(world);
+			return null;
 		case 'join':
 			join(world, by, cmd.look, cmd.color);
 			return null;
@@ -214,6 +231,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return null;
 		case 'bedtime':
 			endRace(world);
+			endFind(world);
 			sendHome(world);
 			return null;
 	}

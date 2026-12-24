@@ -9,7 +9,7 @@
 	// The other one wants to remove what this player has built today: ✔ or ✖. The one who asked sees that it waits.
 	let { answer }: { answer: (yes: boolean) => void } = $props();
 
-	const ask = $derived(view.race || view.ending ? null : view.ask);
+	const ask = $derived(view.race || view.find || view.ending ? null : view.ask);
 	const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 	$effect(() => {

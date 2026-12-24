@@ -6,6 +6,7 @@ import type { Renderer } from '#lib/render/scene.ts';
 import type { createDiary } from '#lib/sim/diary.ts';
 import type { World } from '#lib/sim/world.ts';
 import { buildCommand, inReach, targetCell } from './build.ts';
+import type { createFindTool } from './findTool.ts';
 import type { createObjectTool } from './objectTool.ts';
 import type { createOrderTool } from './orderTool.ts';
 import type { PointerHandlers } from './pointer.ts';
@@ -16,7 +17,8 @@ export function createTaps(
 	renderer: Renderer,
 	tool: ReturnType<typeof createObjectTool>,
 	order: ReturnType<typeof createOrderTool>,
-	diary: ReturnType<typeof createDiary>
+	diary: ReturnType<typeof createDiary>,
+	find: ReturnType<typeof createFindTool>
 ): PointerHandlers {
 	/** The cell the build or erase tool works on at this point of the screen. */
 	const aimed = (x: number, y: number, erase: boolean) => {
@@ -29,6 +31,10 @@ export function createTaps(
 	};
 	return {
 		tap(x, y) {
+			if (world.find) {
+				const thing = renderer.pickObject(x, y);
+				return thing ? find.tap(thing) : walk(x, y);
+			}
 			if (world.race || view.visitor) return walk(x, y);
 			if (view.placing) return order.move(x, y);
 			if (view.moving) return tool.place(x, y);

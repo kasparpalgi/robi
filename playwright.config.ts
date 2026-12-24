@@ -21,11 +21,17 @@ const mic = [
 	'--use-fake-device-for-media-stream',
 	`--use-file-for-fake-audio-capture=${join(import.meta.dirname, 'tests/fixtures/speech/tower.wav')}`
 ];
+const TWO = /(together|find)\.e2e\.ts$/;
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: '**/*.e2e.ts',
 	workers: gpu ? 3 : 1, // software WebGL is slow: tests side by side would starve each other
 	fullyParallel: gpu,
+	// An invitation is heard by every page that is open on the server, so the tests that ask somebody go one by one.
+	projects: [
+		{ name: 'alone', testIgnore: TWO },
+		{ name: 'two', testMatch: TWO, workers: 1 }
+	],
 	webServer: {
 		command: 'npm run build && npm start',
 		// Saves go to a folder of their own, and `claude` is a script that answers what was recorded.

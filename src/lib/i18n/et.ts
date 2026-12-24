@@ -24,6 +24,7 @@ export const et = {
 		other: 'Midagi muud',
 		listen: 'Kuula',
 		race: 'Võistlus',
+		find: 'Loe ja leia',
 		again: 'Uuesti',
 		robot: 'Roboti vastu',
 		friend: 'Sõbra vastu'

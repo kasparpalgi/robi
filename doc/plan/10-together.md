@@ -66,6 +66,15 @@ of the thing, ✔ or ✖, and no answer in 10 seconds is ✖ (`sim/ask.ts`). Who
 - **Bedtime.** Each page counts its own child's time. Who is done sees the sunset and leaves, and the other plays on. The robots go home when the last one's time is up.
 - **Nobody chose** (one profile, and a second computer joins): that player has no time limit, letters or stars, as in 035.
 
+**Built in 038:** "Loe ja leia", the first game that needs two. It is on the 🏆 card while somebody else is there, also a guest, and it is asked for like a race.
+
+- **Six words, by turns.** One sees the word in big capitals, and 🔊 spells it out. The other sees three to five things on their island, and taps one. They tell each other in the room, or on a call of their own.
+- **Neither page has the other half.** The server deals the word to one and the things to the other, and it judges the tap.
+- **Nobody loses.** Right: both cheer, and the roles change. Wrong: a giggle, and after two the first letter is over the right thing. No other thing begins with that letter.
+- **Which words.** A child who learns to read gets words of up to 6 letters, with only letters it has found twice. With too few of them Kopp says that some letters come first. A child who does not learn letters
+  gets the same short words with any letter, and somebody without a profile, or a guest, gets longer ones (KARUSSELL). What is still in a treasure chest is never among the things.
+- **At the end** a picture of the two with the six things. The island has waited, and is as it was. Who is left alone hears a kind line, and has the island.
+
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.
 

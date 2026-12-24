@@ -2,14 +2,15 @@
 	import { closePanels, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { RaceKind } from '#lib/shared/save.ts';
+	import type { Game } from '#lib/shared/together.ts';
 	import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 	import Stars from './Stars.svelte';
 
 	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
 	// When another computer has the game open too, the race can be against the friend there.
-	let { choose, start }: { choose: (kind: RaceKind) => void; start: (kind: RaceKind) => void } =
-		$props();
+	// So can "Loe ja leia", which needs two.
+	let { choose, start }: { choose: (kind: Game) => void; start: (kind: Game) => void } = $props();
 
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
@@ -61,6 +62,24 @@
 			</span>
 		</button>
 	{/each}
+	{#if view.others}
+		{const on = $derived(view.challenge?.kind === 'find')}
+		<button
+			class={{ race: true, on }}
+			data-testid="find-card"
+			aria-label={et.ui.find}
+			data-read="ui.find"
+			title={et.ui.find}
+			onclick={() => (on ? start('find') : choose('find'))}
+		>
+			<span class="picture two">
+				🔤🔎
+				{#if on}<span class="play">▶️</span>{/if}
+			</span>
+			<span class="how">👀➜🗣️➜🔎</span>
+			<span class="stars">🧑‍🤝‍🧑</span>
+		</button>
+	{/if}
 	<button
 		class="close"
 		data-testid="challenge-close"
@@ -123,6 +142,11 @@
 		aspect-ratio: 1;
 		border-radius: 14px;
 		background: linear-gradient(#bfe3fa, #eaf6ff);
+	}
+	.two {
+		display: grid;
+		place-items: center;
+		font-size: min(84px, 7vw);
 	}
 	.goal {
 		width: 100%;

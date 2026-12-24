@@ -53,10 +53,14 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
   `endRace` puts it back. The parent sets the stars for each child at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
   A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's three lines.
+- **"Loe ja leia"** (`doc/plan/10-together.md`): on the 🏆 card while somebody else is there. One reads a word, the other taps the thing among 3–5, and they change after each of six words.
+  The server deals and judges (`server/find.ts`, words: `shared/find.ts`): never send the finder the word, or the reader the things. The page: `input/findTool.ts`, `ui/FindHud.svelte`, `sim/find.ts` (`world.find`).
+  A race and this are played "aside" (`sim/aside.ts`): only on this page, while the island waits, and `before` puts it back. Ask `aside(world)` where both count.
 - **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island is its `owner` and saves it,
   the family's others are `joined` and play on it too, and a guest is a `visitor` (`view.visitor`): it looks and races, and saves nothing. When the owner goes, one that has joined gets the
   island at once. The server refuses a save (409) from a page that no longer `holds` the island, and keeps it as a copy when nobody else has it all. Against a friend (`view.rival`) each computer runs the race with its own player in
   lane 0, tells 10 times a second where it is (`friendAt`), and the server says who won. Messages: `shared/together.ts`. A `?test` page joins only with `together` (as a guest: `&visit`).
+  An invitation reaches every page on the server, so e2e tests that ask somebody belong to the project `two` in `playwright.config.ts`.
 - **A shared island** (`lib/shared-island.ts`, `lib/asks.ts` ↔ `server/turns.ts`): every page runs the whole simulation, and the server only puts the commands in order and names the ticks ("turns", 10 a second).
   So `act(world, cmd, done)` answers later there: put what comes after a command in `done`, never after the call. A page alone on its island gets no turns, and `done` is called at once.
   Whatever changes the world has to be a command, also in `shared/orders.ts`, or the two islands differ (then the joined page gets the whole world again within 10 seconds: `sim/whole.ts`).

@@ -12,6 +12,7 @@ import { catalog } from '#lib/sim/catalog/index.ts';
 import { blueprints, expand, type Plan } from '#lib/sim/blueprints/index.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { avatarBody } from './avatar.ts';
+import { foundBody } from './findPicture.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';
 import { KINDS } from '#lib/sim/races/index.ts';
@@ -95,6 +96,14 @@ export function renderAvatar(look: number, color: number): string {
 		drawn.set(key, (picture = studio.shoot(group, [0.8, 1.7, 0.8])));
 		studio.dispose();
 	}
+	return picture;
+}
+
+/** The end of "Loe ja leia": the two with what they have found. */
+export function renderFound(...what: Parameters<typeof foundBody>): string {
+	const studio = createStudio();
+	const picture = studio.shoot(...foundBody(...what), 640);
+	studio.dispose();
 	return picture;
 }
 

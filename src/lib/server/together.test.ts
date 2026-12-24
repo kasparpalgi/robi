@@ -14,7 +14,7 @@ import { drainEvents, type World } from '#lib/sim/world.ts';
 import { createHub } from './together.ts';
 import { p1 } from '#lib/sim/testing.ts';
 
-const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal });
+const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal, reads: null });
 
 function house() {
 	let time = 0;

@@ -2,6 +2,7 @@ import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, syncView, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
+import { createFindTool } from '#lib/input/findTool.ts';
 import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
 import { placeCommand } from '#lib/input/objects.ts';
@@ -21,7 +22,9 @@ import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
 import type { OpenIsland } from '#lib/open-island.ts';
+import { ALL_LETTERS } from '#lib/shared/find.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
+import { known } from '#lib/shared/writing.ts';
 import { defOf } from '#lib/sim/catalog/index.ts';
 import { createDiary } from '#lib/sim/diary.ts';
 import { letterOf } from '#lib/sim/letters.ts';
@@ -78,6 +81,7 @@ export function startGame(
 		orders.frame();
 		rows.frame();
 		race.frame(dt);
+		find.frame(dt);
 		letters.frame(dt);
 		writing.frame(dt);
 		syncView(world);
@@ -86,7 +90,12 @@ export function startGame(
 	const tool = createObjectTool(world, renderer);
 	const orders = createOrderTool(world, renderer);
 	const rows = createRowTool(world, orders.ahead);
-	const race = createRaceTool(world, () => tool.select(null), together, who);
+	/** The letters this player reads. A child who is not learning them knows them all, and only somebody else is a grown-up. */
+	const reads = () => (view.learning ? known(view.learning).join('') : who ? ALL_LETTERS : null);
+	const deselect = () => tool.select(null);
+	const race = createRaceTool(world, deselect, together, who, reads);
+	const find = createFindTool(world, deselect, together);
+	together?.listen((msg) => (race.hear(msg), find.hear(msg)));
 	const reading = {
 		say: (id: string) => voice.say(id),
 		saying: (id: string) => voice.saying(id),
@@ -124,7 +133,7 @@ export function startGame(
 		place: orders.place,
 		fetch: (...args) => fetch(...args)
 	});
-	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary));
+	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary, find));
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
 	renderer.start();
@@ -144,6 +153,7 @@ export function startGame(
 		rows,
 		wishes,
 		race,
+		find,
 		letters,
 		writing,
 		where,
@@ -156,6 +166,7 @@ export function startGame(
 		/** Time is up: the buttons go, the robots go home, and then the pictures of today. */
 		async goodnight(): Promise<string[]> {
 			view.ending = true;
+			find.leave();
 			closePanels();
 			tool.select(null);
 			// Others may play on: the robots go home when the last one leaves.

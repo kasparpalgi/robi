@@ -1,15 +1,16 @@
+import { aside } from './aside.ts';
 import { decodeBlocks, encodeBlocks, fingerprint } from './serialize.ts';
 import { setBlock, setObject, SIZE, type World } from './world.ts';
 
 // All of a world, for a computer that comes to an island that somebody plays on (lib/shared-island.ts). A save (serialize.ts)
 // leaves out what can be worked out again: paths, pauses, animals, undo. A world from it would go its own way from the first tick on.
 
-/** Not part of the shared world: each page has its own. A race is only on the page of the one who runs, and so are its stars. */
-type Own = 'acc' | 'events' | 'race' | 'challenge';
+/** Not part of the shared world: each page has its own. A race or a round of "Loe ja leia" is only on the page of the one who plays, and so are the stars. */
+type Own = 'acc' | 'events' | 'race' | 'find' | 'challenge';
 
 function plain(world: World) {
-	const { acc: _acc, events: _events, challenge: _challenge, race, ...rest } = world;
-	const all: Omit<World, Own> = { ...rest, ...race?.before };
+	const { acc: _acc, events: _events, challenge: _c, race: _race, find: _find, ...rest } = world;
+	const all: Omit<World, Own> = { ...rest, ...aside(world)?.before };
 	return {
 		...all,
 		blocks: encodeBlocks(all.blocks),

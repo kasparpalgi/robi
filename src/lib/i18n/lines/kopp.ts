@@ -63,6 +63,14 @@ export const kopp: Lines = {
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],
+	// "Loe ja leia" (input/findTool.ts).
+	findGoal: ['👀🗣️🔎', 'Üks loeb sõna ja teine leiab selle asja üles!'],
+	invitedFind: ['🧑‍🤝‍🧑🔤🔎', 'Sõber kutsub sind sõnu lugema ja asju leidma! Kas tuled?'],
+	readIt: ['🔤🗣️', 'Loe sõna ja ütle see sõbrale!'],
+	findIt: ['👂🔎', 'Kuula sõpra ja leia see asi üles!'],
+	foundAll: ['🎉🧑‍🤝‍🧑', 'Kõik asjad on leitud! Te olete tubli paar!'],
+	moreLetters: ['🔤', 'Enne õpime veel mõned tähed selgeks!'],
+	friendLeft: ['👋🏝️', 'Sõber pidi ära minema. Mängime oma saarel edasi!'],
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad jooksite väga hästi!'],
 	raceWon: ['🏆', 'Sina võitsid! Kui kiiresti sa jooksid!'],
 	raceLost: ['🤗🔁', 'Tubli jooks, seekord olin ma natuke kiirem. Proovime uuesti!'],

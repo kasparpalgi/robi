@@ -1,5 +1,6 @@
 import { P1 } from '#lib/shared/save.ts';
-import type { Hear, Say } from '#lib/shared/together.ts';
+import type { Hear, Runner, Say } from '#lib/shared/together.ts';
+import { createRound, type Round } from './find.ts';
 import { createTurns, newSharer, type Sharer } from './turns.ts';
 
 // The pages that have the game open right now, in memory. Three jobs:
@@ -7,7 +8,7 @@ import { createTurns, newSharer, type Sharer } from './turns.ts';
 //    When the owner goes, one that has joined gets the island at once: it has all of it. A save from the old one is refused
 //    from then on (`holds`): it may have been asleep.
 // 2. A guest's page is a visitor: it looks at the island as it was saved, and races.
-// 3. A race between two pages: it passes on where each one runs, and says who was first.
+// 3. A race between two pages: it passes on where each one runs, and says who was first. Or "Loe ja leia" (find.ts).
 
 // With a sweep every 5 seconds, an island is free at most 30 seconds after the last word of the one who had it.
 const SILENT = 24_000; // ms without a word: the page has crashed or lost its connection
@@ -29,6 +30,7 @@ type Invite = Extract<Say, { t: 'invite' }> & { from: Page };
 interface Match {
 	pages: [Page, Page];
 	goals: [number, number];
+	round?: Round; // of "Loe ja leia": no race
 }
 
 export function createHub(now: () => number = Date.now) {
@@ -76,6 +78,20 @@ export function createHub(now: () => number = Date.now) {
 			if (from !== page) from.tell({ t: 'left' });
 			for (const p of others(from)) p.tell({ t: 'uninvited' });
 		}
+	}
+
+	/** "Loe ja leia": the one who asked reads first. */
+	function find(pages: [Page, Page], [one, two]: [Runner, Runner]) {
+		const [a, b] = pages;
+		const round = createRound([
+			{ reads: one.reads, tell: a.tell },
+			{ reads: two.reads, tell: b.tell }
+		]);
+		if (!round) return pages.forEach((p) => p.tell({ t: 'fewLetters' }));
+		matches.add({ pages, goals: [0, 0], round });
+		a.tell({ t: 'find', friend: two });
+		b.tell({ t: 'find', friend: one });
+		round.next();
 	}
 
 	function gone(page: Page, left = now()) {
@@ -149,14 +165,17 @@ export function createHub(now: () => number = Date.now) {
 				} else {
 					const { from, kind, runner } = invite;
 					invite = null;
-					matches.add({ pages: [from, page], goals: [runner.goal, msg.runner.goal] });
 					for (const p of others(from)) if (p !== page) p.tell({ t: 'uninvited' });
+					if (kind === 'find') return (find([from, page], [runner, msg.runner]), true);
+					matches.add({ pages: [from, page], goals: [runner.goal, msg.runner.goal] });
 					from.tell({ t: 'start', kind, me: runner, friend: msg.runner });
 					page.tell({ t: 'start', kind, me: msg.runner, friend: runner });
 				}
 			}
-			const match = msg.t === 'at' && matchOf(page);
-			if (match) {
+			const match = matchOf(page);
+			if (msg.t === 'tap' && match?.round?.tap(match.pages.indexOf(page), msg.n, msg.def))
+				matches.delete(match);
+			if (msg.t === 'at' && match && !match.round) {
 				const me = match.pages.indexOf(page);
 				const other = match.pages[1 - me];
 				other.tell(msg);

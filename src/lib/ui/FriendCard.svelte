@@ -4,7 +4,7 @@
 	import Face from './Face.svelte';
 	import Stars from './Stars.svelte';
 
-	// A race with a friend on another computer: the friend asks (✔ or ✖), or this player waits for the answer (✖).
+	// A race or "Loe ja leia" with a friend on another computer: the friend asks (✔ or ✖), or this player waits for the answer (✖).
 	let { accept, part }: { accept: () => void; part: () => void } = $props();
 
 	const kind = $derived(view.waiting ?? view.invite?.kind);
@@ -19,10 +19,14 @@
 				{:else}
 					<img src={view.thumbs.me} alt="" width="110" height="110" />
 				{/if}
-				<img src={view.thumbs[`race.${kind}`]} alt={et.races[kind]} width="220" height="220" />
+				{#if kind === 'find'}
+					<span class="find">🔤🔎</span>
+				{:else}
+					<img src={view.thumbs[`race.${kind}`]} alt={et.races[kind]} width="220" height="220" />
+				{/if}
 				{#if view.waiting}<span class="wait">⏳</span>{/if}
 			</div>
-			{#if !view.waiting}<Stars />{/if}
+			{#if !view.waiting && kind !== 'find'}<Stars />{/if}
 			<div class="buttons">
 				{#if !view.waiting}
 					<button
@@ -65,6 +69,9 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
+	}
+	.find {
+		font-size: 100px;
 	}
 	.wait {
 		font-size: 90px;
