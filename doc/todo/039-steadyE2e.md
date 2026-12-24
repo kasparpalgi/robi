@@ -24,3 +24,5 @@ Found while running #35. All three also fail on the commit before it (`ef08725`)
 
 - [ ] `E2E_GPU=1 npx playwright test intro wish building --repeat-each=10` passes.
 - [ ] Tapping the hand every 1.5 s brings the child to the chest from any side of the house (unit test on the path, or the e2e).
+
+_GitHub issue #39 — end the commit subject with `(#39)`._
