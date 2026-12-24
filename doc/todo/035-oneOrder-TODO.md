@@ -1,4 +1,5 @@
 > Run with: Opus 5.6 / high
+> Machine: karel
 
 # The same island on two computers: the server puts the commands in order
 
@@ -6,8 +7,15 @@
 
 [NEVER REMOVE]
 
-Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in
-`doc/plan/10-together.md`. This slice:
+> Run with: Opus 5.6 / high
+
+# The same island on two computers: the server puts the commands in order
+
+## Original Requirement
+
+\[NEVER REMOVE\]
+
+Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-planLearnWritingFor-DONE.md`, and the plan is in `doc/plan/10-together.md`. This slice:
 
 > Multiplayer what challenges?
 
@@ -15,12 +23,10 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 
 - **Release it only if the race of 032 was fun for both the parent and the child.** The order is 034 → 035 → 036 → 037 → 038.
 - Depends on 034.
-- The connection is there and is enough: server-sent events down and POST up (`lib/together.ts`, `server/together.ts`). In 032 a step was seen on the
-  other computer about 0.2 seconds later, over Tailscale and the open internet. No WebSocket is needed.
+- The connection is there and is enough: server-sent events down and POST up (`lib/together.ts`, `server/together.ts`). In 032 a step was seen on the other computer about 0.2 seconds later, over Tailscale and the open internet. No WebSocket is needed.
 - What makes it possible: `sim/` changes only through commands, in ticks of 1/20 s, and takes its random numbers from the seed and the time (`rng.ts`).
 - What gets in the way (looked up in 033):
-  - `load()` does not give the whole state. Paths, pauses, `chatAt`, `did`, animals and undo are worked out again or empty, so a page that joins
-    from the save differs from the first tick on. It needs all of `World` once.
+  - `load()` does not give the whole state. Paths, pauses, `chatAt`, `did`, animals and undo are worked out again or empty, so a page that joins from the save differs from the first tick on. It needs all of `World` once.
   - `hashWorld()` covers only what is saved, so it notices a difference late.
   - `Math.hypot`, `sin`, `cos` and `atan2` may differ in the last digit between browsers (Chrome and Safari on an iPad), and positions depend on them.
   - `apply()` answers at once, and the tools use the answer (`taps.ts`, `objectTool.ts`, `orderTool.ts`, `raceTool.ts`, `letterTool.ts`, `play.ts`).
@@ -49,5 +55,9 @@ Follow-up of #33 (and of #22). The full original request is in `doc/todo/022-pla
 - [ ] `npm run check`, `npm test`
 - [ ] `npm run test:e2e`
 - [ ] on two real devices through the address on Karel, one of them an iPad if there is one
+
+*GitHub issue #35 — end the commit subject with* `(#35)`*.*
+
+_From Kanban card `40acff24-08a3-43f1-9cfc-ce8a28ba7fbc`, moved to the agent list._
 
 _GitHub issue #35 — end the commit subject with `(#35)`._
