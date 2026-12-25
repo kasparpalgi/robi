@@ -18,6 +18,7 @@
 	import DoorCard from '#lib/ui/DoorCard.svelte';
 	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
+	import HandsHud from '#lib/ui/HandsHud.svelte';
 	import HatCard from '#lib/ui/HatCard.svelte';
 	import MatchHud from '#lib/ui/MatchHud.svelte';
 	import QuestHud from '#lib/ui/QuestHud.svelte';
@@ -96,8 +97,11 @@
 	{#if view.match && !view.ending}<MatchHud where={game.where} tool={game.match} />{/if}
 	{#if view.tag && !view.ending}<TagHud where={game.where} tool={game.tag} />{/if}
 	{#if view.voyage && !view.ending}<VoyageHud tool={game.voyage} />{/if}
-	{#if view.quest && !view.ending}<QuestHud where={game.where} tool={game.quest} />{/if}
-	{#if view.riding && !view.ending}<RideHud out={game.ride.out} />{/if}
+	{#if view.quest && !view.ending && !view.hands}<QuestHud
+			where={game.where}
+			tool={game.quest}
+		/>{/if}
+	{#if view.riding && !view.ending && !view.hands}<RideHud out={game.ride.out} />{/if}
 	{#if view.prize}<QuestPrize wear={game.quest.wear} />{/if}
 	{#if view.hats}<HatCard wear={game.quest.wear} />{/if}
 	{#if view.race}<RaceHud
@@ -111,6 +115,7 @@
 			again={() => game?.race.start('find')}
 			leave={game.find.leave}
 		/>{/if}
+	{#if view.hands}<HandsHud tool={game.hands} again={() => game?.race.start('hands')} />{/if}
 	<FriendCard accept={game.race.accept} part={game.race.part} />
 	<DoorCard tool={game.door} />
 	<AskCard answer={(yes) => game?.answer(yes)} />

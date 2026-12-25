@@ -4,6 +4,7 @@ import { closePanels, syncView, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
 import { createDoorTool } from '#lib/input/doorTool.ts';
 import { createFindTool } from '#lib/input/findTool.ts';
+import { createHandsTool } from '#lib/input/handsTool.ts';
 import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
 import { createMakerTool } from '#lib/input/makerTool.ts';
@@ -53,7 +54,7 @@ export function startGame(
 	who?: string // the child whose letters and stars these are. None: nothing is written down
 ) {
 	const { saver, island } = open ?? {};
-	const keys = createKeys(() => Boolean(view.writing || view.making));
+	const keys = createKeys(() => Boolean(view.writing || view.making || view.hands));
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
 	let steering = false;
@@ -94,6 +95,7 @@ export function startGame(
 		rows.frame();
 		race.frame(dt);
 		find.frame(dt);
+		hands.frame(dt);
 		quest.frame();
 		ride.frame();
 		letters.frame(dt);
@@ -107,7 +109,8 @@ export function startGame(
 	/** The letters this player reads. A child who is not learning them knows them all, and only somebody else is a grown-up. */
 	const reads = () => (view.learning ? known(view.learning).join('') : who ? ALL_LETTERS : null);
 	const deselect = () => tool.select(null);
-	const race = createRaceTool(world, deselect, together, who, reads);
+	const hands = createHandsTool(world, deselect, together);
+	const race = createRaceTool(world, deselect, together, who, reads, hands.robot);
 	const find = createFindTool(world, deselect, together);
 	const quest = createQuestTool(world, renderer.jump);
 	const match = createMatchTool(world, deselect);
@@ -115,7 +118,7 @@ export function startGame(
 	const ride = createRideTool(world, renderer, tool.select);
 	const voyage = createVoyageTool(world, renderer, tool, quest.tap);
 	const door = createDoorTool(world, together);
-	together?.listen((msg) => (race.hear(msg), find.hear(msg), door.hear(msg)));
+	together?.listen((msg) => (race.hear(msg), find.hear(msg), hands.hear(msg), door.hear(msg)));
 	const reading = {
 		say: (id: string) => voice.say(id),
 		saying: (id: string) => voice.saying(id),
@@ -185,6 +188,7 @@ export function startGame(
 		wishes,
 		race,
 		find,
+		hands,
 		quest,
 		match,
 		tag,
@@ -206,6 +210,7 @@ export function startGame(
 		async goodnight(): Promise<string[]> {
 			view.ending = true;
 			find.leave();
+			hands.leave();
 			closePanels();
 			tool.select(null);
 			// Others may play on: the robots go home when the last one leaves.

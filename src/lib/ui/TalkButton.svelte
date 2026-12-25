@@ -27,7 +27,7 @@
 	}
 </script>
 
-{#if view.mic && !view.intro && !view.ending && !view.placing && !view.race && !view.find && !islandWaits() && !view.making}
+{#if view.mic && !view.intro && !view.ending && !view.placing && !view.race && !view.find && !view.hands && !islandWaits() && !view.making}
 	<div>
 		<HoldToTalk
 			{heard}

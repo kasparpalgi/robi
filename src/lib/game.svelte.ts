@@ -1,4 +1,5 @@
 import type { Robot } from '#lib/i18n/bank.ts';
+import type { Hand } from '#lib/shared/hands.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Asked, Said } from '#lib/shared/maker.ts';
 import type { Slip } from '#lib/shared/slip.ts';
@@ -93,6 +94,15 @@ export const view = $state({
 		cheer: boolean;
 		over: string[] | null; // the things, for the picture
 	} | null,
+	// Rock, paper, scissors (input/handsTool.ts), until the child goes on.
+	hands: null as {
+		two: [Avatar, Avatar | null]; // this player, and the friend. Null: Piilu
+		step: 'choose' | 'wait' | 'count' | 'show' | 'over';
+		beat: number; // of the count: 0..2
+		n: number; // throws so far
+		hands: [Hand | null, Hand | null]; // the other one's only when both are shown
+		wins: [number, number];
+	} | null,
 	match: null as ReturnType<typeof matchScreen>, // football (input/matchTool.ts)
 	tag: null as ReturnType<typeof tagScreen>, // tag with jam (input/tagTool.ts)
 	voyage: null as ReturnType<typeof voyageScreen>, // the second island (input/voyageTool.ts)
@@ -139,6 +149,7 @@ export const islandWaits = () => Boolean(view.match || view.tag || view.voyage);
 export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
+	!view.hands &&
 	!islandWaits() &&
 	(view.visitor || view.find
 		? control === 'look' || (control === 'race' && !view.find)
@@ -154,6 +165,7 @@ export function closePanels() {
 		view.challenge =
 		view.race =
 		view.find =
+		view.hands =
 			null;
 	view.letter = view.writing = view.row = view.making = view.prize = null;
 	view.tool = 'walk';
@@ -167,6 +179,7 @@ export const nothingOpen = () =>
 	!(
 		view.race ||
 		view.find ||
+		view.hands ||
 		islandWaits() ||
 		view.ending ||
 		view.hearing ||

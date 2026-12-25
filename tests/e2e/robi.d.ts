@@ -35,6 +35,7 @@ interface Robi {
 		riding: boolean;
 		ring: { x: number; y: number } | null;
 		find: { n: number; word: string | null; over: string[] | null } | null;
+		hands: { step: string; n: number; hands: (string | null)[]; wins: number[] } | null;
 		match: { step: string; runs: boolean; goals: number[] } | null;
 		tag: { step: string; runs: boolean; jam: boolean } | null;
 		quest: { step: string; washes: boolean; king: number | null } | null;

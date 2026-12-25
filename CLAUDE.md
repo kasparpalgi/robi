@@ -74,6 +74,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **"Loe ja leia"** (`doc/plan/10-together.md`): on the 🏆 card while somebody else is there. One reads a word, the other taps the thing among 3–5, and they change after each of six words.
   The server deals and judges (`server/find.ts`, words: `shared/find.ts`): never send the finder the word, or the reader the things. The page: `input/findTool.ts`, `ui/FindHud.svelte`, `sim/find.ts` (`world.find`).
   A race and this are played "aside" (`sim/aside.ts`): only on this page, while the island waits, and `before` puts it back. Ask `aside(world)` where both count.
+- **✊✋✌️ Kivi, paber, käärid** (`shared/hands.ts`, the judge): on the 🏆 card, against Piilu (the page judges: no network) or a friend (`Match.duel` in `server/together.ts` judges: never tell a page anything
+  of the other's choice before both are in). Not in `sim/` and not "aside": a card over the island, which goes on. The page: `view.hands`, `input/handsTool.ts`, `ui/HandsHud.svelte`.
 - **Two computers** (`lib/together.ts` ↔ `/api/together`, server-sent events + POST ↔ `server/together.ts`, in memory): the first page on an island is its `owner` and saves it,
   the family's others are `joined` and play on it too, and a guest is a `visitor` (`view.visitor`): it looks and races, and saves nothing (until the child lets it in, below). When the owner goes, one that has joined gets the
   island at once. The server refuses a save (409) from a page that no longer `holds` the island, and keeps it as a copy when nobody else has it all. Against a friend (`view.rival`) each computer runs the race with its own player in

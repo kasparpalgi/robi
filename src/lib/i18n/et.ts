@@ -25,6 +25,7 @@ export const et = {
 		listen: 'Kuula',
 		race: 'Võistlus',
 		find: 'Loe ja leia',
+		hands: 'Kivi, paber, käärid',
 		again: 'Uuesti',
 		maker: 'Muuda mängu',
 		typeIt: 'Kirjuta siia',
@@ -42,6 +43,8 @@ export const et = {
 		getOut: 'Tule välja', // of a car or a boat
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},
+	// Rock, paper, scissors: the buttons, and the count of three.
+	hands: { rock: 'Kivi', paper: 'Paber', scissors: 'Käärid', tie: 'Viik!' },
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
 	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat' },

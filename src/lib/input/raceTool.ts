@@ -13,18 +13,23 @@ import type { GameEvent, World } from '#lib/sim/world.ts';
 import type { Together } from '#lib/together.ts';
 
 const TELL = 0.1; // seconds between two words about where this player runs
+const INVITED: Partial<Record<Game, string>> = {
+	find: 'kopp.invitedFind',
+	hands: 'kopp.invitedHands'
+};
 
 /**
  * The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds.
- * How they go against the robots is written down for the child `who`. A friend is asked to "Loe ja leia" here too (findTool.ts):
- * `reads` are the letters that this player knows.
+ * How they go against the robots is written down for the child `who`. A friend is asked to "Loe ja leia" (findTool.ts) and to rock, paper, scissors (handsTool.ts) here too:
+ * `reads` are the letters that this player knows, and `handsWithRobot` begins that one against Piilu.
  */
 export function createRaceTool(
 	world: World,
 	deselect: () => void,
 	together: Together | undefined,
 	who: string | undefined,
-	reads: () => Reads
+	reads: () => Reads,
+	handsWithRobot: () => void
 ) {
 	let losses = 0; // against a friend, in a row
 	let ease = 0; // how much less this player needs, after two of them
@@ -43,6 +48,7 @@ export function createRaceTool(
 		if (kind === 'tag') return voice.say('tilk.tagHow', 'tilk', true);
 		if (kind === 'voyage') return voice.say('piilu.voyageHow', 'piilu', true);
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
+		if (kind === 'hands') return voice.say('piilu.handsHow', 'piilu', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);
 	}
@@ -72,7 +78,7 @@ export function createRaceTool(
 		if (kind === 'find' && !view.invite && !canPlay(reads()))
 			return voice.say('kopp.moreLetters', 'kopp', true);
 		const { look, color } = myPlayer(world).avatar;
-		const race = kind === 'find' ? 'tower' : kind; // the friend may ask to a race at the same moment
+		const race = kind === 'find' || kind === 'hands' ? 'tower' : kind; // the friend may ask to a race at the same moment
 		const goal = Math.max(2, LEVELS[race][view.stars].goal - ease);
 		act(world, { t: 'leaveRace' }); // the last one may still be on show
 		closePanels();
@@ -96,7 +102,7 @@ export function createRaceTool(
 		if (msg.t === 'invited' && !view.waiting) {
 			view.invite = { kind: msg.kind, runner: msg.runner };
 			if (world.race?.step !== 'run' && !world.intro)
-				voice.say(msg.kind === 'find' ? 'kopp.invitedFind' : 'kopp.invited', 'kopp', true);
+				voice.say(INVITED[msg.kind] ?? 'kopp.invited', 'kopp', true);
 		}
 		if (msg.t === 'uninvited') view.invite = null;
 		if (msg.t === 'start') {
@@ -141,6 +147,7 @@ export function createRaceTool(
 		/** ▶ on the card, or 🔁. */
 		start(kind: Game) {
 			if (kind === 'find' || (view.rival === 'friend' && view.others)) return ask(kind);
+			if (kind === 'hands') return handsWithRobot();
 			act(world, { t: 'startRace', kind, level: view.raceLevel }, ({ ok }) => {
 				if (!ok) return sfx.nope();
 				closePanels();

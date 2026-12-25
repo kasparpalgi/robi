@@ -10,7 +10,7 @@
 	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
 	// When another computer has the game open too, the race can be against the friend there.
-	// So can "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
+	// So can rock, paper, scissors (shared/hands.ts), and "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
 	// it has brought so far, and 🎩 has the hats that its stars open. Then the second island (sim/voyage/), football (sim/match/)
 	// and tag (sim/tag/), which are for everybody on the island too.
 	let {
@@ -79,9 +79,28 @@
 	</button>
 {/snippet}
 
+{#snippet icons(kind: 'find' | 'hands', picture: string, how: string, who: string)}
+	{const on = $derived(view.challenge?.kind === kind)}
+	<button
+		class={{ race: true, on }}
+		data-testid="{kind}-card"
+		aria-label={et.ui[kind]}
+		data-read="ui.{kind}"
+		title={et.ui[kind]}
+		onclick={() => (on ? start(kind) : choose(kind))}
+	>
+		<span class="picture icons">
+			{picture}
+			{#if on}<span class="play" data-testid="{kind}-start">▶️</span>{/if}
+		</span>
+		<span class="how">{how}</span>
+		<span class="stars">{who}</span>
+	</button>
+{/snippet}
+
 <div
 	class={{ card: true, row: view.others }}
-	style:--n={KINDS.length + 4 * Number(mayBegin) + Number(view.others > 0)}
+	style:--n={KINDS.length + 1 + 4 * Number(mayBegin) + Number(view.others > 0)}
 	data-testid="challenge"
 >
 	<div class="cards">
@@ -133,24 +152,8 @@
 				</span>
 			</button>
 		{/each}
-		{#if view.others}
-			{const on = $derived(view.challenge?.kind === 'find')}
-			<button
-				class={{ race: true, on }}
-				data-testid="find-card"
-				aria-label={et.ui.find}
-				data-read="ui.find"
-				title={et.ui.find}
-				onclick={() => (on ? start('find') : choose('find'))}
-			>
-				<span class="picture two">
-					🔤🔎
-					{#if on}<span class="play">▶️</span>{/if}
-				</span>
-				<span class="how">👀➜🗣️➜🔎</span>
-				<span class="stars">🧑‍🤝‍🧑</span>
-			</button>
-		{/if}
+		{@render icons('hands', '✊✋✌️', '✊➜✌️➜✋', view.rival === 'friend' ? '🧑‍🤝‍🧑' : '🤖')}
+		{#if view.others}{@render icons('find', '🔤🔎', '👀➜🗣️➜🔎', '🧑‍🤝‍🧑')}{/if}
 	</div>
 	<div class="side">
 		<button
@@ -184,10 +187,17 @@
 		max-height: calc(100vh - 124px); /* a phone on its side: the rest is a swipe away */
 		overflow-y: auto;
 		box-sizing: border-box;
-		/* As big as lets every race and ✖ stand in one row. */
+		/* As big as lets every race and ✖ stand in one row, or in two with room for what a robot says below. */
+		--wide: 100vw - 238px;
+		--high: 100vh - 148px - var(--row, 0px);
 		--picture: max(
 			64px,
-			min(250px, (100vw - 238px) / var(--n) - 36px, 100vh - 250px - var(--row, 0px))
+			min(250px, (var(--wide)) / var(--n) - 36px, var(--high) - 102px),
+			min(
+				250px,
+				(var(--wide)) / round(up, var(--n) / 2, 1) - 36px,
+				(var(--high) - 182px) / 2 - 102px
+			)
 		);
 		padding: 12px;
 		border-radius: 28px;
@@ -238,10 +248,10 @@
 		border-radius: 14px;
 		background: linear-gradient(#bfe3fa, #eaf6ff);
 	}
-	.two {
+	.icons {
 		display: grid;
 		place-items: center;
-		font-size: min(84px, 7vw);
+		font-size: calc(var(--picture) / 4);
 	}
 	.goal {
 		width: 100%;
@@ -256,7 +266,7 @@
 		position: absolute;
 		right: 6px;
 		bottom: 6px;
-		font-size: min(56px, 6vw);
+		font-size: min(56px, calc(var(--picture) / 3));
 		animation: call 0.7s ease-in-out infinite alternate;
 	}
 	@keyframes call {

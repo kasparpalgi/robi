@@ -22,11 +22,11 @@ and what it brings (animals, hats) stays on the island.
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too. The robots play as well | **049, built** |
 | Vehicles ridden together | one drives, the other sits beside and has the water. A ramp, cones and a puddle to drive over, round and through | **050, built** |
 | Secret places, other worlds | a boat trip to a second island, all together: snow, and three secret places with something to bring home | **051, built** |
-| Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | `052` |
+| Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | **052, built** |
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` were the big ones. Both are built.
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` were the big ones, and `052` a quick one. All are built.
 
 ## How Moosiseiklus goes (built in 046)
 
@@ -99,6 +99,16 @@ and what it brings (animals, hats) stays on the island.
 - Measured: half a minute for one who knows the places, and under two minutes for one who only follows Piilu.
 - A guest who plays on the island comes along and finds things too, but does not begin it. Only who began it ends it, while they are there.
 - **Not in it:** nobody can build there. For that the island would have to be saved, so it is a card of its own (`054`).
+
+## How Kivi, paber, käärid goes (built in 052)
+
+1. 🏆 → ✊✋✌️ on the card, against Piilu, or a friend on another computer (also a guest), who is asked as for a race.
+2. Three big buttons. "Kivi, paber, käärid!": both shake their fists, and on the third word they show their hands.
+3. Who wins the throw hops. After a tie both fall over, and it does not count. Who has won three throws has won, and then 🔁 or ✖.
+
+- **Nobody can peek:** the server judges (`shared/hands.ts`), and a page hears nothing of the other's choice, not even that there is one, before both are in.
+- **Piilu** says that he does not peek and chooses by chance. The page itself judges then, so it needs no network.
+- It is only a card over the island, which goes on behind it. When somebody begins football, tag or the boat trip for everybody, it ends. Nothing is saved, and there are no stars.
 
 ## How it is built
 

@@ -77,6 +77,8 @@ export const kopp: Lines = {
 	ballOver: ['🎉👏', 'Kolm väravat, mäng on läbi! Mõlemad pooled mängisid väga hästi.'],
 	findGoal: ['👀🗣️🔎', 'Üks loeb sõna ja teine leiab selle asja üles!'],
 	invitedFind: ['🧑‍🤝‍🧑🔤🔎', 'Sõber kutsub sind sõnu lugema ja asju leidma! Kas tuled?'],
+	invitedHands: ['🧑‍🤝‍🧑✊✋✌️', 'Sõber kutsub sind mängima: kivi, paber, käärid! Kas tuled?'],
+	handsOver: ['🎉👏', 'Vahva mäng! Teil mõlemal on väga kavalad käed.'],
 	readIt: ['🔤🗣️', 'Loe sõna ja ütle see sõbrale!'],
 	findIt: ['👂🔎', 'Kuula sõpra ja leia see asi üles!'],
 	foundAll: ['🎉🧑‍🤝‍🧑', 'Kõik asjad on leitud! Te olete tubli paar!'],

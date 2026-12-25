@@ -72,6 +72,14 @@ export const piilu: Lines = {
 	boatCheer: ['🎉🚤', 'Vahva sõit! Te mõlemad olete osavad kaptenid!'],
 	boatWon: ['🏆🚤', 'Sina võitsid! Sa oled tõeline kapten!'],
 	boatLost: ['🤗🔁', 'Tubli sõit, seekord jõudsin ma enne. Proovime uuesti!'],
+	// Rock, paper, scissors (input/handsTool.ts).
+	handsHow: [
+		'✊✋✌️',
+		'Kivi teeb käärid nüriks, käärid lõikavad paberit ja paber katab kivi. Kes võidab kolm korda?'
+	],
+	handsChance: ['🙈🎲', 'Mina ei piilu! Ma valin alati huupi.'],
+	handsWon: ['🏆✊', 'Sina võitsid! Sul on väga kavalad käed!'],
+	handsLost: ['🤗🔁', 'Vahva mäng, seekord vedas mul. Proovime uuesti!'],
 	// The second island (sim/voyage/).
 	voyageHow: ['⛵❄️🔍', 'Sõidame laevaga saladuste saarele! Seal on kolm salakohta.'],
 	voyageStart: ['⛵❄️', 'Kõik laevale! Sõidame lumisele saarele.'],

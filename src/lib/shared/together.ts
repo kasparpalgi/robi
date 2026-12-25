@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { HANDS, type Thrown } from './hands.ts';
 import { Ask, Turn } from './orders.ts';
 import { RaceKind } from './save.ts';
 
 // What two computers with the game open tell each other, through the server (server/together.ts): who races
-// whom, and where the other one runs, the words of "Loe ja leia", and the commands of an island they share (orders.ts). Nothing to read or write to
+// whom, and where the other one runs, the words of "Loe ja leia", the hands of rock, paper, scissors, and the commands of an island they share (orders.ts). Nothing to read or write to
 // each other: there is no chat.
 
 export const WHOLE = 8 * 1024 * 1024; // characters
@@ -18,8 +19,8 @@ const Runner = z.object({
 	reads: z.string().max(30).nullable() // the letters it can read, for "Loe ja leia" (find.ts). Null: a grown-up
 });
 export type Runner = z.infer<typeof Runner>;
-/** What two can play: a race, or "Loe ja leia". */
-export const Game = RaceKind.or(z.literal('find'));
+/** What two can play: a race, "Loe ja leia", or rock, paper, scissors. */
+export const Game = RaceKind.or(z.enum(['find', 'hands']));
 export type Game = z.infer<typeof Game>;
 
 /** A place in the runner's own lane, from the corner of the course: the islands of the two differ. */
@@ -55,6 +56,7 @@ export const Say = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('knock'), face: z.object({ look, color }).nullable() }), // a guest asks to play on the island. Null: not any more
 	z.object({ t: z.literal('letIn'), n: z.int(), yes: z.boolean() }), // the family's answer to the knock number `n`
 	z.object({ t: z.literal('tap'), n: count, def: z.string().max(40) }), // the finder, for the word number `n`
+	z.object({ t: z.literal('hand'), n: z.int().min(0), hand: z.enum(HANDS) }), // in the throw number `n`
 	At
 ]);
 export type Say = z.infer<typeof Say>;
@@ -96,5 +98,8 @@ export type Hear =
 	| { t: 'seek'; n: number; things: string[] } // for the one who finds
 	| { t: 'wrong'; help: { def: string; letter: string } | null } // and what it begins with, after two
 	| { t: 'foundAll'; things: string[] }
+	// Rock, paper, scissors (shared/hands.ts).
+	| { t: 'hands'; friend: Runner } // it begins
+	| Thrown // both have chosen
 	| { t: 'won'; lane: 0 | 1 } // 0: the one who hears it
 	| { t: 'left' }; // the other one has gone, or said no

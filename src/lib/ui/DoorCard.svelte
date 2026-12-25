@@ -12,6 +12,7 @@
 	const busy = $derived(
 		view.race ||
 			view.find ||
+			view.hands ||
 			islandWaits() ||
 			view.ending ||
 			view.intro ||

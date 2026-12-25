@@ -1,4 +1,5 @@
 import { P1 } from '#lib/shared/save.ts';
+import { createDuel, type Duel } from '#lib/shared/hands.ts';
 import type { Hear, Runner, Say } from '#lib/shared/together.ts';
 import { createDoor, newCaller, type Caller } from './door.ts';
 import { createRound, type Round } from './find.ts';
@@ -9,7 +10,8 @@ import { createTurns, newSharer, type Sharer } from './turns.ts';
 //    When the owner goes, one that has joined gets the island at once: it has all of it. A save from the old one is refused
 //    from then on (`holds`): it may have been asleep.
 // 2. A guest's page is a visitor: it looks at the island as it was saved, and races. The child may let it in, to play along (door.ts).
-// 3. A race between two pages: it passes on where each one runs, and says who was first. Or "Loe ja leia" (find.ts).
+// 3. A race between two pages: it passes on where each one runs, and says who was first. Or "Loe ja leia" (find.ts), or rock, paper,
+//    scissors (shared/hands.ts).
 
 // With a sweep every 5 seconds, an island is free at most 30 seconds after the last word of the one who had it.
 const SILENT = 24_000; // ms without a word: the page has crashed or lost its connection
@@ -36,8 +38,10 @@ const newIsland = (id: string, left = 0): Island => ({
 });
 interface Match {
 	pages: [Page, Page];
-	goals: [number, number];
-	round?: Round; // of "Loe ja leia": no race
+	// One of these:
+	goals?: [number, number]; // of a race
+	round?: Round; // of "Loe ja leia"
+	duel?: Duel; // of rock, paper, scissors
 }
 
 export function createHub(now: () => number = Date.now) {
@@ -115,10 +119,18 @@ export function createHub(now: () => number = Date.now) {
 			{ reads: two.reads, tell: b.tell }
 		]);
 		if (!round) return pages.forEach((p) => p.tell({ t: 'fewLetters' }));
-		matches.add({ pages, goals: [0, 0], round });
+		matches.add({ pages, round });
 		a.tell({ t: 'find', friend: two });
 		b.tell({ t: 'find', friend: one });
 		round.next();
+	}
+
+	/** Rock, paper, scissors. */
+	function hands(pages: [Page, Page], [one, two]: [Runner, Runner]) {
+		const [a, b] = pages;
+		matches.add({ pages, duel: createDuel([a.tell, b.tell]) });
+		a.tell({ t: 'hands', friend: two });
+		b.tell({ t: 'hands', friend: one });
 	}
 
 	function gone(page: Page, left = now()) {
@@ -207,6 +219,7 @@ export function createHub(now: () => number = Date.now) {
 					invite = null;
 					for (const p of others(from)) if (p !== page) p.tell({ t: 'uninvited' });
 					if (kind === 'find') return (find([from, page], [runner, msg.runner]), true);
+					if (kind === 'hands') return (hands([from, page], [runner, msg.runner]), true);
 					matches.add({ pages: [from, page], goals: [runner.goal, msg.runner.goal] });
 					from.tell({ t: 'start', kind, me: runner, friend: msg.runner });
 					page.tell({ t: 'start', kind, me: msg.runner, friend: runner });
@@ -215,7 +228,9 @@ export function createHub(now: () => number = Date.now) {
 			const match = matchOf(page);
 			if (msg.t === 'tap' && match?.round?.tap(match.pages.indexOf(page), msg.n, msg.def))
 				matches.delete(match);
-			if (msg.t === 'at' && match && !match.round) {
+			if (msg.t === 'hand' && match?.duel?.choose(match.pages.indexOf(page), msg.n, msg.hand))
+				matches.delete(match);
+			if (msg.t === 'at' && match?.goals) {
 				const me = match.pages.indexOf(page);
 				const other = match.pages[1 - me];
 				other.tell(msg);
