@@ -1,5 +1,5 @@
 import { myPlayer } from '#lib/me.ts';
-import { aside } from '#lib/sim/aside.ts';
+import { pausedBy } from '#lib/sim/aside.ts';
 import type { Command } from '#lib/sim/commands.ts';
 import { walkTo } from '#lib/sim/rules.ts';
 import { TICK_SECONDS, walk } from '#lib/sim/tick.ts';
@@ -26,7 +26,7 @@ export function createAhead(world: World) {
 	/** Null when there is nothing to work out: it stands still, or rides. */
 	function look(): Player | null {
 		const p = myPlayer(world);
-		if (p.ride || aside(world)) return null;
+		if (p.ride || pausedBy(world)) return null; // in football too: the ball does not run ahead, and the feet have to be where it is hit
 		if (!given.length && !p.path.length && !p.steer.x && !p.steer.z && p.onGround) return null;
 		const ticks = Math.min(MOST, Math.max(lag, given.length ? now - given[0].at : 0));
 		const drawn: Player = { ...p, path: [...p.path], steer: { ...p.steer }, away: false };

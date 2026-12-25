@@ -445,7 +445,7 @@ describe('the island during a race', () => {
 			const w = createWorld(seed);
 			wake(w);
 			for (const game of Object.values(GAMES)) {
-				const [x, y, z] = findCourse(w, game, p1(w).pos);
+				const [x, y, z] = findCourse(w, { width: widthOf(game), depth: game.depth }, p1(w).pos);
 				const far = Math.hypot(x + widthOf(game) / 2 - 32, z + game.depth / 2 - 32);
 				expect(far, `seed ${seed}`).toBeLessThan(25);
 				expect(y).toBe(3); // the meadow

@@ -34,6 +34,7 @@ interface Robi {
 		} | null;
 		ring: { x: number; y: number } | null;
 		find: { n: number; word: string | null; over: string[] | null } | null;
+		match: { step: string; runs: boolean; goals: number[] } | null;
 		quest: { step: string; washes: boolean; king: number | null } | null;
 	};
 	world: {
@@ -46,6 +47,13 @@ interface Robi {
 			animals: { id: string; kind: string; pos: number[]; jam: number; by: string }[];
 			stars: { at: number[]; got: boolean }[];
 			king: { pos: number[]; jam: number; hop: { t: number } | null } | null;
+		} | null;
+		match: {
+			step: string;
+			time: number;
+			ball: { pos: number[]; v: number[] };
+			goals: number[];
+			mates: { id: string; side: number }[];
 		} | null;
 		album: { friends: string[]; stars: number; rounds: number };
 		time: number;
@@ -96,6 +104,7 @@ interface Robi {
 		pick(x: number, y: number): number[] | null;
 		pickObject(x: number, y: number): string | null;
 		pickRobot(x: number, y: number): string | null;
+		screenAt(at: number[]): [number, number] | null;
 		screenOf(id: string): [number, number] | null;
 		camera: { forward(): [number, number] };
 	};

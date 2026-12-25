@@ -13,9 +13,11 @@ import {
 	type Rot,
 	type Vec3
 } from '#lib/shared/save.ts';
-import { aside } from '#lib/sim/aside.ts';
+import { pausedBy } from '#lib/sim/aside.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
+import { isRobot, type Side } from '#lib/sim/match/team.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
+import { stillLeads } from '#lib/sim/players.ts';
 import { mayLeave } from '#lib/sim/quest/quest.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
@@ -32,6 +34,7 @@ import { blockAt, type Player, type World } from '#lib/sim/world.ts';
 
 type Avatar = Player['avatar'];
 type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
+export type Shown = Game | 'quest' | 'match'; // what the 🏆 card has
 export const WISH = 'wish';
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
@@ -78,7 +81,7 @@ export const view = $state({
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
-	challenge: null as { kind: Game | 'quest'; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia", or the adventure) it is about, and the stars won
+	challenge: null as { kind: Shown; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia", football or the adventure) it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
 	find: null as {
@@ -89,6 +92,7 @@ export const view = $state({
 		cheer: boolean;
 		over: string[] | null; // the things, for the picture
 	} | null,
+	match: null as ReturnType<typeof matchScreen>, // football (input/matchTool.ts)
 	// The adventure (input/questTool.ts), what it has brought to the island so far, and at its end what is new.
 	quest: null as ReturnType<typeof questScreen>,
 	album: { friends: [] as FriendKind[], stars: 0, hat: 0 },
@@ -128,6 +132,7 @@ export const view = $state({
 export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
+	!view.match &&
 	(view.visitor || view.find
 		? control === 'look' || (control === 'race' && !view.find)
 		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));
@@ -152,7 +157,15 @@ export function closePanels() {
 export const nothingOpen = () =>
 	view.tool === 'walk' &&
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
-	!(view.race || view.find || view.ending || view.hearing || view.thinking || view.row) &&
+	!(
+		view.race ||
+		view.find ||
+		view.match ||
+		view.ending ||
+		view.hearing ||
+		view.thinking ||
+		view.row
+	) &&
 	!(view.waiting || view.invite || view.challenge || view.selected) &&
 	!(view.knock || view.door === 'asked') &&
 	!(view.letter || view.writing || view.making || view.prize || view.hats);
@@ -176,7 +189,7 @@ const raceScreen = (race: Race) => {
 /** What the screen needs to know about the adventure. */
 const questScreen = (world: World) => {
 	const { quest } = world;
-	if (!quest || aside(world)) return null;
+	if (!quest || pausedBy(world)) return null;
 	const { step, animals, stars, king } = quest;
 	const { jam, wash } = myPlayer(world);
 	return {
@@ -187,6 +200,26 @@ const questScreen = (world: World) => {
 		jammed: jam > 0,
 		washes: wash !== null,
 		mine: mayLeave(world, me) // this player may stop it
+	};
+};
+
+/** What the screen needs to know about football. Null for a page whose player does not play. */
+const matchScreen = (world: World) => {
+	const { match } = world;
+	const mine = match?.mates.find((m) => m.id === me);
+	if (!match || !mine) return null;
+	const { step, wait, goals, mates, by } = match;
+	const faces = (side: Side) =>
+		mates
+			.filter((m) => m.side === side)
+			.map(({ id }) => ({ id, avatar: isRobot(id) ? null : { ...world.players.get(id)!.avatar } }));
+	return {
+		step,
+		left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
+		goals: [...goals],
+		sides: [faces(0), faces(1)],
+		runs: mine.runs,
+		mine: stillLeads(world, by, me) // this player may stop it
 	};
 };
 
@@ -222,6 +255,8 @@ export function syncView(world: World) {
 		view.race = race;
 	const quest = questScreen(world);
 	if (JSON.stringify(quest) !== JSON.stringify(view.quest)) view.quest = quest;
+	const match = matchScreen(world);
+	if (JSON.stringify(match) !== JSON.stringify(view.match)) view.match = match;
 	const album = {
 		friends: world.album.friends,
 		stars: world.album.stars,

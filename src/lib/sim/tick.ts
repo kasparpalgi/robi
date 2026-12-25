@@ -1,10 +1,11 @@
-import { aside } from './aside.ts';
+import { pausedBy } from './aside.ts';
 import { tickAsk } from './ask.ts';
 import { moveBody } from './collide.ts';
 import { endRide, rideAt } from './ride.ts';
 import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
+import { tickMatch } from './match/match.ts';
 import { tickIntro } from './onboarding.ts';
 import { playerOf } from './players.ts';
 import { tickQuest } from './quest/quest.ts';
@@ -44,6 +45,7 @@ export function step(world: World, dt: number): number {
 
 /** One tick of 1/20 s. */
 export function tick(world: World) {
+	if (world.match) return tickMatch(world, (p) => walk(world, p)); // everything else waits
 	tickAsk(world);
 	if (world.race) {
 		const runner = playerOf(world, world.race.by);
@@ -81,8 +83,9 @@ export function walk(world: World, p: Player) {
 		return;
 	}
 	const boat = world.race?.game.boat;
-	const sticky = p.jam > 0 && !aside(world);
+	const sticky = p.jam > 0 && !pausedBy(world);
 	const speed = boat ?? (sticky ? IN_JAM : WALK_SPEED);
+	const climbs = !world.race && !world.match;
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {
@@ -91,7 +94,7 @@ export function walk(world: World, p: Player) {
 		vz = sz * speed;
 	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed);
 	const [x, , z] = p.pos;
-	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, !world.race); // in a race the child jumps by itself
+	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
 	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];

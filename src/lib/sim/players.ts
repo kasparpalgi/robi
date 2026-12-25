@@ -30,6 +30,10 @@ export function nearestPlayer(world: World, [x, , z]: readonly number[]): Player
 	return (here.length ? here : all).reduce((a, b) => (far(b) < far(a) ? b : a));
 }
 
+/** May the player `by` stop what `began` started for everybody? Only the one who did, or anybody once that one has gone. */
+export const stillLeads = ({ players }: World, began: string, by: string) =>
+	began === by || (players.get(began)?.away ?? true);
+
 /** Is it so for somebody's feet? */
 export const anyone = (world: World, test: (pos: Player['pos']) => boolean) =>
 	[...world.players.values()].some((p) => test(p.pos));

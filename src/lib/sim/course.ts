@@ -48,8 +48,11 @@ export function laneBox(race: Laid, lane: number): Box {
  * The corner of the place where a course is least in the way: near `from`, on level ground, and
  * clear of what was built. A full island still has one, and what stood there comes back afterwards.
  */
-export function findCourse(world: World, game: RaceGame, from: readonly number[]): Vec3 {
-	const [width, depth] = [widthOf(game), game.depth];
+export function findCourse(
+	world: World,
+	{ width, depth }: { width: number; depth: number },
+	from: readonly number[]
+): Vec3 {
 	const height = new Uint8Array(SX * SZ);
 	const taken = new Uint8Array(SX * SZ);
 	for (let z = 0; z < SZ; z++)

@@ -1,6 +1,6 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
-import { closePanels, view } from '#lib/game.svelte.ts';
+import { closePanels, view, type Shown } from '#lib/game.svelte.ts';
 import { act, myPlayer } from '#lib/me.ts';
 import { tell } from '#lib/play-clock.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
@@ -34,10 +34,11 @@ export function createRaceTool(
 	let was = [0, 0]; // where it was
 
 	/** The card is about one of the races, and its robot says what to do there. */
-	function choose(kind: Game | 'quest') {
+	function choose(kind: Shown) {
 		if (!view.challenge) return;
 		view.challenge.kind = kind;
 		if (kind === 'quest') return voice.say('tilk.jamGoal', 'tilk', true);
+		if (kind === 'match') return voice.say('kopp.ballHow', 'kopp', true);
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);
@@ -98,6 +99,8 @@ export function createRaceTool(
 		if (msg.t === 'start') {
 			const { kind, me, friend } = msg;
 			view.waiting = view.invite = null;
+			// Somebody of the family has begun football meanwhile.
+			if (world.match) return void together?.say({ t: 'leave' });
 			view.rival = 'friend';
 			deselect();
 			act(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });

@@ -10,7 +10,14 @@
 	let { tool }: { tool: ReturnType<typeof createDoorTool> } = $props();
 
 	const busy = $derived(
-		view.race || view.find || view.ending || view.intro || view.waiting || view.invite || view.ask
+		view.race ||
+			view.find ||
+			view.match ||
+			view.ending ||
+			view.intro ||
+			view.waiting ||
+			view.invite ||
+			view.ask
 	);
 	const asked = $derived(view.door === 'asked');
 	const knock = $derived(busy ? null : view.knock);

@@ -32,6 +32,8 @@ export const et = {
 		friend: 'Sõbra vastu',
 		quest: 'Moosiseiklus',
 		wash: 'Pese',
+		match: 'Jalgpall',
+		kick: 'Löö palli',
 		hats: 'Mütsid',
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},

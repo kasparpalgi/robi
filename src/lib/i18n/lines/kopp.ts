@@ -68,6 +68,11 @@ export const kopp: Lines = {
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],
 	// "Loe ja leia" (input/findTool.ts).
+	// Football (sim/match/).
+	ballHow: ['⚽👇🥅', 'Kes lööb enne kolm väravat? Vajuta pallile, siis jooksed ja lööd!'],
+	ballStart: ['⚽🥅', 'Jalgpall algab! Löö pall teiste väravasse.'],
+	ballGoal: ['⚽🎉', 'Värav! Vahva löök!'],
+	ballOver: ['🎉👏', 'Kolm väravat, mäng on läbi! Mõlemad pooled mängisid väga hästi.'],
 	findGoal: ['👀🗣️🔎', 'Üks loeb sõna ja teine leiab selle asja üles!'],
 	invitedFind: ['🧑‍🤝‍🧑🔤🔎', 'Sõber kutsub sind sõnu lugema ja asju leidma! Kas tuled?'],
 	readIt: ['🔤🗣️', 'Loe sõna ja ütle see sõbrale!'],

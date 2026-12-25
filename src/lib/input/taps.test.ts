@@ -2,8 +2,10 @@ import { expect, test, vi } from 'vitest';
 import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
 import { startQuest } from '#lib/sim/quest/quest.ts';
+import { startMatch } from '#lib/sim/match/match.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
 import { setObject } from '#lib/sim/world.ts';
+import { createMatchTool } from './matchTool.ts';
 import { createQuestTool } from './questTool.ts';
 import { createTaps } from './taps.ts';
 
@@ -18,8 +20,9 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 	const pickAnimal = () => null;
 	const renderer = { pickObject: () => 'chest', pickAnimal, aim } as unknown as Args[1];
 	const tool = { tryTap, select: () => {} } as unknown as Args[2];
-	const [orders, diary, find, quest] = [{}, {}, {}, {}] as [Args[3], Args[4], Args[5], Args[6]];
-	const taps = createTaps(world, renderer, tool, orders, diary, find, quest);
+	const [orders, diary, find] = [{}, {}, {}] as [Args[3], Args[4], Args[5]];
+	const [quest, match] = [{}, {}] as [Args[6], Args[7]];
+	const taps = createTaps(world, renderer, tool, orders, diary, find, quest, match);
 	view.tool = 'build';
 
 	taps.tap(1, 1);
@@ -49,4 +52,21 @@ test('a tap washes an animal in jam with any tool in hand, and pets a clean one 
 	expect(quest.tap(clean.id)).toBe(true);
 	expect(jump).toHaveBeenCalledWith(clean.id);
 	expect(say).toHaveBeenCalledWith(`friends.${clean.kind}`);
+});
+
+test('in football a tap near the ball kicks it, and any other one walks', () => {
+	const world = flatWorld();
+	startMatch(world, 'p1');
+	const { ball, mates } = world.match!;
+	world.match!.step = 'play';
+	const me = mates.find((m) => m.id === 'p1')!;
+	const match = createMatchTool(world, () => {});
+	const [x, y, z] = ball.pos.map(Math.floor);
+	match.tap([x + 1, y, z]);
+	expect(me.runs).toBe(true);
+	match.tap([x + 4, y, z]);
+	expect(me.runs).toBe(false);
+	expect(p1(world).path.at(-1)).toEqual([x + 4, y, z]);
+	match.tap(null);
+	expect(p1(world).path.length).toBeGreaterThan(0);
 });

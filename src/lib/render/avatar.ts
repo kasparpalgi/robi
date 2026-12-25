@@ -14,7 +14,7 @@ import {
 	type Object3D
 } from 'three';
 import { me, meDrawn } from '#lib/me.ts';
-import { aside } from '#lib/sim/aside.ts';
+import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
 import type { Player, World } from '#lib/sim/world.ts';
@@ -190,7 +190,7 @@ export function createAvatars(world: World) {
 			for (const [id, one] of world.players) {
 				const player = id === me ? meDrawn(world) : one;
 				const figure = figureOf(id, player);
-				const quest = !aside(world) && world.quest;
+				const quest = !pausedBy(world) && world.quest;
 				const washes = quest && one.wash?.on ? one.wash.id : null;
 				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
 				figure.walk(dt, player.pos, player.away, dirty?.pos);

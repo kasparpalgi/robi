@@ -19,6 +19,7 @@
 	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import HatCard from '#lib/ui/HatCard.svelte';
+	import MatchHud from '#lib/ui/MatchHud.svelte';
 	import QuestHud from '#lib/ui/QuestHud.svelte';
 	import QuestPrize from '#lib/ui/QuestPrize.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
@@ -84,8 +85,10 @@
 			choose={game.race.choose}
 			start={game.race.start}
 			quest={game.quest.start}
+			match={game.match.start}
 			hats={game.quest.hats}
 		/>{/if}
+	{#if view.match && !view.ending}<MatchHud where={game.where} tool={game.match} />{/if}
 	{#if view.quest && !view.ending}<QuestHud where={game.where} tool={game.quest} />{/if}
 	{#if view.prize}<QuestPrize wear={game.quest.wear} />{/if}
 	{#if view.hats}<HatCard wear={game.quest.wear} />{/if}

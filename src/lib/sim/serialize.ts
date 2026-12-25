@@ -1,6 +1,7 @@
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
 import { aside } from './aside.ts';
+import { withoutMatch } from './match/match.ts';
 import { stands } from './marks.ts';
 import { isStep } from './onboarding.ts';
 import { newPlayer } from './players.ts';
@@ -49,7 +50,9 @@ const still = (world: World, changes: Change[]) =>
 	changes.filter((c) => stands(world, c)).map(({ n: _n, was: _was, ...c }) => structuredClone(c));
 
 export function toSave(world: World, savedAt: string): WorldSave {
-	const { blocks, objects, players, robots } = aside(world)?.before ?? world; // the island, never the race on it
+	const { match } = world;
+	const before = match ? withoutMatch(world, match) : aside(world)?.before;
+	const { blocks, objects, players, robots } = before ?? world; // the island, never the race on it
 	const live = liveGroups(world);
 	return {
 		version: SAVE_VERSION,

@@ -16,6 +16,7 @@ import type { Intro } from './onboarding.ts';
 import type { Ask } from './ask.ts';
 import type { Find } from './find.ts';
 import type { Mark, Where } from './marks.ts';
+import type { Match } from './match/match.ts';
 import { newPlayer } from './players.ts';
 import type { Quest } from './quest/quest.ts';
 import type { Wash } from './quest/wash.ts';
@@ -55,7 +56,7 @@ export type GameEvent =
 	| { t: 'objectPlaced' | 'objectChanged' | 'objectRemoved' | 'objectTapped'; id: string }
 	| { t: 'robotSays'; robot: RobotId; line: string } // a voice id from the line bank
 	| { t: 'shrug'; robot: RobotId }
-	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go!
+	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go! Also before football
 	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'raceBump'; lane: number; by: 'log' | 'jassu' } // a boat spins
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
@@ -65,6 +66,10 @@ export type GameEvent =
 	| { t: 'squirt' | 'gotStar' | 'jammed'; by: string }
 	| { t: 'cleaned'; id: string; by: string; at: [number, number, number] }
 	| { t: 'splat'; at: [number, number, number] }
+	// Football (match/): a kick, the ball against a wall, a goal for a side, and the island is back
+	| { t: 'kicked'; by: string }
+	| { t: 'ballHit' | 'matchOver' }
+	| { t: 'goal'; side: 0 | 1; won: boolean }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -141,6 +146,7 @@ export interface World {
 	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
 	find: Find | null; // a round of "Loe ja leia", while it lasts (find.ts). Not saved either
+	match: Match | null; // football, while it lasts (match/match.ts). Not saved either: a save has the island without it
 	quest: Quest | null; // the adventure with the animals in jam, while it lasts (quest/quest.ts). Not saved
 	album: Album; // the friends and stars from it
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
@@ -228,6 +234,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		intro: null,
 		race: null,
 		find: null,
+		match: null,
 		quest: null,
 		album: Album.parse({}),
 		challenge: Challenge.parse({}),

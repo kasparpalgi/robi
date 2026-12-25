@@ -9,6 +9,8 @@ import { laneBox } from './course.ts';
 import { letterBlock } from './letters.ts';
 import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
+import { grass } from './match/field.ts';
+import { endMatch, leaveMatch, startKick, startMatch, stopKick } from './match/match.ts';
 import { chooseAvatar } from './onboarding.ts';
 import { playerOf } from './players.ts';
 import { opened } from './quest/hats.ts';
@@ -62,6 +64,10 @@ export type Command =
 	| { t: 'wash'; id?: string } // without an id: what is nearest
 	| { t: 'leaveQuest' }
 	| { t: 'wear'; hat: number } // a hat that the stars have opened
+	// Football (match/), which everybody on the island plays:
+	| { t: 'startMatch' }
+	| { t: 'kick' } // runs to the ball and kicks it
+	| { t: 'leaveMatch' }
 	// "Loe ja leia" with somebody on another computer (find.ts):
 	| { t: 'startFind' }
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
@@ -108,6 +114,8 @@ export type Reason =
 	| 'notFinding'
 	| 'questing' // an adventure goes on already
 	| 'noQuest'
+	| 'playing' // not while football goes on
+	| 'notPlaying'
 	| 'clean' // there is no jam on it
 	| 'jammed' // first the jam has to come off the player itself
 	| 'notYours' // who began it is still there
@@ -191,6 +199,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'walkTo': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			p.wash = null;
+			stopKick(world, by);
 			walkTo(world, p, cmd.at);
 			return null;
 		}
@@ -235,6 +244,12 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			if (!opened(cmd.hat, world.album.stars)) return 'locked';
 			p.hat = cmd.hat;
 			return null;
+		case 'startMatch':
+			return startMatch(world, by);
+		case 'kick':
+			return startKick(world, by);
+		case 'leaveMatch':
+			return leaveMatch(world, by);
 		case 'startFind':
 			return startFind(world, by);
 		case 'findThings':
@@ -256,6 +271,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'bedtime':
 			endRace(world);
 			endFind(world);
+			endMatch(world);
 			endQuest(world);
 			sendHome(world);
 			return null;
@@ -266,9 +282,10 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 export function walkTo(world: World, p: Player, at: Vec3) {
 	endRide(p); // a tap to walk gets off, at the end of the ride
 	const from = cellOf(p.pos);
-	const lane = world.race ? laneBox(world.race, 0) : undefined;
-	p.path = findPath(world, p.onGround ? from : landing(world, from), at, lane);
-	if (world.race) p.path = upToStep(p, p.path);
+	const { race, match } = world;
+	const within = race ? laneBox(race, 0) : match ? grass(match.at) : undefined;
+	p.path = findPath(world, p.onGround ? from : landing(world, from), at, within);
+	if (race) p.path = upToStep(p, p.path);
 	p.target = p.path.at(-1) ?? null;
 }
 

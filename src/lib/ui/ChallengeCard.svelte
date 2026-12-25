@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { closePanels, view } from '#lib/game.svelte.ts';
+	import { closePanels, view, type Shown } from '#lib/game.svelte.ts';
 	import { FriendKind } from '#lib/shared/save.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { RaceKind } from '#lib/shared/save.ts';
@@ -11,21 +11,24 @@
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
 	// When another computer has the game open too, the race can be against the friend there.
 	// So can "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
-	// it has brought so far, and 🎩 has the hats that its stars open.
+	// it has brought so far, and 🎩 has the hats that its stars open. Then football (sim/match/), which everybody on the island plays too.
 	let {
 		choose,
 		start,
 		quest,
+		match,
 		hats
 	}: {
-		choose: (kind: Game | 'quest') => void;
+		choose: (kind: Shown) => void;
 		start: (kind: Game) => void;
 		quest: () => void;
+		match: () => void;
 		hats: () => void;
 	} = $props();
 
-	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins the adventure
+	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins the adventure and football
 	const adventure = $derived(view.challenge?.kind === 'quest');
+	const football = $derived(view.challenge?.kind === 'match');
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
 		carrots: '🏃➜🥕➜🥕',
@@ -36,7 +39,7 @@
 
 <div
 	class={{ card: true, row: view.others }}
-	style:--n={KINDS.length + Number(mayBegin) + Number(view.others > 0)}
+	style:--n={KINDS.length + 2 * Number(mayBegin) + Number(view.others > 0)}
 	data-testid="challenge"
 >
 	{#if view.others}
@@ -79,6 +82,21 @@
 					/>
 				{/each}
 			</span>
+		</button>
+		<button
+			class={{ race: true, on: football }}
+			data-testid="match-card"
+			aria-label={et.ui.match}
+			data-read="ui.match"
+			title={et.ui.match}
+			onclick={() => (football ? match() : choose('match'))}
+		>
+			<span class="picture">
+				{#if view.thumbs.match}<img class="goal" src={view.thumbs.match} alt="" />{/if}
+				{#if football}<span class="play" data-testid="match-start">▶️</span>{/if}
+			</span>
+			<span class="how">🏃➜⚽➜🥅</span>
+			<span class="stars">⚽⚽⚽</span>
 		</button>
 	{/if}
 	{#each KINDS as kind (kind)}
@@ -158,7 +176,7 @@
 		box-sizing: border-box;
 		/* As big as lets every race and ✖ stand in one row. */
 		--picture: max(
-			80px,
+			64px,
 			min(250px, (100vw - 238px) / var(--n) - 36px, 100vh - 250px - var(--row, 0px))
 		);
 		padding: 12px;

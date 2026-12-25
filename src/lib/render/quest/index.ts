@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { aside } from '#lib/sim/aside.ts';
+import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import { createDrops } from '../sea/drops.ts';
@@ -62,7 +62,7 @@ export function createQuestView(world: World) {
 	return {
 		group,
 		/** How far back the camera stands, when it is not as always. */
-		away: () => (world.quest?.king && !aside(world) ? KING_VIEW : undefined),
+		away: () => (world.quest?.king && !pausedBy(world) ? KING_VIEW : undefined),
 		changed(events: GameEvent[]) {
 			for (const e of events) {
 				if (e.t === 'questStep' && e.step === 'find') rain = RAIN;
@@ -87,7 +87,7 @@ export function createQuestView(world: World) {
 		},
 		update(dt: number, feet: readonly number[]) {
 			const { quest } = world;
-			group.visible = !aside(world);
+			group.visible = !pausedBy(world);
 			if (!group.visible) return;
 			if (rain > 0) {
 				rain -= dt;

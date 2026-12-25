@@ -95,7 +95,7 @@ export function startRace(
 		step: 'count',
 		level,
 		speed: speedOf(world, kind, level),
-		at: findCourse(world, game, p.pos),
+		at: findCourse(world, { width: widthOf(game), depth: game.depth }, p.pos),
 		wait: 0,
 		sides: [
 			side('child', level, goal),

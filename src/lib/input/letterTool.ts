@@ -35,7 +35,15 @@ export interface LetterDeps {
 /** Free play, and nobody is busy with anything on the screen. */
 const isQuiet = (world: World) =>
 	nothingOpen() &&
-	!(world.intro || world.race || world.find || world.quest || world.row || world.calm) &&
+	!(
+		world.intro ||
+		world.race ||
+		world.find ||
+		world.match ||
+		world.quest ||
+		world.row ||
+		world.calm
+	) &&
 	!(view.intro || view.speech);
 
 export function createLetterTool(world: World, deps: LetterDeps) {

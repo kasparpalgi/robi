@@ -1,4 +1,4 @@
-import { aside } from './aside.ts';
+import { aside, type Before } from './aside.ts';
 import { decodeBlocks, encodeBlocks, fingerprint } from './serialize.ts';
 import { setBlock, setObject, SIZE, type World } from './world.ts';
 
@@ -8,14 +8,29 @@ import { setBlock, setObject, SIZE, type World } from './world.ts';
 /** Not part of the shared world: each page has its own. A race or a round of "Loe ja leia" is only on the page of the one who plays, and so are the stars. */
 type Own = 'acc' | 'events' | 'race' | 'find' | 'challenge';
 
+const pack = ({ blocks, objects, players, robots }: Before) => ({
+	blocks: encodeBlocks(blocks),
+	objects: [...objects.values()],
+	players: [...players],
+	robots
+});
+const unpack = (
+	{ blocks, objects, players, robots }: ReturnType<typeof pack>,
+	size: number
+): Before => ({
+	blocks: decodeBlocks(blocks, size),
+	objects: new Map(objects.map((o) => [o.id, o])),
+	players: new Map(players),
+	robots
+});
+
 function plain(world: World) {
 	const { acc: _acc, events: _events, challenge: _c, race: _race, find: _find, ...rest } = world;
 	const all: Omit<World, Own> = { ...rest, ...aside(world)?.before };
 	return {
 		...all,
-		blocks: encodeBlocks(all.blocks),
-		objects: [...all.objects.values()],
-		players: [...all.players],
+		...pack(all),
+		match: all.match && { ...all.match, before: pack(all.match.before) },
 		marks: [...all.marks]
 	};
 }
@@ -26,19 +41,22 @@ export const readWhole = (text: string): Whole => JSON.parse(text);
 
 /** Makes `world` the same as `whole`. What differs is told as events, so the renderer draws it again. */
 export function become(world: World, whole: Whole) {
-	const { blocks, objects, players, marks, chatAt, reactAt, ...rest } = whole;
+	const { marks, chatAt, reactAt, match, ...rest } = whole;
+	const size = world.blocks.length;
+	const { blocks, objects, players } = unpack(whole, size);
 	const [sx, , sz] = SIZE;
-	decodeBlocks(blocks, world.blocks.length).forEach((b, i) => {
+	blocks.forEach((b, i) => {
 		if (b === world.blocks[i]) return;
 		setBlock(world, [i % sx, Math.floor(i / (sx * sz)), Math.floor(i / sx) % sz], b);
 	});
-	const now = new Map(objects.map((o) => [o.id, o]));
-	for (const id of new Set([...world.objects.keys(), ...now.keys()]))
-		if (JSON.stringify(world.objects.get(id)) !== JSON.stringify(now.get(id)))
-			setObject(world, id, now.get(id) ?? null);
+	for (const id of new Set([...world.objects.keys(), ...objects.keys()]))
+		if (JSON.stringify(world.objects.get(id)) !== JSON.stringify(objects.get(id)))
+			setObject(world, id, objects.get(id) ?? null);
 	Object.assign(world, rest, {
-		objects: now, // in the same order
-		players: new Map(players),
+		blocks: world.blocks,
+		objects, // in the same order
+		players,
+		match: match && { ...match, before: unpack(match.before, size) },
 		marks: new Map(marks),
 		chatAt: chatAt ?? -Infinity, // JSON has no Infinity
 		reactAt: reactAt ?? -Infinity

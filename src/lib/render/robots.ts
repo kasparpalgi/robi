@@ -169,7 +169,7 @@ export function createRobots(world: World) {
 		if (r.id === 'piilu') look.tool.rotation.y = Math.sin(t * (working ? 6 : 1.2)) * 1.2;
 		look.boat.show(world, r.id, dt);
 		showCarried(look.block, world, r.id);
-		if (world.race) return; // its job waits
+		if (world.race || world.match) return; // its job waits
 		const job = r.queue[0];
 		look.load.visible = job?.cap === 'transport' && job.step > 0;
 		if (job?.cap === 'build' && !waiting(world, job)) showPile(job);

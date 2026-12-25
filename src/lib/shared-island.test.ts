@@ -534,4 +534,36 @@ describe('when a computer is silent', () => {
 		await settle();
 		expect(built(a.world)).toBe(2);
 	});
+
+	it('football: one ball, in the same place at the same tick, and the island is as it was', async () => {
+		const { first, second, guest, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		const g = await guest();
+		const all = [a, b, g];
+		const was = a.world.blocks.slice();
+		expect(g.give({ t: 'startMatch' }).is).toBeUndefined(); // the server does not take it from a guest
+		b.give({ t: 'startMatch' });
+		await pass(5);
+		const seen = all.map(() => new Map<number, string>());
+		const whole = () => all.flatMap((p) => p.hears).filter((t) => t === 'whole').length;
+		const before = whole();
+		let refused: Result | undefined;
+		for (let i = 0; i < 400 && a.world.match; i++) {
+			if (i === 10) refused = a.give({ t: 'startRace', kind: 'tower', level: 0 }).is;
+			for (const [k, p] of all.entries()) if (i % (8 + k) === 0) p.give({ t: 'kick' });
+			await pass(0.5, () => {
+				for (const [k, { world }] of all.entries())
+					if (world.match) seen[k].set(world.match.time, JSON.stringify(world.match.ball));
+			});
+		}
+		expect(refused).toEqual({ ok: false, reason: 'playing' });
+		await settle();
+		for (const p of all) expect(p.world.match).toBeNull();
+		for (const [t, ball] of seen[0])
+			for (const other of seen.slice(1)) expect(other.get(t) ?? ball).toBe(ball);
+		expect(seen[0].size).toBeGreaterThan(300);
+		expect(whole()).toBe(before); // nobody had to get the island again
+		for (const p of all) expect(p.world.blocks).toEqual(was);
+	});
 });

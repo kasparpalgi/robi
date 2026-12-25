@@ -2,12 +2,15 @@ import { playerOf } from './players.ts';
 import { SIZE, setBlock, setObject, type Player, type World } from './world.ts';
 
 // What is played beside the island, on this page only: a race (race.ts) or "Loe ja leia" (find.ts). The island waits
-// meanwhile, and afterwards everything is exactly as it was before.
+// meanwhile, and afterwards everything is exactly as it was before. Football (match/) lies over the island in the same way, but for everybody.
 
 export type Before = Pick<World, 'blocks' | 'objects' | 'players' | 'robots'>;
 
 /** The race or the round that goes on, with the island as it was before it. */
 export const aside = (world: World) => world.race ?? world.find;
+
+/** What the rest of the island waits for: one of those, or football, which everybody on the island plays (match/match.ts). */
+export const pausedBy = (world: World) => aside(world) ?? world.match;
 
 export const islandNow = (world: World): Before => ({
 	blocks: world.blocks.slice(),

@@ -58,6 +58,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **🫐 Moosiseiklus** (`sim/quest/`, `doc/plan/12-adventures.md`): on the 🏆 card. An adventure on the living, shared island: wash the animals that are in jam (`wash`, 💦 or a tap),
   then the Jam King, and pick up stars that open hats (`wear`, 🎩). It is not "aside": the rest of the island goes on, and `world.quest` is run by every page. It is not saved, only
   `world.album` (friends, stars, rounds) and `Player.hat`. Nobody loses and there is no clock. The page: `input/questTool.ts`, `ui/QuestHud.svelte`, `render/quest/`. A race pauses it.
+- **⚽ Jalgpall** (`sim/match/`): on the 🏆 card. Everybody on the island plays, and robots take the free places. The field lies over the shared island (`world.match`), so every page has the same ball, but the
+  island waits as in a race: `apply` refuses every command not in `inMatch`, saves write `withoutMatch`, and `endMatch` puts everything back. `pausedBy(world)` (`sim/aside.ts`) asks for a race, "Loe ja leia" or this.
+  A tap on the ball or ⚽ is the command `kick`: the player runs there and kicks at the goal. The own avatar is not drawn ahead here (`ahead.ts`). The page: `input/matchTool.ts`, `ui/MatchHud.svelte`, `render/match/`.
 - **"Loe ja leia"** (`doc/plan/10-together.md`): on the 🏆 card while somebody else is there. One reads a word, the other taps the thing among 3–5, and they change after each of six words.
   The server deals and judges (`server/find.ts`, words: `shared/find.ts`): never send the finder the word, or the reader the things. The page: `input/findTool.ts`, `ui/FindHud.svelte`, `sim/find.ts` (`world.find`).
   A race and this are played "aside" (`sim/aside.ts`): only on this page, while the island waits, and `before` puts it back. Ask `aside(world)` where both count.

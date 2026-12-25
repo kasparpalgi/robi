@@ -33,6 +33,7 @@ import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
 import { createQuestView } from './quest/index.ts';
+import { createMatchView } from './match/index.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { courseView } from './race.ts';
@@ -115,7 +116,8 @@ export function createRenderer(
 	const sparkles = createSparkles(world);
 	const quest = createQuestView(world);
 	scene.add(avatars.group, friend.group, robots.group, animals.group, seaRace.group, sparkles.mesh);
-	scene.add(quest.group);
+	const football = createMatchView(world);
+	scene.add(quest.group, football.group);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -125,6 +127,7 @@ export function createRenderer(
 	let admired: (ReturnType<typeof viewOf> & { left: number }) | null = null; // a build the child asked for is ready
 	let target: string | undefined; // what the intro is about: the camera turns to it
 	let race: World['race'] = null; // the last one it turned to
+	let match = false; // football goes on
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
@@ -147,6 +150,8 @@ export function createRenderer(
 			if (world.race?.game.boat || race?.game.boat) island(seaRace.drawn());
 			race = world.race;
 		}
+		if (world.match && !match) rig.straight(); // every page sees the goals at the same ends
+		match = world.match !== null;
 		chunks.flush();
 		puffs.update(dt);
 		objects.update(dt);
@@ -166,9 +171,10 @@ export function createRenderer(
 		const avatar = avatars.mine();
 		seaRace.update(dt, avatar.pos);
 		quest.update(dt, avatar.pos);
+		football.update(dt);
 		sky.update(Math.max(evening, seaRace.evening()));
 		const ride = seaRace.view();
-		const look = courseView(world) ?? planned.look() ?? admired;
+		const look = courseView(world) ?? football.look(camera.aspect) ?? planned.look() ?? admired;
 		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
 		else if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering, quest.away());
@@ -261,6 +267,7 @@ export function createRenderer(
 			robots.changed(events);
 			seaRace.changed(events);
 			quest.changed(events);
+			football.changed(events);
 			for (const e of events) if (e.t === 'cleaned') animals.jump(e.id);
 			// "Valmis! Vaata!": the camera turns to it for a while. The first five minutes have marks of their own.
 			for (const e of events)

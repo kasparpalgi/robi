@@ -18,7 +18,7 @@ and what it brings (animals, hats) stays on the island.
 | Coins, stars, outfits | stars on the island open hats for everybody on it | **046, built** |
 | Helping a friend who is in trouble | who is in jam walks slowly. A friend's water takes it off at once | **046, built** |
 | Up to 4 together, with friends from outside the family | the family plays together already. A guest plays along when the parent allows it at `/vanem` and the child says ✔: walks, washes and wears a hat, and changes nothing else (10) | **047, built** |
-| Soccer | a ball, two goals, robots in the free places | `048` |
+| Soccer | a ball, two goals, robots in the free places. First to three, and then both sides cheer | **048, built** |
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too | `049` |
 | Vehicles ridden together | one drives, the other sits beside and has the water | `050` |
 | Secret places, other worlds | a boat trip to a second island with things to find | `051` |
@@ -26,8 +26,8 @@ and what it brings (animals, hats) stays on the island.
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Next `048` and `049`: both need only a race-like
-round and are over in two minutes. `050` and `051` are the big ones.
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048`. Next `049`: it needs only a race-like
+round and is over in two minutes. `050` and `051` are the big ones.
 
 ## How Moosiseiklus goes (built in 046)
 
@@ -44,6 +44,20 @@ round and are over in two minutes. `050` and `051` are the big ones.
 - **Not scary:** the king smiles and squeaks, jam has googly eyes, and nobody is hurt. The word is "pesema" (to wash), never to fight.
 - **An end:** measured, a round is one to two minutes for one who only presses 💦 (half of it the king), under a minute for two, and longer for those who also look for the
   stars. All six hats are open after five rounds with every star, or about twelve without looking. After that there is nothing more to collect, on purpose: no daily rewards (01).
+
+## How Jalgpall goes (built in 048)
+
+1. 🏆 → ⚽ on the card. A field with a low wall is laid over the island near the one who began it, and everybody on the island is on it. Three, two, one!
+2. A tap on the ball, or the big ⚽: the avatar runs there and kicks it at the other side's goal. A tap on the grass walks there. With the keys, the ball goes where one runs.
+3. People are shared out evenly, and the robots take the free places: one alone has Kopp in goal, against Tilk and Piilu. The side that is behind gets one more robot, but nobody
+   plays against three alone.
+4. The first side with three goals has won. Then both sides hop for joy, 🔁 plays again, and after nine seconds the island is back exactly as it was.
+
+- **On the shared island, not on one page ("aside"):** a race runs only on its runner's page, and here all have to kick the same ball. The shared turns (10) give that. But as in a race, the rest of the island waits, for everybody: then nothing
+  can be built on or under the field, and to put it all back is simple. It is for two minutes, and Kopp calls everybody.
+- **No clock.** Measured over 30 matches each, for a child alone who only taps the ball: with one second of thinking between two taps it wins 26, in about
+  a minute, and with three seconds 17, in a minute and a half. A child who does nothing loses, mostly 2:3.
+- A guest who plays on the island plays along, but does not begin it. It is not saved: a reload ends it.
 
 ## How it is built
 

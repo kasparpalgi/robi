@@ -4,11 +4,11 @@ import type { Reason } from '../commands.ts';
 import { layout } from '../island.ts';
 import { cellOf } from '../path.ts';
 import { placesOf } from '../places.ts';
-import { nearestPlayer } from '../players.ts';
+import { nearestPlayer, stillLeads } from '../players.ts';
 import { createRng, type Rng } from '../rng.ts';
 import { say } from '../robots/speak.ts';
 import { flatSpot } from '../spots.ts';
-import type { Player, World } from '../world.ts';
+import type { World } from '../world.ts';
 import { comeAlong, hopAbout, type Critter } from './critters.ts';
 import { kingFor, tickKing, type King } from './king.ts';
 import { pickStars, scatter, type Star } from './stars.ts';
@@ -100,10 +100,7 @@ export function leaveQuest(world: World, by: string): Reason | null {
 	endQuest(world);
 	return null;
 }
-export const mayLeave = ({ quest, players }: World, by: string) => {
-	const owner: Player | undefined = players.get(quest?.by ?? '');
-	return quest?.by === by || !owner || owner.away;
-};
+export const mayLeave = (world: World, by: string) => stillLeads(world, world.quest?.by ?? '', by);
 
 function go(world: World, quest: Quest, step: Quest['step']) {
 	quest.step = step;

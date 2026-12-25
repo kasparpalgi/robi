@@ -8,6 +8,7 @@ import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
 import { createMakerTool } from '#lib/input/makerTool.ts';
 import { placeCommand } from '#lib/input/objects.ts';
+import { createMatchTool } from '#lib/input/matchTool.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
@@ -75,6 +76,7 @@ export function startGame(
 			if (e.t === 'buildRow') sfx.plop();
 			race.heard(e);
 			quest.heard(e);
+			match.heard(e);
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
@@ -101,6 +103,7 @@ export function startGame(
 	const race = createRaceTool(world, deselect, together, who, reads);
 	const find = createFindTool(world, deselect, together);
 	const quest = createQuestTool(world, renderer.jump);
+	const match = createMatchTool(world, deselect);
 	const door = createDoorTool(world, together);
 	together?.listen((msg) => (race.hear(msg), find.hear(msg), door.hear(msg)));
 	const reading = {
@@ -150,7 +153,7 @@ export function startGame(
 	});
 	const stopPointer = createPointer(
 		canvas,
-		createTaps(world, renderer, tool, orders, diary, find, quest)
+		createTaps(world, renderer, tool, orders, diary, find, quest, match)
 	);
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
@@ -173,6 +176,7 @@ export function startGame(
 		race,
 		find,
 		quest,
+		match,
 		door,
 		letters,
 		writing,

@@ -13,8 +13,8 @@ const STEP = 3; // blocks towards what is out of sight
 
 /**
  * Where a mark of the intro (sim/onboarding.ts › Mark) is on the screen, for the pointing hand:
- * 'ahead', 'target', `object:<id>` or `robot:<id>`, 'race' for what the child runs to next, and 'quest' for
- * the nearest animal in jam. A
+ * 'ahead', 'target', `object:<id>` or `robot:<id>`, 'race' for what the child runs to next, 'quest' for
+ * the nearest animal in jam, and 'match' for the ball. A
  * robot's mark is the ground in front of it, on the child's side. When the mark is out of sight, the
  * hand points at the ground a few blocks towards it: a tap there walks that way, and the camera follows.
  * The hand is on an object only when a tap there reaches it. With something in the way (a house), it
@@ -83,6 +83,7 @@ export function createMarks(world: World, renderer: Renderer) {
 	/** The point of the world a mark stands for. */
 	function pointOf(mark: string, id: string | undefined): readonly number[] | null {
 		if (mark === 'race') return world.race?.step === 'run' ? goalOf(world.race, 0) : null;
+		if (mark === 'match') return world.match?.ball.pos ?? null;
 		if (mark === 'quest') {
 			const to = nearestDirty(world, me)?.pos;
 			return to ? [to[0], to[1] + 0.6, to[2]] : null;
