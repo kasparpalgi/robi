@@ -32,7 +32,7 @@ pull is the child's own unfinished ideas.
 - **Challenge layer (invitations, #27, #28, #40).** 🏆 has a race against each robot, with a picture and the stars won. Each trains another
   movement: the tower against Kopp (jump over the step), the carrots against Tilk (steer round the hay) and the gold against Piilu
   (wait for the gate to open). A fourth is in speedboats, against Piilu: crates from one island to another, round rocks, a log and
-  Jassu, the family's Rottweiler, who swims after the boats and is the hardest to get past. The parent chooses one of three difficulties at `/vanem`, and nothing is locked. After two losses in a
+  Jassu, the family's Rottweiler, who swims after the boats and is the hardest to get past. It is on an open sea, and the camera rides along behind the child's boat. The parent chooses one of three difficulties at `/vanem`, and nothing is locked. After two losses in a
   row the robot gets a little slower each time, and nobody says so. Only the race can be lost, never the island: the course lies over
   it for a minute, and then everything is as it was.
 

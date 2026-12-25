@@ -167,7 +167,7 @@ export function createRobots(world: World) {
 		if (r.id === 'kopp') look.tool.rotation.x = 0.2 + swing * 0.6 - waving * 1.4;
 		if (r.id === 'tilk') look.tool.rotation.x = working * (0.45 + swing * 0.15);
 		if (r.id === 'piilu') look.tool.rotation.y = Math.sin(t * (working ? 6 : 1.2)) * 1.2;
-		look.boat.show(world, r.id);
+		look.boat.show(world, r.id, dt);
 		showCarried(look.block, world, r.id);
 		if (world.race) return; // its job waits
 		const job = r.queue[0];

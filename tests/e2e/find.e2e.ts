@@ -81,7 +81,10 @@ test('one reads and the other finds, by turns, and the island is as it was', asy
 		expect(pictured).toBe(false);
 		await expect(finder.getByTestId('find-word')).toHaveCount(0);
 		const all = await finder.evaluate(
-			() => document.body.innerHTML + JSON.stringify(window.robi.view.find)
+			// Without the pictures: their data can spell any short word by chance.
+			() =>
+				document.body.innerHTML.replace(/data:image[^"]*/g, '') +
+				JSON.stringify(window.robi.view.find)
 		);
 		expect(all.toUpperCase()).not.toContain(word);
 		const choice = await things(finder);

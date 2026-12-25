@@ -138,7 +138,7 @@ export function createFriend(world: World) {
 			}
 			if (!now || !figure) return;
 			figure.walk(dt, now.pos);
-			figure.boat.show(world, 'friend');
+			figure.boat.show(world, 'friend', dt);
 			showCarried(figure.load, world, 'friend');
 		}
 	};
@@ -178,7 +178,8 @@ export function createAvatars(world: World) {
 				const figure = figureOf(id, player);
 				figure.walk(dt, player.pos, player.away);
 				const who = id === world.race?.by ? 'child' : null;
-				figure.boat.show(world, who);
+				figure.boat.show(world, who, dt);
+				figure.group.visible = !world.race?.game.boat || who !== null; // the others stay on the island
 				showCarried(figure.load, world, who);
 			}
 			const { target } = meDrawn(world);

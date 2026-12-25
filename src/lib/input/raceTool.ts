@@ -29,6 +29,9 @@ export function createRaceTool(
 	let ease = 0; // how much less this player needs, after two of them
 	let telling = false;
 	let since = 0;
+	let hums = false; // the motor is on
+	let pace = 0; // of the boat, 0..1
+	let was = [0, 0]; // where it was
 
 	/** The card is about one of the races, and its robot says what to do there. */
 	function choose(kind: Game) {
@@ -37,6 +40,25 @@ export function createRaceTool(
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);
+	}
+
+	/** The motor of the child's own boat. */
+	function hum(dt: number) {
+		const { race } = world;
+		if (!race?.game.boat || race.step === 'over') {
+			if (hums) sfx.motor(null);
+			hums = false;
+			return;
+		}
+		const [x, , z] = myPlayer(world).pos;
+		if (hums && dt) {
+			const speed = Math.min(1, Math.hypot(x - was[0], z - was[1]) / dt / race.game.boat);
+			pace += (speed - pace) * (1 - Math.exp(-dt * 6)); // the world ticks more slowly than the screen
+			sfx.motor(pace);
+		}
+		if (!hums) pace = 0;
+		hums = true;
+		was = [x, z];
 	}
 
 	/** Asks the friend to a race or to "Loe ja leia", or says yes to one: the server starts it when both have. */
@@ -130,6 +152,7 @@ export function createRaceTool(
 		/** Tells the friend where this player runs. One word at a time, so that they come in order. */
 		frame(dt: number) {
 			const { race } = world;
+			hum(dt);
 			since += dt;
 			if (!race?.friend || race.step !== 'run' || telling || since < TELL) return;
 			since = 0;

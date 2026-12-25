@@ -50,7 +50,10 @@
 	{:else if race.step === 'run'}
 		<Hand marks={['race']} {where} up={race.close} />
 	{:else}
-		<div class="end" data-testid={race.won ? 'race-won' : 'race-lost'}>
+		<div
+			class={{ end: true, aside: GAMES[race.kind].boat }}
+			data-testid={race.won ? 'race-won' : 'race-lost'}
+		>
 			{#if race.won}
 				<div class="cup">🏆</div>
 				{#if !race.friend}<div class="stars">{'⭐'.repeat(race.level + 1)}</div>{/if}
@@ -156,6 +159,10 @@
 		justify-items: center;
 		gap: 10px;
 		z-index: 2;
+	}
+	/* Jassu and the winner are in the middle (render/sea/ride.ts). */
+	.aside {
+		left: 36%;
 	}
 	.cup {
 		font-size: min(150px, 30vh);

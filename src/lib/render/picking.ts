@@ -1,6 +1,9 @@
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
-import { inBounds, blockAt, isSolid, type World } from '#lib/sim/world.ts';
+import { laneBox } from '#lib/sim/course.ts';
+import type { Race } from '#lib/sim/race.ts';
+import { SAND, inBounds, blockAt, isSolid, type World } from '#lib/sim/world.ts';
+import { SURFACE } from './sea/parts.ts';
 
 type V = readonly [number, number, number];
 export interface Hit {
@@ -43,6 +46,24 @@ export function pickCell(world: World, origin: V, dir: V): Vec3 | null {
 	if (!hit) return null;
 	const at = hit.block.map((v, i) => v + hit.normal[i]) as unknown as Vec3;
 	return inBounds(at) && at[1] >= 2 ? at : null;
+}
+
+/**
+ * The cell a boat should go to for a tap along this ray: where it meets the surface of the sea, or the nearest
+ * water in the boat's own lane. So every tap in the speedboat race goes somewhere, also one on an island or the sky.
+ */
+export function pickSea(world: World, race: Race, [ox, oy, oz]: V, [dx, dy, dz]: V): Vec3 {
+	const { min, max } = laneBox(race, 0);
+	const y = race.at[1];
+	const far = 100 / (Math.hypot(dx, dy, dz) || 1);
+	const t = dy < 0 ? Math.min(far, Math.max(0, (y + SURFACE - oy) / dy)) : far;
+	const into = (v: number, i: 0 | 2) => Math.min(max[i] - 1, Math.max(min[i], Math.floor(v)));
+	const [x, z] = [into(ox + dx * t, 0), into(oz + dz * t, 2)];
+	const middle = race.at[2] + race.game.depth / 2;
+	const shore = (row: number) => blockAt(world, min[0], y, row) === SAND;
+	let row = z;
+	while (shore(row) && row !== Math.floor(middle)) row += row < middle ? 1 : -1;
+	return [x, y, row];
 }
 
 /** How far along a ray it enters a box (a slab test), or null if it misses. */

@@ -140,7 +140,7 @@ const raceScreen = (race: Race) => {
 		level,
 		goals: sides.map((s) => s.goal),
 		friend: friend && { look: friend.look, color: friend.color },
-		close: goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end
+		close: !game.boat && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a boat's camera turns)
 		done: sides.map((s) => s.done),
 		won: winner === 0
 	};

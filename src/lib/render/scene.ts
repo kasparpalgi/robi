@@ -19,15 +19,15 @@ import { createCameraRig, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
 import { createObjects } from './objects.ts';
-import { castRay, pickCell, pickObject, pickRobot, type Hit } from './picking.ts';
+import { castRay, pickCell, pickObject, pickRobot, pickSea, type Hit } from './picking.ts';
 import { createPlanPreview, viewOf } from './preview.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
-import { createSeaLife } from './boat.ts';
 import { createAnimals } from './animals.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { courseView } from './race.ts';
+import { createSeaRace } from './sea/index.ts';
 import { createSparkles } from './sparkles.ts';
 
 const ADMIRE = 4; // seconds
@@ -92,14 +92,15 @@ export function createRenderer(
 	const ghost = createGhost();
 	const puffs = createPuffs();
 	const planned = createPlanPreview();
-	scene.add(chunks.group, createSea(), ghost.mesh, objects.group, planned.group);
+	const sea = createSea();
+	scene.add(chunks.group, sea, ghost.mesh, objects.group, planned.group);
 	const avatars = createAvatars(world);
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
-	const seaLife = createSeaLife(world); // of the speedboat race
+	const seaRace = createSeaRace(world); // the speedboats' own sea and islands
 	const sparkles = createSparkles(world);
-	scene.add(avatars.group, friend.group, robots.group, animals.group, seaLife.group, sparkles.mesh);
+	scene.add(avatars.group, friend.group, robots.group, animals.group, seaRace.group, sparkles.mesh);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -108,9 +109,16 @@ export function createRenderer(
 	const photo = createPhotographer(renderer, scene);
 	let admired: (ReturnType<typeof viewOf> & { left: number }) | null = null; // a build the child asked for is ready
 	let target: string | undefined; // what the intro is about: the camera turns to it
-	let race = world.race; // the last one it turned to
+	let race: World['race'] = null; // the last one it turned to
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
+
+	/** In the speedboat race there is only the sea: the island is not drawn. */
+	function island(drawn: ReturnType<typeof seaRace.drawn>) {
+		chunks.only(drawn);
+		objects.only(drawn && ['race-flag']);
+		sea.visible = animals.group.visible = !drawn;
+	}
 
 	let width = 0;
 	let height = 0;
@@ -119,6 +127,11 @@ export function createRenderer(
 		const dt = last ? (time - last) / 1000 : 0;
 		last = time;
 		const steering = onFrame(dt);
+		if (world.race !== race) {
+			if (world.race) rig.straight();
+			if (world.race?.game.boat || race?.game.boat) island(seaRace.drawn());
+			race = world.race;
+		}
 		chunks.flush();
 		puffs.update(dt);
 		objects.update(dt);
@@ -126,10 +139,8 @@ export function createRenderer(
 		friend.update(dt);
 		robots.update(dt);
 		animals.update(dt);
-		seaLife.update(dt);
 		sparkles.update();
 		if (evening >= 0) evening = Math.min(1, evening + dt / 20);
-		sky.update(Math.max(evening, 0));
 		if (admired && ((admired.left -= dt) < 0 || steering)) admired = null;
 		const about = me === P1 ? world.intro?.target : undefined;
 		if (about !== target) {
@@ -137,11 +148,13 @@ export function createRenderer(
 			const obj = target && world.objects.get(target);
 			rig.face(obj ? obj.at.map((v) => v + 1) : null);
 		}
-		if (world.race && world.race !== race) rig.straight();
-		race = world.race;
 		const avatar = avatars.mine();
+		seaRace.update(dt, avatar.pos);
+		sky.update(Math.max(evening, seaRace.evening()));
+		const ride = seaRace.view();
 		const look = courseView(world) ?? planned.look() ?? admired;
-		if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
+		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
+		else if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
 		else rig.update(dt, avatar.pos, avatar.yaw, steering);
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
@@ -188,7 +201,7 @@ export function createRenderer(
 		camera: rig,
 		pick(clientX, clientY) {
 			const [o, d] = ray(clientX, clientY);
-			return pickCell(world, o, d);
+			return world.race?.game.boat ? pickSea(world, world.race, o, d) : pickCell(world, o, d);
 		},
 		aim(clientX, clientY) {
 			const [o, d] = ray(clientX, clientY);
@@ -225,6 +238,7 @@ export function createRenderer(
 			chunks.changed(events);
 			objects.apply(events);
 			robots.changed(events);
+			seaRace.changed(events);
 			// "Valmis! Vaata!": the camera turns to it for a while. The first five minutes have marks of their own.
 			for (const e of events)
 				if (e.t === 'built' && e.asked && !world.intro) admired = { ...viewOf(e), left: ADMIRE };

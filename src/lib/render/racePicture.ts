@@ -15,11 +15,13 @@ import {
 	setObject
 } from '#lib/sim/world.ts';
 import { avatarBody } from './avatar.ts';
-import { FLOAT, boatBody, jassuBody } from './boat.ts';
+import { FLOAT, boatBody } from './boat.ts';
 import { palette } from './palette.ts';
 import { planBody } from './preview.ts';
 import { carriedBlock, carriedColor } from './race.ts';
 import { robotBody } from './robots.ts';
+import { palm } from './sea/islets.ts';
+import { jassuBody } from './sea/jassu.ts';
 
 const HIGH = 6; // blocks: as much of the course as a picture shows
 
@@ -76,7 +78,7 @@ export function raceBody(
 				if (y >= 0 && (b === SAND || b === ROCK)) blocks.push([[x, y, z], b === SAND ? 3 : 12]);
 			}
 	const objects = [...world.objects.values()]
-		.filter((o) => o.id.startsWith('race-'))
+		.filter((o) => o.id.startsWith('race-') && !o.id.startsWith('race-tree')) // palm trees instead
 		.map((o) => ({ ...o, at: o.at.map((v, i) => v - race.at[i]) as unknown as Vec3 }));
 	const body = planBody({ blocks, objects, box: { min: [0, 0, 0], max: [width, HIGH, depth] } });
 
@@ -109,6 +111,11 @@ export function raceBody(
 		jassu.rotation.y = -0.4;
 		jassu.scale.setScalar(2.4);
 		body.add(jassu);
+		for (const x of [5.5, 11.5]) {
+			const { tree } = palm(4);
+			tree.position.set(x, 1, 1.5);
+			body.add(tree);
+		}
 	}
 	body.position.set(-width / 2, 0, -depth / 2);
 	return [new Group().add(body), [width, 5, depth]];

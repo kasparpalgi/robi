@@ -84,6 +84,8 @@ const looks: { geometry: BufferGeometry; material: Material; dy: number; shadow:
 ];
 const LAKE = looks.length - 1;
 
+/** Is the block in this cell drawn? */
+export type Drawn = (x: number, y: number, z: number) => boolean;
 type Cell = { x: number; y: number; z: number; color: number };
 
 /** The island's blocks in chunks of 16 × 16 columns, each redrawn on its own when a block changes. */
@@ -91,7 +93,9 @@ export function createChunks(world: World) {
 	const group = new Group();
 	const chunks = new Map<number, Group>();
 	const dirty = new Set<number>();
-	const open = (x: number, y: number, z: number) => !isSolid(blockAt(world, x, y, z));
+	let drawn: Drawn | null = null;
+	const open = (x: number, y: number, z: number) =>
+		!isSolid(blockAt(world, x, y, z)) || Boolean(drawn && !drawn(x, y, z));
 	const shows = (x: number, y: number, z: number) =>
 		open(x + 1, y, z) ||
 		open(x - 1, y, z) ||
@@ -106,7 +110,7 @@ export function createChunks(world: World) {
 			for (let z = cz * CHUNK; z < (cz + 1) * CHUNK; z++)
 				for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
 					const b = blockAt(world, x, y, z);
-					if (b === AIR) continue;
+					if (b === AIR || (drawn && !drawn(x, y, z))) continue;
 					if (b === WATER) {
 						if (blockAt(world, x, y + 1, z) === AIR)
 							cells[LAKE].push({ x, y, z, color: palette.lake });
@@ -171,6 +175,11 @@ export function createChunks(world: World) {
 						dirty.add(chunkOf(x + dx, z + dz));
 				}
 			}
+		},
+		/** Draws only some of the blocks from now on (null: all of them again). */
+		only(some: Drawn | null) {
+			drawn = some;
+			for (const id of chunks.keys()) dirty.add(id);
 		},
 		/** Redraws the marked chunks. Once a frame. */
 		flush() {

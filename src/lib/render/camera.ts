@@ -25,7 +25,8 @@ export interface CameraRig {
 	face(at: readonly number[] | null): void;
 	/**
 	 * `away`: how far back it stands, for something bigger than the avatar. `inside`: how much of that
-	 * is still in the thing it looks at, whose own walls are not in the way.
+	 * is still in the thing it looks at, whose own walls are not in the way. `tilt`: how much higher
+	 * it stands than the child has set it (radians).
 	 */
 	update(
 		dt: number,
@@ -33,7 +34,8 @@ export interface CameraRig {
 		avatarYaw: number,
 		steering: boolean,
 		away?: number,
-		inside?: number
+		inside?: number,
+		tilt?: number
 	): void;
 }
 
@@ -63,7 +65,7 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 			toward = at;
 			held = false;
 		},
-		update(dt, feet, avatarYaw, steering, away = DISTANCE, inside = 0) {
+		update(dt, feet, avatarYaw, steering, away = DISTANCE, inside = 0, tilt = 0) {
 			if (steering) idle = 0;
 			else idle += dt;
 			if (feet.some((v, i) => Math.abs(v - was[i]) > 0.001)) held = false;
@@ -75,10 +77,11 @@ export function createCameraRig(camera: PerspectiveCamera, world: World): Camera
 			if (!focus) focus = [...goal];
 			for (let i = 0; i < 3; i++) focus[i] += (goal[i] - focus[i]) * damp(8, dt);
 
+			const up = Math.max(0.05, pitch + tilt);
 			const dir = [
-				Math.sin(yaw) * Math.cos(pitch),
-				Math.sin(pitch),
-				Math.cos(yaw) * Math.cos(pitch)
+				Math.sin(yaw) * Math.cos(up),
+				Math.sin(up),
+				Math.cos(yaw) * Math.cos(up)
 			] as const;
 			const edge = [0, 1, 2].map((i) => focus![i] + dir[i] * inside) as [number, number, number];
 			const hit = castRay(world, edge, dir, away - inside);

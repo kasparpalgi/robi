@@ -42,6 +42,7 @@ export function createObjects(world: World) {
 	let selected: string | null = null;
 	group.add(ring);
 
+	let drawn: string[] | null = null;
 	function draw(obj: ObjectInstance) {
 		const def = defOf(obj.defId);
 		const old = entries.get(obj.id);
@@ -49,6 +50,7 @@ export function createObjects(world: World) {
 		if (!def) return entries.delete(obj.id);
 		const entry = mount(obj, buildBody(def, obj.colors, obj.state));
 		entry.anim = old?.anim;
+		entry.root.visible = !drawn || drawn.includes(obj.id);
 		entries.set(obj.id, entry);
 		group.add(entry.root);
 	}
@@ -110,6 +112,11 @@ export function createObjects(world: World) {
 			const r = (Math.max(max[0] - min[0], max[2] - min[2]) / 2 + 0.35) * pulse;
 			ring.position.set((min[0] + max[0]) / 2, min[1] + 0.06, (min[2] + max[2]) / 2);
 			ring.scale.set(r, r, 1);
+		},
+		/** Draws only the objects with these ids from now on (null: all of them again). */
+		only(ids: string[] | null) {
+			drawn = ids;
+			for (const [id, { root }] of entries) root.visible = !ids || ids.includes(id);
 		},
 		/** The ring on the ground around one object (or none). */
 		select(id: string | null) {
