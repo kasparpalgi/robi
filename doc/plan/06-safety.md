@@ -4,7 +4,7 @@
 
 | Risk | Stopped by |
 | --- | --- |
-| A stranger contacts the child | there is no network play, chat, accounts or sharing. The server serves one family |
+| A stranger contacts the child | there is no chat and there are no accounts. Only a device with a secret link gets in, and a guest only looks and races. It plays on the child's island only with the parent's switch (off by default) and the child's ✔, and can build or remove nothing there (10) |
 | The child leaves the game for the internet | no links in the game. A strict CSP (`connect-src 'self'`). Kiosk mode on the device (08) |
 | Ads or purchases | none exist. No payment or ad code |
 | The AI says something unsuitable | 5 layers, below. Most speech is fixed, hand-written lines |

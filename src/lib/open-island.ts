@@ -14,7 +14,7 @@ export interface OpenIsland {
 	saver: Saver;
 	fresh: boolean; // nobody has ever played on it
 	joined: boolean;
-	/** Undefined when nobody else can play on it from here. */
+	/** Undefined without a server. */
 	island?: SharedIsland;
 	/** The world is ready, and others may come. */
 	open(): void;
@@ -32,10 +32,8 @@ export async function openIsland(id: string, ui: Ui, together?: Together): Promi
 	const { world, saver, fresh } = await openWorld(id, ui.busy, visitor, together?.id);
 	// Who else was there when it was saved has gone.
 	for (const one of [...world.players.keys()]) if (one !== P1) world.players.delete(one);
-	if (together && !visitor)
-		return { world, fresh, joined: false, ...share(world, saver, together) };
-	const stop = () => (saver.stop(), together?.stop());
-	return { world, saver, fresh, joined: false, open() {}, stop };
+	if (together) return { world, fresh, joined: false, ...share(world, saver, together) };
+	return { world, saver, fresh, joined: false, open() {}, stop: saver.stop };
 }
 
 async function join(id: string, { busy, face }: Ui, together: Together): Promise<OpenIsland> {
@@ -51,7 +49,7 @@ async function join(id: string, { busy, face }: Ui, together: Together): Promise
 /** This page's commands go through the shared island from now on, and `saver` saves it whenever it is this page's. */
 function share(world: World, saver: Saver, together: Together) {
 	const island = createSharedIsland(world, together.say);
-	playAs(together.me);
+	playAs(together.role() === 'visitor' ? P1 : together.me); // on a copy of its own a guest is the only player
 	giveThrough(island.give);
 	const beat = setInterval(island.beat, BEAT);
 	return {

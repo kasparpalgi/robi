@@ -155,11 +155,14 @@ export const actions: Actions = {
 	/** What holds for everybody. */
 	all: parent(async ({ form }) => {
 		const quality = form.get('quality') === 'low' ? 'low' : 'high';
+		const guests = form.has('guests');
 		await settingsStore.update((s) => {
 			s.calmMode = form.has('calm');
 			s.voice.tts = form.has('tts');
 			s.quality = quality;
+			s.guestsPlay = guests;
 		});
+		hub.guests(guests);
 	}),
 
 	/** Voice input: on or off, and which service listens (VoicePanel.svelte). */

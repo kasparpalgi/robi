@@ -80,6 +80,7 @@ interface Robi {
 				target: number[] | null;
 				ride: { kind: string } | null;
 				avatar: { look: number; color: number };
+				away: boolean;
 				hat: number;
 				jam: number;
 			}

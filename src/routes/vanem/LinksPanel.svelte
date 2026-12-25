@@ -26,7 +26,8 @@
 	{#if links.guest}
 		<li>
 			<button type="button" onclick={() => copy(links.guest!)}>Kopeeri külalise link</button>
-			Külaline saab saart vaadata ja võistelda, aga mitte ehitada ega seadeid näha.
+			Külaline saab saart vaadata ja võistelda, aga mitte ehitada ega seadeid näha. Kui lubad seda „Kõigile“
+			all, saab ta lapse loal ka saarel kaasa mängida: kõndida, loomi pesta ja mütsi kanda.
 		</li>
 	{/if}
 	<li>

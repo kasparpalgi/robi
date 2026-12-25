@@ -210,6 +210,7 @@ interface Settings {
         hereUntil: number };                         // "with a parent nearby": the parent's "Olen siin" lasts till then
   voice: { tts: boolean; stt: boolean; sttProvider: "azure" | "openai" | "uthpc" | "none" };
   calmMode: boolean; quality: "low" | "high";
+  guestsPlay: boolean;                               // the child may let a guest play on the island (10). Off by default
 }
 interface ModelRef { provider: "claude-code" | "anthropic" | "openai-compatible"; model: string;
                      inPerMTok: number; outPerMTok: number; cachedPerMTok: number }

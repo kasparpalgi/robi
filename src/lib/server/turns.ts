@@ -1,5 +1,6 @@
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Hear, Say } from '#lib/shared/together.ts';
+import { guestDoes } from './door.ts';
 
 // An island that more than one page plays on (doc/plan/10-together.md, row 2). The simulation runs on each page, not here:
 // the server puts the players' commands in one order, and ten times a second names the ticks to run ("turns"). Every page does the
@@ -16,6 +17,7 @@ export type Here = Extract<Say, { t: 'here' }>;
 export interface Sharer {
 	id: string;
 	world: string;
+	guest: boolean; // it only plays along (door.ts): it never gives the world to another page
 	me: string; // the player it plays
 	heard: number; // when it last said something
 	tell: (msg: Hear) => void;
@@ -44,7 +46,7 @@ interface Clock {
 	orders: Order[];
 }
 
-/** `pagesOf`: the family's pages on an island. `ownerOf`: the one of them that saves it, if it is there. */
+/** `pagesOf`: the pages that play on an island. `ownerOf`: the one of them that saves it, if it is there. */
 export function createTurns<P extends Sharer>(
 	pagesOf: (world: string) => P[],
 	ownerOf: (world: string) => P | undefined,
@@ -58,7 +60,7 @@ export function createTurns<P extends Sharer>(
 	function settle(world: string) {
 		const pages = pagesOf(world);
 		const owner = ownerOf(world);
-		const giver = owner?.live ? owner : (pages.find((p) => p.live) ?? owner);
+		const giver = owner?.live ? owner : (pages.find((p) => p.live && !p.guest) ?? owner);
 		if (!giver) return;
 		if (!giver.live) own(giver); // nobody is sure of the island, after a pause of the server: the one who saves it is right
 		for (const p of pages) {
@@ -132,6 +134,7 @@ export function createTurns<P extends Sharer>(
 			for (const { n, cmd } of asks) {
 				if (n <= page.n) continue; // it was sent again, but had arrived
 				page.n = n;
+				if (page.guest && !guestDoes(cmd)) continue;
 				clock.orders.push({ by: page.me, n, cmd });
 			}
 			if (!hash || !page.live) return;
@@ -141,7 +144,7 @@ export function createTurns<P extends Sharer>(
 		/** A page has given its world to the player `to`. */
 		whole(page: P, { to, at, world, turns }: Extract<Say, { t: 'whole' }>) {
 			const p = pagesOf(page.world).find((p) => p.me === to);
-			if (!page.live || p?.asked !== page) return;
+			if (page.guest || !page.live || p?.asked !== page) return;
 			Object.assign(p, { live: true, enter: null, asked: null, hash: undefined, heard: now() });
 			p.tell({ t: 'whole', at, world, turns });
 		},

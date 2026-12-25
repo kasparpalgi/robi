@@ -33,7 +33,7 @@ game has to *need* the second person, not just invite them.
 | 6 | Bedtime: the time limit is for one child | each player has their own time. The island sleeps when the last one leaves |
 | 7 | Settings are for one child: reading on or off, what is learnt, the race level | a small profile (a face and a colour, no name), chosen with one tap at the start |
 | 8 | A slow or lost connection | the other avatar stands still and yawns. Your own game never waits longer than half a second |
-| 9 | Safety | a device gets in with a secret link: the family's, or a guest's that only looks and races (`server/gate.ts`). There is nothing to type to each other |
+| 9 | Safety | a device gets in with a secret link: the family's, or a guest's that only looks and races (`server/gate.ts`), and plays along when the parent has allowed it and the child says ✔ (047). There is nothing to type to each other |
 
 **Built in 032:** the races, each person on their own computer (the parent's choice, instead of two at one computer), and row 1: the first
 page on an island saves it, and any other is a visitor.
@@ -76,7 +76,14 @@ of the thing, ✔ or ✖, and no answer in 10 seconds is ✖ (`sim/ask.ts`). Who
 - **At the end** a picture of the two with the six things. The island has waited, and is as it was. Who is left alone hears a kind line, and has the island.
 
 **Built in 046:** 🫐 Moosiseiklus, an adventure on the shared island: everybody washes the animals and the Jam King together (12). It needs nothing new
-from the server: it is commands and ticks like the rest. A guest can play it only on their own page, because a guest has no commands on the shared island.
+from the server: it is commands and ticks like the rest. A guest can play it only on their own page, because a guest has no commands on the shared island (until 047).
+
+**Built in 047:** a friend from another home plays on the child's island (`server/door.ts`).
+
+- **Two have to say yes.** The parent once, at `/vanem` › Kõigile (off by default), and the child each time: 👋 on the guest's page asks, and the child sees the guest's face, ✔ or ✖. After ✖ the guest can ask again in a minute.
+- **What a guest can do there:** walk, wash, wear a hat, change the avatar. The server drops every other command, whoever sends it. The guest's races are on its own page, as before.
+- **It is the family's island.** A guest never saves it, never gives it to another page and never gets it. When the last of the family leaves, the guest looks at a copy again, and has to ask anew. When only the guest's own connection breaks, it need not.
+- **Four at most.** More of the family still get in.
 
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.

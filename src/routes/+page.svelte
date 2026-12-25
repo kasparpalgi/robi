@@ -15,6 +15,7 @@
 	import Gear from '#lib/ui/Gear.svelte';
 	import CommandBuilder from '#lib/ui/CommandBuilder.svelte';
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
+	import DoorCard from '#lib/ui/DoorCard.svelte';
 	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import HatCard from '#lib/ui/HatCard.svelte';
@@ -73,6 +74,7 @@
 		open={game.orders.open}
 		think={game.orders.think}
 		race={game.race.open}
+		knock={game.door.knock}
 		write={game.writing.open}
 		make={game.making.open}
 	/>
@@ -99,6 +101,7 @@
 			leave={game.find.leave}
 		/>{/if}
 	<FriendCard accept={game.race.accept} part={game.race.part} />
+	<DoorCard tool={game.door} />
 	<AskCard answer={(yes) => game?.answer(yes)} />
 	{#if view.order}<CommandBuilder start={game.orders.start} row={game.rows.open} />{/if}
 	{#if view.row}<RowCard tool={game.rows} />{/if}

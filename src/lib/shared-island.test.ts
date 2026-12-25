@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, giveThrough, meDrawn, playAs } from '#lib/me.ts';
+import { act, giveThrough, me, meDrawn, playAs } from '#lib/me.ts';
 import { createHub } from '#lib/server/together.ts';
 import { Say, type Hear } from '#lib/shared/together.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
@@ -40,7 +40,7 @@ function house(delay = 100) {
 	const post = (go: () => void) => mail.push({ at: time + delay, go });
 	const pages: Page[] = [];
 
-	function page(id: string, world: World): Page {
+	function page(id: string, world: World, guest = false): Page {
 		const p: Page = {
 			world,
 			me: 'p1',
@@ -73,13 +73,13 @@ function house(delay = 100) {
 				hub.join({
 					id,
 					world: 'main',
-					guest: false,
+					guest,
 					was,
 					me: was && p.me,
 					close() {},
 					tell(msg) {
 						const text = JSON.stringify(msg);
-						if (msg.t === 'role') {
+						if (msg.t === 'role' && !guest) {
 							p.me = msg.me;
 							p.holds = msg.role === 'owner';
 						}
@@ -88,8 +88,9 @@ function house(delay = 100) {
 							const heard = JSON.parse(text) as Hear;
 							p.hears.push(heard.t);
 							if (heard.t === 'hold') p.holds = true;
-							const first = heard.t === 'role' && !was;
+							const first = heard.t === 'role' && !was && !guest;
 							if (!first) p.as(() => p.island.hear(heard as Parameters<typeof p.island.hear>[0]));
+							if (guest) p.me = me; // the island has changed it
 						});
 					}
 				});
@@ -141,6 +142,24 @@ function house(delay = 100) {
 			for (let i = 0; i < 100 && !there; i++) await pass(0.1);
 			expect(there).toBe(true);
 			p.running = true;
+			return p;
+		},
+		/** A guest looks at a copy, knocks, and the child lets it in. */
+		async guest(id = 'guest') {
+			const world = createWorld(2026);
+			wake(world);
+			const p = page(id, world, true);
+			p.connect();
+			hub.guests(true);
+			await pass(1);
+			p.give({ t: 'chooseAvatar', look: 4, color: 5 });
+			let n = 0;
+			while (!p.island.shared() && ++n < 100) {
+				hub.say(id, { t: 'knock', face: { look: 4, color: 5 } });
+				hub.say('first', { t: 'letIn', n, yes: true });
+				await pass(0.1);
+			}
+			expect(p.island.shared()).toBe(true);
 			return p;
 		},
 		/** The server names nothing new for a second, so every page gets to the same tick. */
@@ -324,6 +343,78 @@ describe('what a player does on a shared island', () => {
 		expect(built(a.world)).toBe(1);
 		expect([a, b].map((p) => p.world.challenge.tower.losses)).toEqual([1, 0]);
 		expect(b.hears.filter((t) => t === 'whole')).toHaveLength(1);
+	});
+});
+
+describe('a guest whom the child has let in', () => {
+	it('washes an animal on the child’s island, and both have the same island after the round', async () => {
+		const { first, guest, pass, settle } = house();
+		const a = first();
+		const g = await guest();
+		expect(g.me).toBe('p2');
+		expect(playerOf(a.world, 'p2').avatar).toEqual({ look: 4, color: 5 });
+		a.give({ t: 'startQuest' });
+		await pass(1);
+		for (const animal of a.world.quest!.animals) expect(animal.jam).toBeGreaterThan(0);
+		const washed = new Set<string>();
+		for (let i = 0; i < 400 && a.world.quest; i++) {
+			if (!playerOf(g.world, g.me).wash) g.give({ t: 'wash' });
+			await pass(1);
+			for (const { by } of a.world.quest?.animals ?? []) if (by) washed.add(by);
+		}
+		expect([...washed]).toEqual(['p2']);
+		expect(a.world.album.rounds).toBe(1);
+		await settle();
+		expect(g.world.album).toEqual(a.world.album);
+		expect(g.hears.filter((t) => t === 'whole')).toHaveLength(1); // nothing had to be put right
+	});
+
+	it('changes nothing else there, also when it is sent by hand', async () => {
+		const { first, guest, pass, settle } = house();
+		const a = first();
+		const g = await guest();
+		a.give({ t: 'placeBlock', at: near(a.world, 'p1', 3, 0), block: 5 });
+		await pass(1);
+		const answers = [
+			g.give({ t: 'placeBlock', at: near(g.world, 'p2', 2, 0), block: 7 }),
+			g.give(tower(g.world)),
+			g.give({ t: 'undo' })
+		];
+		await pass(5);
+		expect(answers.map((x) => x.is)).toEqual([undefined, undefined, undefined]);
+		await settle();
+		expect([built(a.world), built(g.world)]).toEqual([1, 1]);
+		expect(a.world.robots.some((r) => r.queue.some((j) => j.source === 'child'))).toBe(false);
+		expect(g.give({ t: 'steer', x: 1, z: 0, jump: false }).is).toBeUndefined();
+		await pass(1);
+		expect(playerOf(a.world, 'p2').steer.x).toBe(1); // and it can still walk
+	});
+
+	it('looks at its own copy again when the child has gone, and comes back in', async () => {
+		const { hub, first, guest, pass, settle } = house();
+		const a = first();
+		const g = await guest();
+		a.running = false;
+		a.offline = true;
+		hub.say('first', { t: 'bye' });
+		await pass(1);
+		expect(g.island.shared()).toBe(false);
+		expect(g.world.players.get('p1')).toMatchObject({ away: true });
+		const { time } = g.world;
+		await pass(1);
+		expect(g.world.time).toBeGreaterThan(time); // by its own clock
+
+		[a.running, a.offline] = [true, false];
+		a.connect('owner');
+		await pass(1);
+		expect([...a.world.players.keys()]).toEqual(['p1']); // no guest left asleep there
+		for (let n = 1; n < 100 && !g.island.shared(); n++) {
+			hub.say('guest', { t: 'knock', face: { look: 4, color: 5 } });
+			hub.say('first', { t: 'letIn', n, yes: true });
+			await pass(0.1);
+		}
+		await settle();
+		expect([...a.world.players.keys()]).toEqual(['p1', 'p2']);
 	});
 });
 

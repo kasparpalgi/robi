@@ -85,6 +85,10 @@
 			</label>
 			<label><input name="tts" type="checkbox" checked={s.voice.tts} /> Robotid räägivad</label>
 			<label>
+				<input name="guests" type="checkbox" checked={s.guestsPlay} /> Külaline võib saarel kaasa mängida,
+				kui laps ta sisse laseb
+			</label>
+			<label>
 				Graafika
 				<select name="quality" value={s.quality}>
 					<option value="high">Ilus</option>

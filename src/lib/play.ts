@@ -2,6 +2,7 @@ import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
 import { closePanels, syncView, view } from '#lib/game.svelte.ts';
 import { letterId } from '#lib/i18n/letters.ts';
+import { createDoorTool } from '#lib/input/doorTool.ts';
 import { createFindTool } from '#lib/input/findTool.ts';
 import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
@@ -100,7 +101,8 @@ export function startGame(
 	const race = createRaceTool(world, deselect, together, who, reads);
 	const find = createFindTool(world, deselect, together);
 	const quest = createQuestTool(world, renderer.jump);
-	together?.listen((msg) => (race.hear(msg), find.hear(msg)));
+	const door = createDoorTool(world, together);
+	together?.listen((msg) => (race.hear(msg), find.hear(msg), door.hear(msg)));
 	const reading = {
 		say: (id: string) => voice.say(id),
 		saying: (id: string) => voice.saying(id),
@@ -171,6 +173,7 @@ export function startGame(
 		race,
 		find,
 		quest,
+		door,
 		letters,
 		writing,
 		making,

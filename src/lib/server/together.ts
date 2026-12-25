@@ -1,5 +1,6 @@
 import { P1 } from '#lib/shared/save.ts';
 import type { Hear, Runner, Say } from '#lib/shared/together.ts';
+import { createDoor, newCaller, type Caller } from './door.ts';
 import { createRound, type Round } from './find.ts';
 import { createTurns, newSharer, type Sharer } from './turns.ts';
 
@@ -7,7 +8,7 @@ import { createTurns, newSharer, type Sharer } from './turns.ts';
 // 1. An island has one page that saves it, its owner. The family's other pages join it, and play on the same island (turns.ts).
 //    When the owner goes, one that has joined gets the island at once: it has all of it. A save from the old one is refused
 //    from then on (`holds`): it may have been asleep.
-// 2. A guest's page is a visitor: it looks at the island as it was saved, and races.
+// 2. A guest's page is a visitor: it looks at the island as it was saved, and races. The child may let it in, to play along (door.ts).
 // 3. A race between two pages: it passes on where each one runs, and says who was first. Or "Loe ja leia" (find.ts).
 
 // With a sweep every 5 seconds, an island is free at most 30 seconds after the last word of the one who had it.
@@ -15,8 +16,7 @@ const SILENT = 24_000; // ms without a word: the page has crashed or lost its co
 const EMPTY = 24_000; // ms until a page that has not got the world gets an island that was left. A reload is much faster
 const MOST = 20; // pages at once
 
-interface Page extends Sharer {
-	guest: boolean; // came with the link for guests: never more than a visitor
+interface Page extends Sharer, Caller {
 	was?: 'owner' | 'joined'; // what it was before its connection broke, as the player `me`
 	close: () => void;
 }
@@ -25,8 +25,15 @@ interface Island {
 	id: string; // the page that saves it. '': not known
 	left: number;
 	shared: Set<string>; // the pages before it that played on it with others: nothing of theirs is lost
+	guests: Set<string>; // the guests' pages that have been let in: when their connection breaks, they need not ask again
 }
 type Invite = Extract<Say, { t: 'invite' }> & { from: Page };
+const newIsland = (id: string, left = 0): Island => ({
+	id,
+	left,
+	shared: new Set(),
+	guests: new Set()
+});
 interface Match {
 	pages: [Page, Page];
 	goals: [number, number];
@@ -39,7 +46,8 @@ export function createHub(now: () => number = Date.now) {
 	const family = (world: string) =>
 		[...pages.values()].filter((p) => p.world === world && !p.guest);
 	const ownerOf = (world: string) => pages.get(islands.get(world)?.id ?? '');
-	const turns = createTurns(family, ownerOf, now);
+	const door = createDoor(pages, now);
+	const turns = createTurns(door.sharers, ownerOf, now);
 	let invite: Invite | null = null;
 	const matches = new Set<Match>();
 
@@ -47,6 +55,7 @@ export function createHub(now: () => number = Date.now) {
 	const matchOf = (page: Page) => [...matches].find((m) => m.pages.includes(page));
 	const count = () => {
 		for (const p of pages.values()) p.tell({ t: 'others', count: pages.size - 1 });
+		door.news();
 	};
 	/** The page has the island, by itself. */
 	function own(page: Page) {
@@ -55,16 +64,34 @@ export function createHub(now: () => number = Date.now) {
 			page.me = P1;
 			for (const p of family(page.world)) if (p !== page && p.me === P1) p.tell({ t: 'reload' });
 		}
-		islands.set(page.world, { id: page.id, left: 0, shared: new Set() });
+		islands.set(page.world, newIsland(page.id));
 		page.live = true;
 		page.tell({ t: 'role', role: 'owner', me: page.me });
 		turns.settle(page.world); // somebody may wait for it, after a restart of the server
 	}
-	/** The first player that nobody plays. */
-	function free(world: string) {
-		const taken = new Set(family(world).map((p) => p.me));
+	const takenOn = (world: string) => new Set(door.sharers(world).map((p) => p.me));
+	/** The player `me`, or the first one that nobody plays. A guest is never the child whose island it is. */
+	function free(world: string, guest: boolean, me?: string) {
+		const taken = takenOn(world);
+		if (guest) taken.add(P1);
+		if (me && !taken.has(me)) return me;
 		for (let i = 1; ; i++) if (!taken.has(`p${i}`)) return `p${i}`;
 	}
+
+	/** The guest plays on the island from now on. It asks for the world by itself. */
+	function letIn(page: Page) {
+		page.me = free(page.world, true, page.me);
+		page.playing = true;
+		islands.get(page.world)?.guests.add(page.id);
+		page.tell({ t: 'role', role: 'playing', me: page.me });
+	}
+	/** Back to looking. The turns have to be told after it. */
+	function sendBack(page: Page) {
+		Object.assign(page, newSharer(), { playing: false });
+		islands.get(page.world)?.guests.delete(page.id);
+		page.tell({ t: 'role', role: 'visitor', me: page.me });
+	}
+	const guestsOn = (world: string) => door.sharers(world).filter((p) => p.guest);
 
 	/** The page takes back its invitation, says no to one, or leaves its race. */
 	function leave(page: Page) {
@@ -107,7 +134,9 @@ export function createHub(now: () => number = Date.now) {
 				heir.tell({ t: 'hold' });
 			} else island.left = left;
 		}
-		if (!page.guest) turns.left(page);
+		// Without the family nobody plays there.
+		if (!family(page.world).some((p) => p.live)) guestsOn(page.world).forEach(sendBack);
+		if (!page.guest || page.playing) turns.left(page);
 		page.close();
 		count();
 	}
@@ -119,14 +148,15 @@ export function createHub(now: () => number = Date.now) {
 			if (before) gone(before);
 			if (pages.size >= MOST) return null;
 			const { world, was, guest } = from;
-			const taken = family(world).some((p) => p.me === from.me);
-			const me = (!taken && from.me) || free(world);
-			const page: Page = { ...from, ...newSharer(), me, heard: now() };
+			const taken = takenOn(world).has(from.me ?? '');
+			const me = free(world, guest, from.me);
+			const page: Page = { ...from, ...newSharer(), ...newCaller(), me, heard: now() };
 			pages.set(page.id, page);
 			const island = islands.get(world);
 			const same = !island?.id || island.id === page.id;
 			const owner = ownerOf(world);
-			if (guest) page.tell({ t: 'role', role: 'visitor', me });
+			if (guest && island?.guests.has(page.id) && door.room(world)) letIn(page);
+			else if (guest) page.tell({ t: 'role', role: 'visitor', me });
 			else if (owner && owner !== page) {
 				// A page that was here before brings its own world. That fits only when it is still the same player on an
 				// island that it has shared. Otherwise it starts again, and what it has not saved is kept as a copy.
@@ -135,7 +165,7 @@ export function createHub(now: () => number = Date.now) {
 				else page.tell({ t: 'role', role: 'joined', me });
 			} else if (was === 'joined') {
 				// The one who had it may be on its way back too, after a restart of the server: `sweep` decides.
-				if (!island) islands.set(world, { id: '', left: now(), shared: new Set() });
+				if (!island) islands.set(world, newIsland('', now()));
 				page.tell({ t: 'role', role: 'joined', me });
 			} else if (was === 'owner' && (!same || taken)) {
 				// Somebody has had it in between, or plays its player. What this page still tries to save is refused.
@@ -151,7 +181,17 @@ export function createHub(now: () => number = Date.now) {
 			if (!page) return false;
 			page.heard = now();
 			if (msg.t === 'bye') gone(page);
-			if (!page.guest) {
+			if (page.guest && msg.t === 'knock' && !matchOf(page)) {
+				if (invite?.from === page) leave(page);
+				door.knock(page, msg.face);
+				door.news();
+			}
+			if (!page.guest && msg.t === 'letIn') {
+				const guest = door.answer(page.world, msg.n, msg.yes);
+				if (guest) letIn(guest);
+				door.news();
+			}
+			if (!page.guest || page.playing) {
 				if (msg.t === 'here') turns.here(page, msg);
 				if (msg.t === 'enter') turns.enter(page, msg);
 				if (msg.t === 'whole') turns.whole(page, msg);
@@ -196,8 +236,18 @@ export function createHub(now: () => number = Date.now) {
 		knows: (world: string, id: string) => islands.get(world)?.shared.has(id) ?? false,
 		/** The saved island is another one now (the parent took an old copy): who has it open starts again with that. */
 		replaced(world: string) {
-			islands.set(world, { id: 'parent', left: now(), shared: new Set() });
+			islands.set(world, newIsland('parent', now()));
 			for (const p of family(world)) p.tell({ t: 'reload' });
+		},
+		/** The parent's switch: may the child let guests in? Off: who is in goes back to looking. */
+		guests(allowed: boolean) {
+			door.allow(allowed);
+			if (!allowed)
+				for (const p of [...pages.values()].filter((p) => p.playing)) {
+					sendBack(p);
+					turns.left(p);
+				}
+			door.news();
 		},
 		/** Every few seconds: silent pages go, and who waits for the world of one that does not come back starts from the save. */
 		sweep() {
@@ -205,6 +255,7 @@ export function createHub(now: () => number = Date.now) {
 			for (const [world, { left }] of islands)
 				if (!ownerOf(world) && now() - left > EMPTY)
 					for (const p of family(world)) p.tell({ t: 'reload' });
+			door.news();
 		},
 		/** Ten times a second: the ticks of the islands that more than one page plays on. */
 		turn: turns.run

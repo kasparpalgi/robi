@@ -3,7 +3,7 @@ import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Asked, Said } from '#lib/shared/maker.ts';
 import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
-import type { Game, Runner } from '#lib/shared/together.ts';
+import type { Door, Game, Knock, Runner } from '#lib/shared/together.ts';
 import { me, myPlayer } from '#lib/me.ts';
 import {
 	P1,
@@ -95,6 +95,8 @@ export const view = $state({
 	prize: null as { friends: FriendKind[]; hats: number[] } | null,
 	hats: false, // the hats are open
 	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
+	door: 'shut' as Door, // and play on the child's island, when it is 'in' (input/doorTool.ts)
+	knock: null as Knock | null, // a guest asks to come in
 	others: 0, // how many other computers have the game open
 	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
 	stars: 0, // how hard this player has it against a friend
@@ -152,6 +154,7 @@ export const nothingOpen = () =>
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
 	!(view.race || view.find || view.ending || view.hearing || view.thinking || view.row) &&
 	!(view.waiting || view.invite || view.challenge || view.selected) &&
+	!(view.knock || view.door === 'asked') &&
 	!(view.letter || view.writing || view.making || view.prize || view.hats);
 
 /** What the screen needs to know about a race. */

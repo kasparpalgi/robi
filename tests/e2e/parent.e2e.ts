@@ -21,7 +21,7 @@ async function login(page: Page) {
 }
 
 /** "Salvesta" in one of the forms of the parent area. */
-async function save(page: Page, action: 'save' | 'voice' | 'ai') {
+async function save(page: Page, action: 'save' | 'voice' | 'ai' | 'all') {
 	const saved = page.waitForResponse((r) => r.url().includes(`?/${action}`));
 	const loaded = page.waitForEvent('load'); // a tap on the page before it would be lost
 	await page.locator(`form[action^="?/${action}"] button`).click();
@@ -492,6 +492,120 @@ test('with the AI on, ✨ is in the builder, and a wish typed in the parent area
 	await page.getByTestId('face-tilk').click();
 	await expect(page.getByTestId('job-plant')).toBeVisible();
 	await expect(page.getByTestId('wish')).toHaveCount(0);
+});
+
+/** On the island that others play on too. `visit`: with the link for guests. */
+async function openTogether(page: Page, world: string, errors: string[], visit = '') {
+	page.on('pageerror', (err) => errors.push(err.message));
+	await page.goto(`/?test&life&together&world=${world}${visit}`);
+	if (visit) await page.getByTestId('avatar-look-4').click({ timeout: LATER });
+	await page.waitForFunction(() => window.robi?.view.thumbs.quest);
+}
+const LATER = 60_000;
+
+test('the parent allows it and the child says ✔: a guest washes the animals on the island, and can change nothing else', async ({
+	page: parent,
+	browser
+}) => {
+	test.setTimeout(400_000);
+	const phone = { width: 740, height: 360 };
+	const world = `e2e-${Math.random().toString(36).slice(2, 10)}`;
+	const [one, two] = [await browser.newContext(), await browser.newContext({ viewport: phone })];
+	const [child, guest] = [await one.newPage(), await two.newPage()];
+	const errors: string[] = [];
+	await openTogether(child, world, errors);
+	await openTogether(guest, world, errors, '&visit');
+	await expect(guest.getByTestId('race-button')).toBeVisible();
+	await expect(guest.getByTestId('door-button')).toHaveCount(0); // off, until the parent says so
+
+	const allowed = parent.getByLabel('Külaline võib saarel kaasa mängida');
+	await login(parent);
+	await expect(allowed).not.toBeChecked();
+	await allowed.check();
+	await save(parent, 'all');
+	await expect(allowed).toBeChecked();
+
+	await guest.getByTestId('door-button').click({ timeout: LATER });
+	await expect(guest.getByTestId('door-waiting')).toBeVisible();
+	await expect(child.getByTestId('door-card')).toBeVisible();
+	await guest.screenshot({ path: 'test-results/guest/waiting.png' });
+	await child.screenshot({ path: 'test-results/guest/knock.png' });
+	await child.getByTestId('door-yes').click();
+	for (const page of [child, guest])
+		await expect
+			.poll(() => page.evaluate(() => [...window.robi.world.players.keys()]), { timeout: LATER })
+			.toEqual(['p1', 'p2']);
+	await expect(child.getByTestId('door-card')).toHaveCount(0);
+	await expect(guest.getByTestId('door-waiting')).toHaveCount(0);
+	for (const id of ['build-button', 'catalog-button', 'face-kopp', 'undo-button', 'stop-button'])
+		await expect(guest.getByTestId(id)).toHaveCount(0);
+
+	// By hand: the server does not pass it on.
+	await guest.evaluate(() => {
+		void window.robi.apply({ t: 'placeBlock', at: [10, 20, 10], block: 5 });
+		void window.robi.apply({ t: 'startQuest' });
+	});
+	await guest.getByTestId('race-button').click();
+	await expect(guest.getByTestId('race-tower')).toBeVisible();
+	await expect(guest.getByTestId('quest-card')).toHaveCount(0); // the child begins it
+	await guest.getByTestId('challenge-close').click();
+
+	await child.getByTestId('race-button').click();
+	await child.getByTestId('quest-card').click();
+	await child.getByTestId('quest-card').click();
+	for (const page of [child, guest])
+		await expect(page.getByTestId('quest')).toHaveAttribute('data-step', 'find', {
+			timeout: LATER
+		});
+	await expect(guest.getByTestId('quest-leave')).toHaveCount(0);
+	const washed = async () => {
+		if (!(await guest.evaluate(() => window.robi.view.quest?.washes)))
+			await guest
+				.getByTestId('quest-wash')
+				.click({ timeout: 2000 })
+				.catch(() => {});
+		return child.evaluate(() => window.robi.world.quest!.animals.filter((a) => a.by).length);
+	};
+	await expect.poll(washed, { timeout: 200_000, intervals: [300] }).toBeGreaterThan(0);
+	const friends = (page: Page) => page.evaluate(() => window.robi.world.album.friends.length);
+	await expect.poll(() => friends(guest), { timeout: LATER }).toBeGreaterThan(0);
+	for (const page of [child, guest]) expect(await blocks(page)).toBe(0);
+	await guest.screenshot({ path: 'test-results/guest/playing.png' });
+
+	// The child goes, and the guest looks at the island by itself again.
+	await child.close();
+	await expect(guest.getByTestId('race-button')).toBeVisible();
+	await expect
+		.poll(() => guest.evaluate(() => window.robi.world.players.get('p1')?.away), { timeout: LATER })
+		.toBe(true);
+
+	// With four on the island there are six animals, and the king: the strip still fits a phone.
+	await guest.evaluate(() => {
+		const quest = window.robi.world.quest!;
+		const [one] = quest.animals;
+		const kinds = ['cat', 'pig', 'bunny', 'fox', 'hedgehog', 'penguin'];
+		quest.animals = kinds.map((kind, i) => ({ ...one, id: `friend-${kind}`, kind, jam: i % 2 }));
+		quest.king = Object.assign(
+			{ pos: [32.5, 3, 32.5], jam: 6, hop: null },
+			{ most: 10, rest: 1e6 }
+		);
+	});
+	for (const size of [phone, { width: 360, height: 740 }]) {
+		await guest.setViewportSize(size);
+		await expect(guest.getByTestId('quest-king')).toBeVisible();
+		await guest.waitForTimeout(300);
+		await guest.screenshot({ path: `test-results/guest/strip-${size.width}.png` });
+		const strip = (await guest.getByTestId('quest').boundingBox())!;
+		const wash = (await guest.getByTestId('quest-wash').boundingBox())!;
+		expect(strip.x + strip.width).toBeLessThanOrEqual(size.width);
+		expect(strip.y + strip.height).toBeLessThan(wash.y);
+	}
+
+	await allowed.uncheck();
+	await save(parent, 'all');
+	expect(errors).toEqual([]);
+	await one.close();
+	await two.close();
 });
 
 test('five wrong PINs lock the parent area', async ({ browser }) => {

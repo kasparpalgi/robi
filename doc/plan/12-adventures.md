@@ -17,7 +17,7 @@ and what it brings (animals, hats) stays on the island.
 | Boss fights | the Jam King hops, shows with a ring where he lands, and is washed too. Inside is a bear | **046, built** |
 | Coins, stars, outfits | stars on the island open hats for everybody on it | **046, built** |
 | Helping a friend who is in trouble | who is in jam walks slowly. A friend's water takes it off at once | **046, built** |
-| Up to 4 together, with friends from outside the family | the family plays together already. A guest only looks and races, and may not touch the shared island | `047`, the parent decides |
+| Up to 4 together, with friends from outside the family | the family plays together already. A guest plays along when the parent allows it at `/vanem` and the child says ✔: walks, washes and wears a hat, and changes nothing else (10) | **047, built** |
 | Soccer | a ball, two goals, robots in the free places | `048` |
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too | `049` |
 | Vehicles ridden together | one drives, the other sits beside and has the water | `050` |
@@ -26,7 +26,7 @@ and what it brings (animals, hats) stays on the island.
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` first if the friend lives elsewhere, because every other card is worth more with it. Then `048` and `049`: both need only a race-like
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Next `048` and `049`: both need only a race-like
 round and are over in two minutes. `050` and `051` are the big ones.
 
 ## How Moosiseiklus goes (built in 046)

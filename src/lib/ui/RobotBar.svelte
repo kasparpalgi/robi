@@ -9,16 +9,19 @@
 	// ⌨️ is for a word of the child's own, once it knows the letters.
 	// 🛠️ is for an older child, who may change the game itself.
 	// 🏆 has the races against them. It waits until the first five minutes are over.
+	// 👋 is for a guest, who asks to play on the child's island.
 	let {
 		open,
 		think,
 		race,
+		knock,
 		write,
 		make
 	}: {
 		open: (robot: RobotId) => void;
 		think: () => void;
 		race: () => void;
+		knock: () => void;
 		write: () => void;
 		make: () => void;
 	} = $props();
@@ -74,6 +77,18 @@
 				🏆
 			</button>
 		{/if}
+		{#if view.door === 'open' && shown('race')}
+			<button
+				class="calls"
+				data-testid="door-button"
+				data-say="ui.visit"
+				aria-label={et.ui.visit}
+				title={et.ui.visit}
+				onclick={knock}
+			>
+				👋
+			</button>
+		{/if}
 		{#if view.maker && shown('race') && !view.thinking && !view.menu}
 			<button
 				data-testid="maker-button"
@@ -106,6 +121,14 @@
 		font-size: 40px;
 		line-height: 1;
 		touch-action: manipulation;
+	}
+	.calls {
+		animation: call 0.7s ease-in-out infinite alternate;
+	}
+	@keyframes call {
+		to {
+			box-shadow: 0 0 0 10px rgb(255 184 112 / 0.6);
+		}
 	}
 	button:active,
 	.on {

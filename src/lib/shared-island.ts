@@ -1,10 +1,11 @@
 import { createAhead } from '#lib/ahead.ts';
 import { STOP, createAsks } from '#lib/asks.ts';
-import { me, myPlayer, showAhead, type Done } from '#lib/me.ts';
+import { me, myPlayer, playAs, showAhead, type Done } from '#lib/me.ts';
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Say, ToIsland } from '#lib/shared/together.ts';
 import { aside } from '#lib/sim/aside.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
+import { part } from '#lib/sim/company.ts';
 import { TICK_SECONDS, step, tick } from '#lib/sim/tick.ts';
 import { become, hashWhole, readWhole, toWhole, type Whole } from '#lib/sim/whole.ts';
 import type { Player, World } from '#lib/sim/world.ts';
@@ -69,6 +70,26 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		asked = 0;
 		ahead.forget();
 		for (const { cmd, done } of asks.drop()) give(cmd, done);
+	}
+
+	/** Nobody else is here now: the server has told this page to play by itself. */
+	function alone() {
+		if (mode === 'alone') return;
+		leave('alone');
+		for (const id of [...world.players.keys()]) if (id !== me) part(world, id);
+	}
+
+	/** The child has let this guest in, as the player `id`. Until the island comes, it is that player on its own. */
+	function letIn(id: string) {
+		if (id !== me) {
+			if (world.find) race({ t: 'leaveFind' }, () => {});
+			if (world.race) race({ t: 'leaveRace' }, () => {});
+			const p = myPlayer(world);
+			world.players.delete(me);
+			world.players.set(id, p);
+			playAs(id);
+		}
+		enter(myPlayer(world).avatar);
 	}
 
 	/** Asks for the whole world. This page plays on by itself until it comes. */
@@ -181,8 +202,11 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		/** Do others play here too? */
 		shared: () => mode === 'shared',
 		hear(msg: ToIsland) {
-			if (msg.t === 'role' && msg.role === 'owner' && mode !== 'alone') leave('alone');
-			if (msg.t === 'role' && msg.role === 'joined') enter(myPlayer(world).avatar);
+			if (msg.t === 'role') {
+				if (msg.role === 'joined') enter(myPlayer(world).avatar);
+				else if (msg.role === 'playing') letIn(msg.me);
+				else alone();
+			}
 			if (msg.t === 'alone') {
 				if (mode === 'lost' && !arrived) leave('alone');
 				if (mode !== 'alone') [queue, recent].forEach((l) => l.push('alone')); // after the turns before it

@@ -1,16 +1,18 @@
 import { error } from '@sveltejs/kit';
 import { hub } from '#lib/server/together.ts';
+import { settingsStore } from '#lib/server/store/settings.ts';
 import { validId } from '#lib/server/store/worlds.ts';
 import { Say, WHOLE, type Hear } from '#lib/shared/together.ts';
 import type { RequestHandler } from './$types';
 
 /** What the other computers do, as server-sent events, for as long as the page is open. */
-export const GET: RequestHandler = ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, locals }) => {
 	const id = url.searchParams.get('id') ?? '';
 	const world = url.searchParams.get('world') ?? '';
 	if (!/^[\w-]{8,64}$/.test(id) || !validId(world)) error(400, 'bad id');
 	const was = url.searchParams.get('was');
 	const me = url.searchParams.get('me') ?? '';
+	hub.guests((await settingsStore.load()).guestsPlay);
 	let left: (() => void) | null = null;
 	let open = true;
 	const text = new TextEncoder();

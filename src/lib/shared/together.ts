@@ -52,13 +52,24 @@ export const Say = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('bye') }),
 	z.object({ t: z.literal('invite'), kind: Game, runner: Runner }), // and a yes to somebody else's
 	z.object({ t: z.literal('leave') }), // the invitation, the race or the round
+	z.object({ t: z.literal('knock'), face: z.object({ look, color }).nullable() }), // a guest asks to play on the island. Null: not any more
+	z.object({ t: z.literal('letIn'), n: z.int(), yes: z.boolean() }), // the family's answer to the knock number `n`
 	z.object({ t: z.literal('tap'), n: count, def: z.string().max(40) }), // the finder, for the word number `n`
 	At
 ]);
 export type Say = z.infer<typeof Say>;
 
-/** What a page has to do with its island. A visitor (a guest) looks and races, and `joined` plays on it with the one who has it. */
-export type Role = 'owner' | 'joined' | 'visitor';
+/** What a page has to do with its island. A visitor (a guest) looks and races, and `joined` plays on it with the one who has it.
+ * `playing`: a guest that the child has let in. */
+export type Role = 'owner' | 'joined' | 'visitor' | 'playing';
+/** The way to the child's island, for a guest: closed, open to a knock, knocked, and in. */
+export type Door = 'shut' | 'open' | 'asked' | 'in';
+/** A guest who wants to come in. */
+export interface Knock {
+	n: number;
+	look: number;
+	color: number;
+}
 /** From the server, about the island (lib/shared-island.ts). */
 export type ToIsland =
 	| { t: 'role'; role: Role; me: string } // `me`: the player this page plays
@@ -74,6 +85,8 @@ export type Hear =
 	| { t: 'others'; count: number } // how many other pages are open
 	| { t: 'invited'; kind: Game; runner: Runner }
 	| { t: 'uninvited' }
+	| { t: 'door'; door: Door } // for a guest
+	| { t: 'knock'; at: Knock | null } // for the family
 	| { t: 'start'; kind: RaceKind; me: Runner; friend: Runner }
 	| z.infer<typeof At>
 	// "Loe ja leia" (server/find.ts). `n`: the words found so far.

@@ -32,7 +32,8 @@ export const et = {
 		friend: 'Sõbra vastu',
 		quest: 'Moosiseiklus',
 		wash: 'Pese',
-		hats: 'Mütsid'
+		hats: 'Mütsid',
+		visit: 'Lähme sõbra saarele' // a guest's button
 	},
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).

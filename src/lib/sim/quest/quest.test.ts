@@ -136,6 +136,19 @@ describe('the adventure with the animals in jam', () => {
 		expect(time(2)).toBeLessThan(time(1));
 	});
 
+	it('sends each of four to another animal with 💦', () => {
+		for (const seed of [1, 7, 2026]) {
+			const w = island(seed);
+			const [x, y, z] = p1(w).pos;
+			for (const id of ['p2', 'p3', 'p4']) w.players.set(id, newPlayer([x, y, z]));
+			give(w, { t: 'startQuest' });
+			expect(w.quest!.animals).toHaveLength(6); // all there are
+			const all = [...w.players.keys()];
+			for (const id of all) give(w, { t: 'wash' }, id);
+			expect(new Set(all.map((id) => playerOf(w, id).wash!.id)).size).toBe(4);
+		}
+	});
+
 	it('a clean animal runs after the one who washed it', () => {
 		const w = island();
 		give(w, { t: 'startQuest' });

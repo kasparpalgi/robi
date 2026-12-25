@@ -24,6 +24,7 @@
 		hats: () => void;
 	} = $props();
 
+	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins the adventure
 	const adventure = $derived(view.challenge?.kind === 'quest');
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
@@ -35,7 +36,7 @@
 
 <div
 	class={{ card: true, row: view.others }}
-	style:--n={KINDS.length + (view.others ? 2 : 1)}
+	style:--n={KINDS.length + Number(mayBegin) + Number(view.others > 0)}
 	data-testid="challenge"
 >
 	{#if view.others}
@@ -55,29 +56,31 @@
 			{#if view.rival === 'friend'}<Stars />{/if}
 		</div>
 	{/if}
-	<button
-		class={{ race: true, on: adventure }}
-		data-testid="quest-card"
-		aria-label={et.ui.quest}
-		data-read="ui.quest"
-		title={et.ui.quest}
-		onclick={() => (adventure ? quest() : choose('quest'))}
-	>
-		<span class="picture">
-			{#if view.thumbs.quest}<img class="goal" src={view.thumbs.quest} alt="" />{/if}
-			{#if adventure}<span class="play" data-testid="quest-start">▶️</span>{/if}
-		</span>
-		<span class="how">🫐➜💦➜🐻</span>
-		<span class="friends" data-friends={view.album.friends.length}>
-			{#each FriendKind.options as kind (kind)}
-				<img
-					class={{ left: !view.album.friends.includes(kind) }}
-					src={view.thumbs[`friend.${kind}`]}
-					alt=""
-				/>
-			{/each}
-		</span>
-	</button>
+	{#if mayBegin}
+		<button
+			class={{ race: true, on: adventure }}
+			data-testid="quest-card"
+			aria-label={et.ui.quest}
+			data-read="ui.quest"
+			title={et.ui.quest}
+			onclick={() => (adventure ? quest() : choose('quest'))}
+		>
+			<span class="picture">
+				{#if view.thumbs.quest}<img class="goal" src={view.thumbs.quest} alt="" />{/if}
+				{#if adventure}<span class="play" data-testid="quest-start">▶️</span>{/if}
+			</span>
+			<span class="how">🫐➜💦➜🐻</span>
+			<span class="friends" data-friends={view.album.friends.length}>
+				{#each FriendKind.options as kind (kind)}
+					<img
+						class={{ left: !view.album.friends.includes(kind) }}
+						src={view.thumbs[`friend.${kind}`]}
+						alt=""
+					/>
+				{/each}
+			</span>
+		</button>
+	{/if}
 	{#each KINDS as kind (kind)}
 		{const on = $derived(view.challenge?.kind === kind)}
 		{const won = $derived(view.challenge?.won[kind] ?? 0)}
@@ -150,6 +153,9 @@
 		top: 108px;
 		left: max(16px, env(safe-area-inset-left));
 		max-width: calc(100vw - 130px);
+		max-height: calc(100vh - 124px); /* a phone on its side: the rest is a swipe away */
+		overflow-y: auto;
+		box-sizing: border-box;
 		/* As big as lets every race and ✖ stand in one row. */
 		--picture: max(
 			80px,

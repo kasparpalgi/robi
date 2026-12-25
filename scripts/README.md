@@ -49,7 +49,7 @@ Stop it: `systemctl --user disable --now robotisaar-update.timer`.
 
 **Who gets in.** The address is on the open internet, so that a friend without Tailscale can race. A device has to open a
 secret link once (`src/lib/server/gate.ts`): the family's opens the whole game, a guest's only looking and racing, with no AI, no
-building and no `/vanem`. Both are at `/vanem` › Kutsu mängima, on Karel and on a computer that has `FAMILY_LINK` and `GUEST_LINK` in
+building and no `/vanem` (and playing along on the child's island, if the parent allows it there). Both are at `/vanem` › Kutsu mängima, on Karel and on a computer that has `FAMILY_LINK` and `GUEST_LINK` in
 its `.env` (the MateBook). The keys are made on Karel:
 
 ```sh

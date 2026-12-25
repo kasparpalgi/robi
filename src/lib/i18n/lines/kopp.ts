@@ -60,6 +60,10 @@ export const kopp: Lines = {
 	unknownWord: ['🔤🤷', 'Seda sõna ma veel ei tunne. Proovi teist!'],
 	// Another computer has the island open (lib/together.ts).
 	visitor: ['🏝️💻', 'Saar on juba lahti teises arvutis. Täna oled sina külas!'],
+	// A guest asks to play on the island (input/doorTool.ts).
+	knock: ['👋🏝️❓', 'Sõber tahab sinu saarele mängima tulla! Kas lased ta sisse?'],
+	letIn: ['🎉🏝️', 'Tere tulemast saarele! Nüüd mängite koos.'],
+	notNow: ['🏝️⏳', 'Praegu me sõbra saarele ei saa. Proovime varsti uuesti!'],
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],

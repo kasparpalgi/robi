@@ -50,6 +50,7 @@ export const Settings = z.object({
 		})
 		.prefault({}),
 	calmMode: z.boolean().default(false),
+	guestsPlay: z.boolean().default(false), // the child may let a guest play on the island (server/door.ts)
 	quality: z.enum(['low', 'high']).default('high')
 });
 export type Settings = z.infer<typeof Settings>;
