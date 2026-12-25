@@ -24,7 +24,7 @@ to get there. Now the MateBook's `localhost:5173/vanem` has it too, with "Ava se
 
 1. On the MateBook: `localhost:5173/vanem` › Kutsu mängima › "Ava see siin arvutis". That browser is let in from then on.
 2. For the Windows computer: "Kopeeri oma pere link", send it there, and open it once in the browser that will be used.
-3. There is no login. The game shows the players' faces, and Robi taps his. After that the plain address `https://sentry.swordfish-trench.ts.net:10000` is enough.
+3. There is no login. The game shows the players' faces, and Robi taps the right one. After that the plain address `https://sentry.swordfish-trench.ts.net:10000` is enough.
 
 *The island.* Karel had a copy from 23 December, and nobody had played on it. It now has the MateBook's island of 25 December, both players and the
 🛠️ tick (the PIN is the same). What was there before is in `~/robi-data-backup-2026-12-25` on Karel. **Play on Karel from now on**: the island at
