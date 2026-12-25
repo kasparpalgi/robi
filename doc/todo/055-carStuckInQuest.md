@@ -29,3 +29,5 @@ while half of the rounds needed 11 seconds or less. It is the same with and with
 
 - [ ] In 200 such rounds the car always gets to an animal.
 - [ ] It still waits for people and for robots at work, and does not drive into the water.
+
+_GitHub issue #55 — end the commit subject with `(#55)`._
