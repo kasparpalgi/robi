@@ -1,5 +1,4 @@
 > Run with: Opus 5.6 / xhigh
-> Machine: karel
 
 # Speak to agent w prompt
 
