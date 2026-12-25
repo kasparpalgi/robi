@@ -9,7 +9,15 @@ export const FULL = 4; // players on an island. More of the family still get in
 const LATER = 60_000; // ms until one who got ✖ may knock again
 
 /** All that a guest can do there. No blocks, objects or robots, and no ↶ or ✋. */
-const DOES = new Set<Command['t']>(['walkTo', 'steer', 'wash', 'kick', 'wear', 'chooseAvatar']);
+const DOES = new Set<Command['t']>([
+	'walkTo',
+	'steer',
+	'wash',
+	'kick',
+	'chase',
+	'wear',
+	'chooseAvatar'
+]);
 export const guestDoes = (cmd: Command) => DOES.has(cmd.t);
 
 /** What the door needs to know about a page. */

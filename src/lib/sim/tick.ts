@@ -1,4 +1,4 @@
-import { pausedBy } from './aside.ts';
+import { laid, pausedBy } from './aside.ts';
 import { tickAsk } from './ask.ts';
 import { moveBody } from './collide.ts';
 import { endRide, rideAt } from './ride.ts';
@@ -12,6 +12,7 @@ import { tickQuest } from './quest/quest.ts';
 import { keepInLane, tickRace } from './race.ts';
 import { spins } from './races/boat.ts';
 import { tickRow } from './robots/row.ts';
+import { tickTag } from './tag/tag.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
 import { hypot } from './hypot.ts';
 
@@ -46,6 +47,7 @@ export function step(world: World, dt: number): number {
 /** One tick of 1/20 s. */
 export function tick(world: World) {
 	if (world.match) return tickMatch(world, (p) => walk(world, p)); // everything else waits
+	if (world.tag) return tickTag(world, (p) => walk(world, p)); // here too
 	tickAsk(world);
 	if (world.race) {
 		const runner = playerOf(world, world.race.by);
@@ -85,7 +87,7 @@ export function walk(world: World, p: Player) {
 	const boat = world.race?.game.boat;
 	const sticky = p.jam > 0 && !pausedBy(world);
 	const speed = boat ?? (sticky ? IN_JAM : WALK_SPEED);
-	const climbs = !world.race && !world.match;
+	const climbs = !world.race && !laid(world);
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {

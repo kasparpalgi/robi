@@ -13,6 +13,7 @@
 		view.race ||
 			view.find ||
 			view.match ||
+			view.tag ||
 			view.ending ||
 			view.intro ||
 			view.waiting ||

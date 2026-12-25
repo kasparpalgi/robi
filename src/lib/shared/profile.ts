@@ -30,7 +30,7 @@ export const Profile = z.object({
 	reading: z.boolean().default(false), // learning to read: big capitals, and a word is spelled out under the mouse
 	maker: z.boolean().default(false), // 🛠️: may ask for changes to the game itself (server/maker.ts). For an older child
 	raceLevel: RaceLevel.default(0),
-	challenge: Challenge.prefault({}) // the stars and losses of the races
+	challenge: Challenge.prefault({}) // the stars and losses of the races, and of tag
 });
 export type Profile = z.infer<typeof Profile>;
 
@@ -51,7 +51,9 @@ export type Child = ReturnType<typeof childOf>;
 export const News = z.object({
 	who: z.string().default(FIRST),
 	seconds: z.number().min(0).max(120).optional(),
-	raced: z.object({ kind: RaceKind, level: RaceLevel, won: z.boolean() }).optional(),
+	raced: z
+		.object({ kind: RaceKind.or(z.literal('tag')), level: RaceLevel, won: z.boolean() })
+		.optional(),
 	face: Face.optional()
 });
 export type News = Omit<z.infer<typeof News>, 'who'>;

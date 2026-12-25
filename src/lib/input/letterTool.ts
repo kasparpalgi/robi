@@ -40,6 +40,7 @@ const isQuiet = (world: World) =>
 		world.race ||
 		world.find ||
 		world.match ||
+		world.tag ||
 		world.quest ||
 		world.row ||
 		world.calm

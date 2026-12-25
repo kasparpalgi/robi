@@ -121,7 +121,8 @@ export const Challenge = z.preprocess(
 		tower: Score.prefault({}),
 		carrots: Score.prefault({}),
 		chest: Score.prefault({}),
-		boat: Score.prefault({})
+		boat: Score.prefault({}),
+		tag: Score.prefault({}) // against the robots (sim/tag/). Not a race
 	})
 );
 export type Challenge = z.infer<typeof Challenge>;

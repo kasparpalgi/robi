@@ -31,6 +31,7 @@ function plain(world: World) {
 		...all,
 		...pack(all),
 		match: all.match && { ...all.match, before: pack(all.match.before) },
+		tag: all.tag && { ...all.tag, before: pack(all.tag.before) },
 		marks: [...all.marks]
 	};
 }
@@ -41,7 +42,7 @@ export const readWhole = (text: string): Whole => JSON.parse(text);
 
 /** Makes `world` the same as `whole`. What differs is told as events, so the renderer draws it again. */
 export function become(world: World, whole: Whole) {
-	const { marks, chatAt, reactAt, match, ...rest } = whole;
+	const { marks, chatAt, reactAt, match, tag, ...rest } = whole;
 	const size = world.blocks.length;
 	const { blocks, objects, players } = unpack(whole, size);
 	const [sx, , sz] = SIZE;
@@ -57,6 +58,7 @@ export function become(world: World, whole: Whole) {
 		objects, // in the same order
 		players,
 		match: match && { ...match, before: unpack(match.before, size) },
+		tag: tag && { ...tag, before: unpack(tag.before, size) },
 		marks: new Map(marks),
 		chatAt: chatAt ?? -Infinity, // JSON has no Infinity
 		reactAt: reactAt ?? -Infinity

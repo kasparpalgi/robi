@@ -19,18 +19,18 @@ import {
 
 const [LONG, WIDE] = [16, 11]; // the grass between the walls, in blocks
 export const NET = 1; // how deep a goal is
-const EDGE = NET + 1; // the goal and the wall behind it
+export const EDGE = NET + 1; // the goal and the wall behind it
 export const GOAL = 5; // how wide
 export const FIELD = { width: LONG + 2 * EDGE, depth: WIDE + 2 };
 
 const STONE = MATERIALS.indexOf('stone');
-const WALL = buildingBlock(10, STONE); // white
+export const WALL = buildingBlock(10, STONE); // white
 const HALF = 0.3; // of the avatar's width
 
-/** Where the players run: the grass, from corner to corner. */
+/** Where the players run: the grass, from corner to corner. One cell high, so that no way leads over what stands on it. */
 export const grass = ([x, y, z]: Vec3): Box => ({
 	min: [x + EDGE, y, z + 1],
-	max: [x + EDGE + LONG, y + 3, z + 1 + WIDE]
+	max: [x + EDGE + LONG, y + 1, z + 1 + WIDE]
 });
 export const middleOf = ([x, y, z]: Vec3): [number, number, number] => [
 	x + FIELD.width / 2,
@@ -42,8 +42,22 @@ export const lineOf = (at: Vec3, side: number) => grass(at)[side ? 'max' : 'min'
 
 export const placeField = (world: World, near: readonly number[]) => findCourse(world, FIELD, near);
 
-/** Levels the ground and puts the field on it. */
-export function layField(world: World, [x0, y0, z0]: Vec3) {
+/** The wall round the field, with a goal in each end. */
+function edge(dx: number, dz: number) {
+	const { width, depth } = FIELD;
+	const end = Math.min(dx, width - 1 - dx); // columns from the nearer end
+	const goal = Math.abs(dz - (depth - 1) / 2) < GOAL / 2;
+	const wall = goal ? end === 0 : end === NET || (end > NET && (dz === 0 || dz === depth - 1));
+	const post = !goal && end === 0 && Math.abs(dz - (depth - 1) / 2) < GOAL / 2 + 1; // beside the net
+	return wall || post ? [WALL] : [];
+}
+
+/** Levels the ground and puts the field on it: `on` says which blocks stand in a column, from the ground up. */
+export function layField(
+	world: World,
+	[x0, y0, z0]: Vec3,
+	on: (dx: number, dz: number) => number[] = edge
+) {
 	const { width, depth } = FIELD;
 	for (const obj of [...world.objects.values()]) {
 		const { min, max } = objectBox(obj);
@@ -55,13 +69,9 @@ export function layField(world: World, [x0, y0, z0]: Vec3) {
 	for (let dz = 0; dz < depth; dz++)
 		for (let dx = 0; dx < width; dx++) {
 			const [x, z] = [x0 + dx, z0 + dz];
-			const end = Math.min(dx, width - 1 - dx); // columns from the nearer end
-			const goal = Math.abs(dz - (depth - 1) / 2) < GOAL / 2;
-			const wall = goal ? end === 0 : end === NET || (end > NET && (dz === 0 || dz === depth - 1));
-			const post = !goal && end === 0 && Math.abs(dz - (depth - 1) / 2) < GOAL / 2 + 1; // beside the net
+			const blocks = on(dx, dz);
 			put(x, y0 - 1, z, GRASS);
-			put(x, y0, z, wall || post ? WALL : AIR);
-			for (let y = y0 + 1; y < SIZE[1]; y++) put(x, y, z, AIR);
+			for (let y = y0; y < SIZE[1]; y++) put(x, y, z, blocks[y - y0] ?? AIR);
 		}
 }
 

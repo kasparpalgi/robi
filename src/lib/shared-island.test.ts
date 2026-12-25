@@ -566,4 +566,40 @@ describe('when a computer is silent', () => {
 		expect(whole()).toBe(before); // nobody had to get the island again
 		for (const p of all) expect(p.world.blocks).toEqual(was);
 	});
+
+	it('tag: all agree on who is caught at every tick, and a guest plays along', async () => {
+		const { first, second, guest, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		const g = await guest();
+		const all = [a, b, g];
+		const was = a.world.blocks.slice();
+		b.give({ t: 'startTag', pace: 2.9 });
+		await pass(5);
+		const seen = all.map(() => new Map<number, string>());
+		const whole = () => all.flatMap((p) => p.hears).filter((t) => t === 'whole').length;
+		const before = whole();
+		for (let i = 0; i < 260 && a.world.tag; i++) {
+			for (const [k, p] of all.entries()) if (i % (4 + k) === 0) p.give({ t: 'chase' });
+			await pass(0.5, () => {
+				for (const [k, { world }] of all.entries())
+					if (world.tag)
+						seen[k].set(
+							world.tag.time,
+							JSON.stringify([
+								world.tag.mates.map((m) => [m.id, m.jam, m.rest]), // an order may be in between
+								[...world.robots, ...world.players.values()].map((one) => one.pos)
+							])
+						);
+			});
+		}
+		await settle();
+		for (const p of all) expect(p.world.tag).toBeNull();
+		for (const [t, mates] of seen[0])
+			for (const other of seen.slice(1)) expect(other.get(t) ?? mates).toBe(mates);
+		expect([...seen[0].values()].at(-1)).toContain('["p3",true');
+		expect(seen[0].size).toBeGreaterThan(100);
+		expect(whole()).toBe(before); // nobody had to get the island again
+		for (const p of all) expect(p.world.blocks).toEqual(was);
+	});
 });

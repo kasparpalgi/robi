@@ -12,9 +12,12 @@ import type { RobotId } from '#lib/shared/save.ts';
 import { planOf, waiting } from '#lib/sim/robots/buildJob.ts';
 import { LOAD } from '#lib/sim/robots/jobs.ts';
 import { siteOf } from '#lib/sim/robots/site.ts';
+import { laid } from '#lib/sim/aside.ts';
+import { inJam } from '#lib/sim/tag/tag.ts';
 import type { GameEvent, Robot, World } from '#lib/sim/world.ts';
 import { createBoat } from './boat.ts';
 import { palette } from './palette.ts';
+import { jamCoat } from './quest/jam.ts';
 import { carriedBlock, showCarried } from './race.ts';
 
 // Kopp, Tilk and Piilu, built from primitives (doc/plan/01-product.md › The robots). They bob when
@@ -126,9 +129,11 @@ export function createRobots(world: World) {
 			root.add(m.body);
 			const block = carriedBlock(1.6); // in a race
 			m.body.add(block);
+			const jam = jamCoat(1.42); // in tag
+			m.body.add(jam.coat);
 			group.add(root);
 			const boat = createBoat(root);
-			return [r.id, { ...m, block, boat, root, pos: [...r.pos], yaw: 0, wave: 0, shrug: 0 }];
+			return [r.id, { ...m, block, jam, boat, root, pos: [...r.pos], yaw: 0, wave: 0, shrug: 0 }];
 		})
 	);
 
@@ -169,7 +174,8 @@ export function createRobots(world: World) {
 		if (r.id === 'piilu') look.tool.rotation.y = Math.sin(t * (working ? 6 : 1.2)) * 1.2;
 		look.boat.show(world, r.id, dt);
 		showCarried(look.block, world, r.id);
-		if (world.race || world.match) return; // its job waits
+		look.jam.cover(inJam(world, r.id) ? 0.6 : 0);
+		if (world.race || laid(world)) return; // its job waits
 		const job = r.queue[0];
 		look.load.visible = job?.cap === 'transport' && job.step > 0;
 		if (job?.cap === 'build' && !waiting(world, job)) showPile(job);

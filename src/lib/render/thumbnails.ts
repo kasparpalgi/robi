@@ -22,6 +22,7 @@ import { friendBody } from './quest/friends.ts';
 import { jamCoat, kingBody } from './quest/jam.ts';
 import { questBody } from './quest/picture.ts';
 import { matchBody } from './match/picture.ts';
+import { tagBody } from './tag/picture.ts';
 import { raceBody } from './racePicture.ts';
 import { robotBody } from './robots.ts';
 import { palette } from './palette.ts';
@@ -63,7 +64,7 @@ function createStudio() {
 
 /**
  * One picture of every object in 🎠, every blueprint (`build.<id>`), every robot (`robot.<id>`), the
- * child's avatar (`me`, and `hat.<n>` with a hat on) and every race (`race.<kind>`), of football (`match`), and of the adventure (`quest`): its
+ * child's avatar (`me`, and `hat.<n>` with a hat on) and every race (`race.<kind>`), of football (`match`), of tag (`tag`), and of the adventure (`quest`): its
  * animals (`friend.<kind>`), jam (`jam`) and the king (`king`). As data URLs: each is drawn once on an offscreen canvas.
  */
 export function renderThumbnails(me: { look: number; color: number }): Record<string, string> {
@@ -97,6 +98,7 @@ export function renderThumbnails(me: { look: number; color: number }): Record<st
 	shoot('king', facing(kingBody()), [1.8, 2.5, 1.8]);
 	pictures.quest = studio.shoot(...questBody(me), 512);
 	pictures.match = studio.shoot(...matchBody(me), 512);
+	pictures.tag = studio.shoot(...tagBody(me), 512);
 	for (const kind of KINDS) pictures[`race.${kind}`] = studio.shoot(...raceBody(kind, me), 512);
 	studio.dispose();
 	return pictures;

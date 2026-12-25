@@ -61,6 +61,9 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('startMatch') }),
 	z.object({ t: z.literal('kick') }),
 	z.object({ t: z.literal('leaveMatch') }),
+	z.object({ t: z.literal('startTag'), pace: z.number().min(0).max(4) }),
+	z.object({ t: z.literal('chase'), id: id.optional() }),
+	z.object({ t: z.literal('leaveTag') }),
 	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })

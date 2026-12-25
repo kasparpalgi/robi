@@ -19,15 +19,14 @@ and what it brings (animals, hats) stays on the island.
 | Helping a friend who is in trouble | who is in jam walks slowly. A friend's water takes it off at once | **046, built** |
 | Up to 4 together, with friends from outside the family | the family plays together already. A guest plays along when the parent allows it at `/vanem` and the child says ✔: walks, washes and wears a hat, and changes nothing else (10) | **047, built** |
 | Soccer | a ball, two goals, robots in the free places. First to three, and then both sides cheer | **048, built** |
-| Infection (tag) | "Kull": who is caught gets jam on, and catches too | `049` |
+| Infection (tag) | "Kull": who is caught gets jam on, and catches too. The robots play as well | **049, built** |
 | Vehicles ridden together | one drives, the other sits beside and has the water | `050` |
 | Secret places, other worlds | a boat trip to a second island with things to find | `051` |
 | Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | `052` |
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048`. Next `049`: it needs only a race-like
-round and is over in two minutes. `050` and `051` are the big ones.
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` are the big ones.
 
 ## How Moosiseiklus goes (built in 046)
 
@@ -58,6 +57,17 @@ round and is over in two minutes. `050` and `051` are the big ones.
 - **No clock.** Measured over 30 matches each, for a child alone who only taps the ball: with one second of thinking between two taps it wins 26, in about
   a minute, and with three seconds 17, in a minute and a half. A child who does nothing loses, mostly 2:3.
 - A guest who plays on the island plays along, but does not begin it. It is not saved: a reload ends it.
+
+## How Kull goes (built in 049)
+
+1. 🏆 → 🫐 on the card. A garden with hedges is laid over the island as the football field is, and everybody on the island and all three robots are in it. Who began it is in a coat of jam.
+2. In jam: a tap on somebody, or the big 🫐 for the nearest, and the avatar runs after them. Clean: a tap on the grass runs there. The strip at the top shows who is still clean.
+3. Who is touched gets the coat on, giggles and hops for two seconds, and then chases too.
+4. When one is left clean, the round is over, and everybody hops. That one has won, and so has the first one in jam, who got all the others. With 🔁 the last clean one begins in jam.
+
+- **The robots** run a little slower than the child, and in jam about half as fast. They chase each other rather than a person. The parent's stars make them faster, and after two losses in a row they get slower (`sim/challenge.ts`).
+- **At most a minute and a half,** then all who are still clean have won. Nobody sees a clock. Measured for a child who only taps: about ten seconds to catch the robots, and half a minute or more when it runs away.
+- A guest who plays on the island plays along, but does not begin it.
 
 ## How it is built
 

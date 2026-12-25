@@ -1,14 +1,12 @@
-import { P1, type Vec3 } from '#lib/shared/save.ts';
-import { islandNow, putBack, stand, type Before } from '../aside.ts';
+import type { Vec3 } from '#lib/shared/save.ts';
+import { stand, type Before } from '../aside.ts';
 import type { Command, Reason } from '../commands.ts';
-import { besideFirst } from '../company.ts';
+import { ALWAYS, goOn, pause } from '../laid.ts';
 import { playerOf, stillLeads } from '../players.ts';
-import { endRide } from '../ride.ts';
-import { drop } from '../robots/orders.ts';
 import { say } from '../robots/speak.ts';
 import type { Player, World } from '../world.ts';
 import { newBall, roll, type Ball } from './ball.ts';
-import { inside, layField, placeField } from './field.ts';
+import { inside, layField } from './field.ts';
 import { kickOff, rejoice, SECOND } from './places.ts';
 import { play, runRobots } from './play.ts';
 import { here, isRobot, teamUp, type Mate, type Side } from './team.ts';
@@ -36,25 +34,16 @@ const PARTY = 9 * SECOND; // after the last one
 export const WINS = 3; // goals
 
 /** The commands that work during a match. The others would change the island. */
-const DURING = new Set<Command['t']>([
-	...(['walkTo', 'steer', 'kick', 'startMatch', 'leaveMatch', 'chooseAvatar', 'wear'] as const),
-	...(['join', 'away', 'part', 'bedtime'] as const)
-]);
+const DURING = new Set<Command['t']>([...ALWAYS, 'kick', 'startMatch', 'leaveMatch']);
 export const inMatch = ({ t }: Command) => DURING.has(t);
 
 export function startMatch(world: World, by: string): Reason | null {
 	if (world.intro) return 'notYet';
 	if (world.match && world.match.step !== 'over') return 'playing';
 	endMatch(world);
-	for (const p of world.players.values()) {
-		endRide(p);
-		stand(p);
-	}
-	const before = islandNow(world);
-	const at = placeField(world, playerOf(world, by).pos);
+	const { before, at } = pause(world, by);
 	const goals: Match['goals'] = [0, 0];
 	const mates = teamUp(world, { mates: [], goals });
-	for (const r of world.robots) drop(r);
 	layField(world, at);
 	const start = { step: 'count', by, wait: 0, time: 0 } as const;
 	world.match = { ...start, at, ball: newBall(at), mates, goals, last: 0, before };
@@ -143,26 +132,12 @@ function playOn(world: World, match: Match, walk: (p: Player) => void) {
 	if (kopp) say(world, kopp, won ? 'ballOver' : 'ballGoal');
 }
 
-/** The island as it is without the match. Who has come meanwhile stands where the first player stood. */
-export function withoutMatch(world: World, { before }: Match): Before {
-	const { pos } = before.players.get(P1)!;
-	const players = new Map(
-		[...world.players].map(([id, { away, avatar, hat, ...now }]) => {
-			const then = before.players.get(id) ?? { ...now, pos: [...pos] as Player['pos'] };
-			return [id, { ...then, away, avatar, hat }];
-		})
-	);
-	return { ...before, players };
-}
-
 /** It is over, or somebody has stopped it. */
 export function endMatch(world: World) {
 	const { match } = world;
 	if (!match) return;
-	const { players } = match.before;
-	putBack(world, withoutMatch(world, match));
+	goOn(world, match.before);
 	world.match = null;
-	for (const [id, p] of world.players) if (!players.has(id)) p.pos = besideFirst(world);
 	world.events.push({ t: 'matchOver' });
 }
 

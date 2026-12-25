@@ -6,6 +6,7 @@ import { tell } from '#lib/play-clock.ts';
 import type { RaceKind } from '#lib/shared/save.ts';
 import { canPlay, type Reads } from '#lib/shared/find.ts';
 import type { Game, Hear } from '#lib/shared/together.ts';
+import { laid } from '#lib/sim/aside.ts';
 import { LEVELS } from '#lib/sim/challenge.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
@@ -39,6 +40,7 @@ export function createRaceTool(
 		view.challenge.kind = kind;
 		if (kind === 'quest') return voice.say('tilk.jamGoal', 'tilk', true);
 		if (kind === 'match') return voice.say('kopp.ballHow', 'kopp', true);
+		if (kind === 'tag') return voice.say('tilk.tagHow', 'tilk', true);
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);
@@ -99,8 +101,8 @@ export function createRaceTool(
 		if (msg.t === 'start') {
 			const { kind, me, friend } = msg;
 			view.waiting = view.invite = null;
-			// Somebody of the family has begun football meanwhile.
-			if (world.match) return void together?.say({ t: 'leave' });
+			// Somebody of the family has begun football or tag meanwhile.
+			if (laid(world)) return void together?.say({ t: 'leave' });
 			view.rival = 'friend';
 			deselect();
 			act(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });
@@ -128,7 +130,7 @@ export function createRaceTool(
 			closePanels();
 			if (open) return;
 			deselect();
-			const won = { tower: 0, carrots: 0, chest: 0, boat: 0 };
+			const won = { tower: 0, carrots: 0, chest: 0, boat: 0, tag: world.challenge.tag.won };
 			for (const k of KINDS) won[k] = world.challenge[k].won;
 			const kind = KINDS.reduce((a, b) => (won[b] < won[a] ? b : a));
 			view.challenge = { kind, won };

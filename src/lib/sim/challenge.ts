@@ -34,6 +34,8 @@ export const LEVELS: Record<RaceKind, readonly [Level, Level, Level]> = {
 		{ goal: 5, speed: 4.2, rest: 2, swim: 2.6 }
 	]
 };
+/** How fast the robots run in tag (tag/), for each number of stars: a little slower than the child, who runs 4. */
+const TAG = [2.2, 2.9, 3.5];
 /** From this many losses in a row on, each loss makes the robot this much slower. A win takes one step back. */
 const PATIENCE = 2;
 const SLOWER = 0.85;
@@ -42,8 +44,12 @@ const SLOWER = 0.85;
 export const speedOf = ({ challenge }: World, kind: RaceKind, level: number) =>
 	LEVELS[kind][level].speed * SLOWER ** challenge[kind].ease[level];
 
-/** A race has ended. One that was left does not count. */
-export function learn(challenge: Challenge, kind: RaceKind, level: number, won: boolean) {
+/** And in tag. The page of the one who begins it works it out, and the command `startTag` takes it to the others. */
+export const tagPace = ({ challenge }: World, level: number) =>
+	TAG[level] * SLOWER ** challenge.tag.ease[level];
+
+/** A race has ended, or a round of tag. One that was left does not count. */
+export function learn(challenge: Challenge, kind: keyof Challenge, level: number, won: boolean) {
 	const c = challenge[kind];
 	if (won) {
 		c.won = Math.max(c.won, level + 1);

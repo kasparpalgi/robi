@@ -10,7 +10,7 @@
 	const kind = $derived(view.waiting ?? view.invite?.kind);
 </script>
 
-{#if kind && (!view.race || view.race.step === 'over') && !view.match && !view.ending && !view.intro}
+{#if kind && (!view.race || view.race.step === 'over') && !view.match && !view.tag && !view.ending && !view.intro}
 	<div class="shade">
 		<div class="card" data-testid={view.waiting ? 'friend-waiting' : 'friend-invite'}>
 			<div class="who">

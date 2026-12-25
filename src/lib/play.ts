@@ -16,6 +16,7 @@ import { createQuestTool } from '#lib/input/questTool.ts';
 import { createRaceTool } from '#lib/input/raceTool.ts';
 import { createRowTool } from '#lib/input/rowTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
+import { createTagTool } from '#lib/input/tagTool.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
@@ -77,6 +78,7 @@ export function startGame(
 			race.heard(e);
 			quest.heard(e);
 			match.heard(e);
+			tag.heard(e);
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
@@ -104,6 +106,7 @@ export function startGame(
 	const find = createFindTool(world, deselect, together);
 	const quest = createQuestTool(world, renderer.jump);
 	const match = createMatchTool(world, deselect);
+	const tag = createTagTool(world, deselect, who);
 	const door = createDoorTool(world, together);
 	together?.listen((msg) => (race.hear(msg), find.hear(msg), door.hear(msg)));
 	const reading = {
@@ -153,7 +156,7 @@ export function startGame(
 	});
 	const stopPointer = createPointer(
 		canvas,
-		createTaps(world, renderer, tool, orders, diary, find, quest, match)
+		createTaps(world, renderer, tool, orders, diary, find, quest, match, tag)
 	);
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
@@ -177,6 +180,7 @@ export function startGame(
 		find,
 		quest,
 		match,
+		tag,
 		door,
 		letters,
 		writing,

@@ -34,6 +34,8 @@ export const et = {
 		wash: 'Pese',
 		match: 'Jalgpall',
 		kick: 'Löö palli',
+		tag: 'Kull',
+		chase: 'Püüa kinni',
 		hats: 'Mütsid',
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},

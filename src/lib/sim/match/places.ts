@@ -43,15 +43,21 @@ export function kickOff(world: World, match: Match) {
 	}
 }
 
+/** One tick of somebody's hop for joy, on the ground at `floor`. */
+export function hop(world: World, id: string, wait: number, floor: number) {
+	const up = (wait % HOP) / HOP;
+	const robot = world.robots.find((r) => r.id === id);
+	if (!robot) return void (playerOf(world, id).steer.jump = true);
+	robot.activity = 'idle';
+	robot.pos = [robot.pos[0], floor + 2.4 * up * (1 - up), robot.pos[2]];
+}
+
 /** The side that has the goal hops for joy, and at the end both do. */
 export function rejoice(world: World, { step, last, mates, wait, at }: Match) {
-	const up = (wait % HOP) / HOP;
-	for (const m of mates) {
-		const joy = step === 'over' || m.side === last;
-		const robot = world.robots.find((r) => r.id === m.id);
-		if (robot) {
-			robot.activity = 'idle';
-			robot.pos = [robot.pos[0], at[1] + (joy ? 2.4 * up * (1 - up) : 0), robot.pos[2]];
-		} else if (joy) playerOf(world, m.id).steer.jump = true;
+	for (const { id, side } of mates) {
+		const robot = world.robots.find((r) => r.id === id);
+		if (step === 'over' || side === last) hop(world, id, wait, at[1]);
+		else if (robot)
+			Object.assign(robot, { activity: 'idle', pos: [robot.pos[0], at[1], robot.pos[2]] });
 	}
 }

@@ -2,6 +2,7 @@ import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save
 import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
+import { laid } from './aside.ts';
 import { blocked, fits } from './collide.ts';
 import { endFind, putThings, startFind, tapThing } from './find.ts';
 import { join, part } from './company.ts';
@@ -21,6 +22,7 @@ import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import { startRow, type Card } from './robots/row.ts';
 import type { Task } from './robots/validate.ts';
+import { endTag, leaveTag, startChase, startTag, stopChase } from './tag/tag.ts';
 import { locked } from './treasure.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type Player, type World } from './world.ts';
 import { hypot } from './hypot.ts';
@@ -68,6 +70,10 @@ export type Command =
 	| { t: 'startMatch' }
 	| { t: 'kick' } // runs to the ball and kicks it
 	| { t: 'leaveMatch' }
+	// Tag with jam (tag/), which everybody on the island plays:
+	| { t: 'startTag'; pace: number } // how fast the robots run, in blocks a second
+	| { t: 'chase'; id?: string } // runs after somebody clean, or after the nearest
+	| { t: 'leaveTag' }
 	// "Loe ja leia" with somebody on another computer (find.ts):
 	| { t: 'startFind' }
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
@@ -114,7 +120,7 @@ export type Reason =
 	| 'notFinding'
 	| 'questing' // an adventure goes on already
 	| 'noQuest'
-	| 'playing' // not while football goes on
+	| 'playing' // not while football or tag goes on
 	| 'notPlaying'
 	| 'clean' // there is no jam on it
 	| 'jammed' // first the jam has to come off the player itself
@@ -200,6 +206,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			p.wash = null;
 			stopKick(world, by);
+			stopChase(world, by);
 			walkTo(world, p, cmd.at);
 			return null;
 		}
@@ -250,6 +257,12 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return startKick(world, by);
 		case 'leaveMatch':
 			return leaveMatch(world, by);
+		case 'startTag':
+			return startTag(world, by, cmd.pace);
+		case 'chase':
+			return startChase(world, by, cmd.id);
+		case 'leaveTag':
+			return leaveTag(world, by);
 		case 'startFind':
 			return startFind(world, by);
 		case 'findThings':
@@ -272,6 +285,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			endRace(world);
 			endFind(world);
 			endMatch(world);
+			endTag(world);
 			endQuest(world);
 			sendHome(world);
 			return null;
@@ -282,8 +296,9 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 export function walkTo(world: World, p: Player, at: Vec3) {
 	endRide(p); // a tap to walk gets off, at the end of the ride
 	const from = cellOf(p.pos);
-	const { race, match } = world;
-	const within = race ? laneBox(race, 0) : match ? grass(match.at) : undefined;
+	const { race } = world;
+	const field = laid(world);
+	const within = race ? laneBox(race, 0) : field ? grass(field.at) : undefined;
 	p.path = findPath(world, p.onGround ? from : landing(world, from), at, within);
 	if (race) p.path = upToStep(p, p.path);
 	p.target = p.path.at(-1) ?? null;

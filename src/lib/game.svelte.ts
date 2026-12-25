@@ -34,7 +34,7 @@ import { blockAt, type Player, type World } from '#lib/sim/world.ts';
 
 type Avatar = Player['avatar'];
 type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
-export type Shown = Game | 'quest' | 'match'; // what the 🏆 card has
+export type Shown = Game | 'quest' | 'match' | 'tag'; // what the 🏆 card has
 export const WISH = 'wish';
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
@@ -81,7 +81,7 @@ export const view = $state({
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
-	challenge: null as { kind: Shown; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia", football or the adventure) it is about, and the stars won
+	challenge: null as { kind: Shown; won: Record<RaceKind | 'tag', number> } | null, // the 🏆 card: the race (or "Loe ja leia", football, tag or the adventure) it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
 	find: null as {
@@ -93,6 +93,7 @@ export const view = $state({
 		over: string[] | null; // the things, for the picture
 	} | null,
 	match: null as ReturnType<typeof matchScreen>, // football (input/matchTool.ts)
+	tag: null as ReturnType<typeof tagScreen>, // tag with jam (input/tagTool.ts)
 	// The adventure (input/questTool.ts), what it has brought to the island so far, and at its end what is new.
 	quest: null as ReturnType<typeof questScreen>,
 	album: { friends: [] as FriendKind[], stars: 0, hat: 0 },
@@ -133,6 +134,7 @@ export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
 	!view.match &&
+	!view.tag &&
 	(view.visitor || view.find
 		? control === 'look' || (control === 'race' && !view.find)
 		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));
@@ -161,6 +163,7 @@ export const nothingOpen = () =>
 		view.race ||
 		view.find ||
 		view.match ||
+		view.tag ||
 		view.ending ||
 		view.hearing ||
 		view.thinking ||
@@ -223,6 +226,26 @@ const matchScreen = (world: World) => {
 	};
 };
 
+/** What the screen needs to know about tag. Null for a page whose player does not play. */
+const tagScreen = (world: World) => {
+	const { tag } = world;
+	const mine = tag?.mates.find((m) => m.id === me);
+	if (!tag || !mine) return null;
+	const { step, wait, mates, by } = tag;
+	return {
+		step,
+		left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
+		mates: mates.map(({ id, jam }) => ({
+			id,
+			jam,
+			avatar: isRobot(id) ? null : { ...world.players.get(id)!.avatar }
+		})),
+		jam: mine.jam,
+		runs: mine.after !== null,
+		mine: stillLeads(world, by, me) // this player may stop it
+	};
+};
+
 /** The question that this page's player has asked, or is being asked. */
 const askScreen = (world: World) => {
 	const { ask } = world;
@@ -257,6 +280,8 @@ export function syncView(world: World) {
 	if (JSON.stringify(quest) !== JSON.stringify(view.quest)) view.quest = quest;
 	const match = matchScreen(world);
 	if (JSON.stringify(match) !== JSON.stringify(view.match)) view.match = match;
+	const tag = tagScreen(world);
+	if (JSON.stringify(tag) !== JSON.stringify(view.tag)) view.tag = tag;
 	const album = {
 		friends: world.album.friends,
 		stars: world.album.stars,

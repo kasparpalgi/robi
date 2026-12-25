@@ -2,11 +2,15 @@ import { expect, test, vi } from 'vitest';
 import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
 import { startQuest } from '#lib/sim/quest/quest.ts';
+import { grass } from '#lib/sim/match/field.ts';
 import { startMatch } from '#lib/sim/match/match.ts';
+import { startTag } from '#lib/sim/tag/tag.ts';
+import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
 import { setObject } from '#lib/sim/world.ts';
 import { createMatchTool } from './matchTool.ts';
 import { createQuestTool } from './questTool.ts';
+import { createTagTool } from './tagTool.ts';
 import { createTaps } from './taps.ts';
 
 type Args = Parameters<typeof createTaps>;
@@ -22,7 +26,7 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 	const tool = { tryTap, select: () => {} } as unknown as Args[2];
 	const [orders, diary, find] = [{}, {}, {}] as [Args[3], Args[4], Args[5]];
 	const [quest, match] = [{}, {}] as [Args[6], Args[7]];
-	const taps = createTaps(world, renderer, tool, orders, diary, find, quest, match);
+	const taps = createTaps(world, renderer, tool, orders, diary, find, quest, match, {} as Args[8]);
 	view.tool = 'build';
 
 	taps.tap(1, 1);
@@ -69,4 +73,22 @@ test('in football a tap near the ball kicks it, and any other one walks', () => 
 	expect(p1(world).path.at(-1)).toEqual([x + 4, y, z]);
 	match.tap(null);
 	expect(p1(world).path.length).toBeGreaterThan(0);
+});
+
+test('in tag a tap near somebody clean runs after them, and any other one walks', () => {
+	const world = flatWorld();
+	spawnRobots(world);
+	startTag(world, 'p1', 2);
+	const me = world.tag!.mates[0];
+	const tag = createTagTool(world, () => {});
+	const [x, y, z] = world.robots[1].pos.map(Math.floor);
+	tag.tap([x + 1, y, z]);
+	expect(me.after).toBe('tilk');
+	const corner = grass(world.tag!.at).min;
+	tag.tap(corner);
+	expect(me.after).toBeNull();
+	expect(p1(world).path.at(-1)).toEqual(corner);
+	me.jam = false;
+	tag.tap([x + 1, y, z]);
+	expect(me.after).toBeNull();
 });

@@ -17,6 +17,7 @@ import { me, meDrawn } from '#lib/me.ts';
 import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
+import { inJam } from '#lib/sim/tag/tag.ts';
 import type { Player, World } from '#lib/sim/world.ts';
 import { createBoat } from './boat.ts';
 import { palette } from './palette.ts';
@@ -27,6 +28,7 @@ import { carriedBlock, showCarried } from './race.ts';
 // The players' avatars: each a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
 
+const COAT = 24; // of the jam in tag: the head looks out
 const HEAD = 1.45; // where a hat sits
 
 const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
@@ -194,7 +196,7 @@ export function createAvatars(world: World) {
 				const washes = quest && one.wash?.on ? one.wash.id : null;
 				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
 				figure.walk(dt, player.pos, player.away, dirty?.pos);
-				figure.gear.show(dt, Boolean(quest), quest ? one.jam : 0);
+				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
 				const who = id === world.race?.by ? 'child' : null;
 				figure.boat.show(world, who, dt);
 				figure.group.visible = !world.race?.game.boat || who !== null; // the others stay on the island

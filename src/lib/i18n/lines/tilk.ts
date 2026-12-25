@@ -65,6 +65,13 @@ export const tilk: Lines = {
 	jamKing: ['👑🫐', 'Oi, Moosikuningas hüppab siia! Jookse ringist välja ja pese teda.'],
 	jamStuck: ['🫐🐌', 'Oi, sa oled nüüd moosine! Varsti saad jälle kiiresti joosta.'],
 	jamWon: ['🎉🐻', 'Hurraa, kõik on puhtad! Loomad jäävad nüüd meie saarele elama.'],
+	// Tag with jam (sim/tag/).
+	tagHow: ['🫐🏃', 'Kull on moosine! Keda ta puudutab, saab ka moosi selga ja püüab teisi.'],
+	tagChase: ['🫐👉🏃', 'Sina oled kull! Vajuta kellelegi ja püüa ta kinni.'],
+	tagRun: ['🏃💨🫐', 'Jookse kulli eest ära! Vajuta murule, kuhu tahad joosta.'],
+	tagCaught: ['🫐😄', 'Hihii, nüüd oled sina ka moosine! Püüa teised kinni.'],
+	tagWon: ['🏆🏃', 'Sina võitsid! Küll sul on kiired jalad!'],
+	tagOver: ['🎉🫐', 'Mäng läbi! Oi, kui moosised me kõik oleme!'],
 	moreStars: ['⭐🎩', 'Korja veel tähti, siis saad selle mütsi!'],
 	// A row of cards (sim/robots/row.ts).
 	rowStart: ['🃏👍', 'Selge! Teen kaardid järjest ära.'],

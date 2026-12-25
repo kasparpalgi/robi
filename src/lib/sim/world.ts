@@ -23,6 +23,7 @@ import type { Wash } from './quest/wash.ts';
 import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
 import type { Row } from './robots/row.ts';
+import type { Tag } from './tag/tag.ts';
 
 // The world's state: the block grid, the objects, the players and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
@@ -70,6 +71,10 @@ export type GameEvent =
 	| { t: 'kicked'; by: string }
 	| { t: 'ballHit' | 'matchOver' }
 	| { t: 'goal'; side: 0 | 1; won: boolean }
+	// Tag (tag/): somebody has got jam on, the round is over (`won`: who did well), and the island is back
+	| { t: 'caught'; id: string; by: string; at: [number, number, number] }
+	| { t: 'tagWon'; won: string[] }
+	| { t: 'tagOver' }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -147,6 +152,7 @@ export interface World {
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
 	find: Find | null; // a round of "Loe ja leia", while it lasts (find.ts). Not saved either
 	match: Match | null; // football, while it lasts (match/match.ts). Not saved either: a save has the island without it
+	tag: Tag | null; // tag with jam, in the same way (tag/tag.ts)
 	quest: Quest | null; // the adventure with the animals in jam, while it lasts (quest/quest.ts). Not saved
 	album: Album; // the friends and stars from it
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
@@ -235,6 +241,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		race: null,
 		find: null,
 		match: null,
+		tag: null,
 		quest: null,
 		album: Album.parse({}),
 		challenge: Challenge.parse({}),
