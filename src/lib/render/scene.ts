@@ -19,11 +19,20 @@ import { createCameraRig, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
 import { createObjects } from './objects.ts';
-import { castRay, pickCell, pickObject, pickRobot, pickSea, type Hit } from './picking.ts';
+import {
+	castRay,
+	pickAnimal,
+	pickCell,
+	pickObject,
+	pickRobot,
+	pickSea,
+	type Hit
+} from './picking.ts';
 import { createPlanPreview, viewOf } from './preview.ts';
 import { createChunks, createSea } from './chunks.ts';
 import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
+import { createQuestView } from './quest/index.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { courseView } from './race.ts';
@@ -46,6 +55,10 @@ export interface Renderer {
 	pickObject(clientX: number, clientY: number): string | null;
 	/** The robot under a screen point, if nothing is in front of it. */
 	pickRobot(clientX: number, clientY: number): RobotId | null;
+	/** What is covered in jam under a screen point, or a friend from the adventure (sim/quest/). */
+	pickAnimal(clientX: number, clientY: number): string | null;
+	/** An animal jumps for joy. */
+	jump(id: string): void;
 	/** Where an object is on the screen (client pixels), or null when it is behind the camera. */
 	screenOf(id: string): [number, number] | null;
 	/** Where a point of the world is on the screen, or null when it is behind the camera. */
@@ -100,7 +113,9 @@ export function createRenderer(
 	const animals = createAnimals(world);
 	const seaRace = createSeaRace(world); // the speedboats' own sea and islands
 	const sparkles = createSparkles(world);
+	const quest = createQuestView(world);
 	scene.add(avatars.group, friend.group, robots.group, animals.group, seaRace.group, sparkles.mesh);
+	scene.add(quest.group);
 
 	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
@@ -150,12 +165,13 @@ export function createRenderer(
 		}
 		const avatar = avatars.mine();
 		seaRace.update(dt, avatar.pos);
+		quest.update(dt, avatar.pos);
 		sky.update(Math.max(evening, seaRace.evening()));
 		const ride = seaRace.view();
 		const look = courseView(world) ?? planned.look() ?? admired;
 		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
 		else if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
-		else rig.update(dt, avatar.pos, avatar.yaw, steering);
+		else rig.update(dt, avatar.pos, avatar.yaw, steering, quest.away());
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
@@ -217,6 +233,11 @@ export function createRenderer(
 			const [o, d] = ray(clientX, clientY);
 			return pickRobot(world, o, d);
 		},
+		pickAnimal(clientX, clientY) {
+			const [o, d] = ray(clientX, clientY);
+			return pickAnimal(world, me, o, d);
+		},
+		jump: animals.jump,
 		screenOf(id) {
 			const obj = world.objects.get(id);
 			if (!obj) return null;
@@ -239,6 +260,8 @@ export function createRenderer(
 			objects.apply(events);
 			robots.changed(events);
 			seaRace.changed(events);
+			quest.changed(events);
+			for (const e of events) if (e.t === 'cleaned') animals.jump(e.id);
 			// "Valmis! Vaata!": the camera turns to it for a while. The first five minutes have marks of their own.
 			for (const e of events)
 				if (e.t === 'built' && e.asked && !world.intro) admired = { ...viewOf(e), left: ADMIRE };

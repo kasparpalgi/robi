@@ -1,7 +1,9 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
 import {
+	Album,
 	Challenge,
 	P1,
+	type FriendKind,
 	type Halted,
 	type Job,
 	type ObjectInstance,
@@ -15,6 +17,8 @@ import type { Ask } from './ask.ts';
 import type { Find } from './find.ts';
 import type { Mark, Where } from './marks.ts';
 import { newPlayer } from './players.ts';
+import type { Quest } from './quest/quest.ts';
+import type { Wash } from './quest/wash.ts';
 import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
 import type { Row } from './robots/row.ts';
@@ -55,6 +59,12 @@ export type GameEvent =
 	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'raceBump'; lane: number; by: 'log' | 'jassu' } // a boat spins
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
+	// The adventure (quest/): its next step, water on something, something clean, a star, and the king's landing
+	| { t: 'questStep'; step: Quest['step'] }
+	| { t: 'questOver'; won: boolean }
+	| { t: 'squirt' | 'gotStar' | 'jammed'; by: string }
+	| { t: 'cleaned'; id: string; by: string; at: [number, number, number] }
+	| { t: 'splat'; at: [number, number, number] }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -79,6 +89,9 @@ export interface Player {
 	ride: Ride | null; // on a slide, a swing or a bed: not walking (ride.ts). Not saved
 	away: boolean; // its computer is silent, or busy with a race: it stands still and yawns. Not saved
 	avatar: { look: number; color: number };
+	hat: number; // 0: none (quest/hats.ts)
+	wash: Wash | null; // what it washes clean (quest/wash.ts). Not saved
+	jam: number; // ticks that it is still covered in jam, and slow. Not saved
 }
 
 /** A robot (sim/robots/). Only `pos` and `queue` are saved; the rest is worked out again. */
@@ -94,10 +107,10 @@ export interface Robot {
 	wait: number; // ticks spent waiting for the child in this job
 }
 
-/** A chicken or a frog (animals.ts). Not saved: they belong to a coop or the lake, and start there. */
+/** A chicken, a frog (animals.ts) or a friend from the adventure (quest/). Not saved: they belong to a coop, the lake or the album, and start there. */
 export interface Animal {
 	id: string;
-	kind: 'hen' | 'frog';
+	kind: 'hen' | 'frog' | FriendKind;
 	home: Vec3; // it stays near here
 	pos: [number, number, number];
 	to: Vec3 | null; // the cell it is stepping to
@@ -128,6 +141,8 @@ export interface World {
 	intro: Intro | null; // the first five minutes, while they last (onboarding.ts)
 	race: Race | null; // a race against a robot, while it lasts (race.ts). Not saved: a save has the island without it
 	find: Find | null; // a round of "Loe ja leia", while it lasts (find.ts). Not saved either
+	quest: Quest | null; // the adventure with the animals in jam, while it lasts (quest/quest.ts). Not saved
+	album: Album; // the friends and stars from it
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
 	events: GameEvent[];
 	undo: UndoEntry[]; // everybody's, the newest last. Not saved
@@ -213,6 +228,8 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		intro: null,
 		race: null,
 		find: null,
+		quest: null,
+		album: Album.parse({}),
 		challenge: Challenge.parse({}),
 		events: [],
 		undo: [],

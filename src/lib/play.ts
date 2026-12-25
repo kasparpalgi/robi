@@ -10,6 +10,7 @@ import { placeCommand } from '#lib/input/objects.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
+import { createQuestTool } from '#lib/input/questTool.ts';
 import { createRaceTool } from '#lib/input/raceTool.ts';
 import { createRowTool } from '#lib/input/rowTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
@@ -72,6 +73,7 @@ export function startGame(
 			}
 			if (e.t === 'buildRow') sfx.plop();
 			race.heard(e);
+			quest.heard(e);
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
@@ -83,6 +85,7 @@ export function startGame(
 		rows.frame();
 		race.frame(dt);
 		find.frame(dt);
+		quest.frame();
 		letters.frame(dt);
 		writing.frame(dt);
 		syncView(world);
@@ -96,6 +99,7 @@ export function startGame(
 	const deselect = () => tool.select(null);
 	const race = createRaceTool(world, deselect, together, who, reads);
 	const find = createFindTool(world, deselect, together);
+	const quest = createQuestTool(world, renderer.jump);
 	together?.listen((msg) => (race.hear(msg), find.hear(msg)));
 	const reading = {
 		say: (id: string) => voice.say(id),
@@ -142,7 +146,10 @@ export function startGame(
 		},
 		fetch: (...args) => fetch(...args)
 	});
-	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary, find));
+	const stopPointer = createPointer(
+		canvas,
+		createTaps(world, renderer, tool, orders, diary, find, quest)
+	);
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
 	renderer.start();
@@ -163,6 +170,7 @@ export function startGame(
 		wishes,
 		race,
 		find,
+		quest,
 		letters,
 		writing,
 		making,

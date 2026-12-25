@@ -4,10 +4,19 @@ import type { Asked, Said } from '#lib/shared/maker.ts';
 import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
 import type { Game, Runner } from '#lib/shared/together.ts';
-import { me } from '#lib/me.ts';
-import { P1, type RaceKind, type RobotId, type Rot, type Vec3 } from '#lib/shared/save.ts';
+import { me, myPlayer } from '#lib/me.ts';
+import {
+	P1,
+	type FriendKind,
+	type RaceKind,
+	type RobotId,
+	type Rot,
+	type Vec3
+} from '#lib/shared/save.ts';
+import { aside } from '#lib/sim/aside.ts';
 import type { Category } from '#lib/sim/catalog/index.ts';
 import { introScreen, type Control } from '#lib/sim/onboarding.ts';
+import { mayLeave } from '#lib/sim/quest/quest.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
@@ -69,7 +78,7 @@ export const view = $state({
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
-	challenge: null as { kind: Game; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia") it is about, and the stars won
+	challenge: null as { kind: Game | 'quest'; won: Record<RaceKind, number> } | null, // the 🏆 card: the race (or "Loe ja leia", or the adventure) it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
 	find: null as {
@@ -80,6 +89,11 @@ export const view = $state({
 		cheer: boolean;
 		over: string[] | null; // the things, for the picture
 	} | null,
+	// The adventure (input/questTool.ts), what it has brought to the island so far, and at its end what is new.
+	quest: null as ReturnType<typeof questScreen>,
+	album: { friends: [] as FriendKind[], stars: 0, hat: 0 },
+	prize: null as { friends: FriendKind[]; hats: number[] } | null,
+	hats: false, // the hats are open
 	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
 	others: 0, // how many other computers have the game open
 	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
@@ -118,7 +132,7 @@ export const shown = (control: Control | 'race') =>
 
 /** Back to the world: every panel shut, nothing in hand. Each panel starts from here. */
 export function closePanels() {
-	view.menu = view.catalog = false;
+	view.menu = view.catalog = view.hats = false;
 	view.order =
 		view.placing =
 		view.ideas =
@@ -127,7 +141,7 @@ export function closePanels() {
 		view.race =
 		view.find =
 			null;
-	view.letter = view.writing = view.row = view.making = null;
+	view.letter = view.writing = view.row = view.making = view.prize = null;
 	view.tool = 'walk';
 	view.defId = null;
 }
@@ -138,7 +152,7 @@ export const nothingOpen = () =>
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
 	!(view.race || view.find || view.ending || view.hearing || view.thinking || view.row) &&
 	!(view.waiting || view.invite || view.challenge || view.selected) &&
-	!(view.letter || view.writing || view.making);
+	!(view.letter || view.writing || view.making || view.prize || view.hats);
 
 /** What the screen needs to know about a race. */
 const raceScreen = (race: Race) => {
@@ -153,6 +167,23 @@ const raceScreen = (race: Race) => {
 		close: !game.boat && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a boat's camera turns)
 		done: sides.map((s) => s.done),
 		won: winner === 0
+	};
+};
+
+/** What the screen needs to know about the adventure. */
+const questScreen = (world: World) => {
+	const { quest } = world;
+	if (!quest || aside(world)) return null;
+	const { step, animals, stars, king } = quest;
+	const { jam, wash } = myPlayer(world);
+	return {
+		step,
+		animals: animals.map(({ kind, jam }) => ({ kind: kind as FriendKind, clean: !jam })),
+		stars: stars.map((s) => s.got).sort((a, b) => Number(b) - Number(a)),
+		king: king && Math.ceil((king.jam / king.most) * 20) / 20, // how much of his jam is left
+		jammed: jam > 0,
+		washes: wash !== null,
+		mine: mayLeave(world, me) // this player may stop it
 	};
 };
 
@@ -186,6 +217,14 @@ export function syncView(world: World) {
 	const race = world.race && raceScreen(world.race);
 	if (race ? JSON.stringify(race) !== JSON.stringify(view.race) : view.race?.step !== 'over')
 		view.race = race;
+	const quest = questScreen(world);
+	if (JSON.stringify(quest) !== JSON.stringify(view.quest)) view.quest = quest;
+	const album = {
+		friends: world.album.friends,
+		stars: world.album.stars,
+		hat: myPlayer(world).hat
+	};
+	if (JSON.stringify(album) !== JSON.stringify(view.album)) view.album = structuredClone(album);
 	const ask = askScreen(world);
 	if (JSON.stringify(ask) !== JSON.stringify(view.ask)) view.ask = ask;
 	const { row } = world;

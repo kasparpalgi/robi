@@ -10,7 +10,7 @@
 		up?: boolean; // it points from below, out of the way of what is above
 	} = $props();
 
-	const WORLD = /^(ahead|race|target|robot:|object:)/;
+	const WORLD = /^(ahead|race|quest|target|robot:|object:)/;
 	let spot = $state<{ x: number; y: number; r: number; button: boolean } | null>(null);
 
 	/** The first mark that is on screen: a button that is not pressed yet, or a point in the world. */

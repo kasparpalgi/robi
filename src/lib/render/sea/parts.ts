@@ -8,7 +8,7 @@ import {
 	type Object3D
 } from 'three';
 
-// Small helpers for what the speedboat race (sim/races/boat.ts) draws.
+// Small helpers for what the speedboat race (sim/races/boat.ts) and the adventure (render/quest/) draw.
 
 export type V = [number, number, number];
 export const SURFACE = 0.8; // the sea's surface, above the corner of the course

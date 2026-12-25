@@ -61,10 +61,11 @@ export function toSave(world: World, savedAt: string): WorldSave {
 		size: [...SIZE],
 		blocks: encodeBlocks(blocks),
 		objects: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
-		players: [...players].map(([id, { pos, avatar }]) => ({
+		players: [...players].map(([id, { pos, avatar, hat }]) => ({
 			id,
 			pos: [...pos],
-			avatar: { ...avatar }
+			avatar: { ...avatar },
+			hat
 		})),
 		robots: robots.map((r) => ({
 			id: r.id,
@@ -76,6 +77,7 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			group && live.has(group) ? [{ by, group, changes: still(world, changes) }] : []
 		),
 		treasures: world.treasures.map((t) => ({ ...t })),
+		album: structuredClone(world.album),
 		intro: world.intro && {
 			step: world.intro.step,
 			base: world.intro.base,
@@ -104,12 +106,13 @@ export function load(json: unknown): World {
 	const live = liveGroups(world);
 	world.undo = save.builds.filter((b) => live.has(b.group)); // ↶ still takes the whole build
 	world.treasures = save.treasures;
+	world.album = save.album;
 	if (save.intro && isStep(save.intro.step))
 		world.intro = { ...save.intro, wait: 0, entered: false };
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);
 	world.time = timeOf(save.clock);
 	world.players = new Map(
-		save.players.map(({ id, pos, avatar }) => [id, { ...newPlayer(pos), avatar }])
+		save.players.map(({ id, pos, avatar, hat }) => [id, { ...newPlayer(pos), avatar, hat }])
 	);
 	return world;
 }

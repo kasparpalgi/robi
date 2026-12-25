@@ -1,7 +1,10 @@
 import { expect, test, vi } from 'vitest';
+import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
-import { flatWorld } from '#lib/sim/testing.ts';
+import { startQuest } from '#lib/sim/quest/quest.ts';
+import { flatWorld, p1 } from '#lib/sim/testing.ts';
 import { setObject } from '#lib/sim/world.ts';
+import { createQuestTool } from './questTool.ts';
 import { createTaps } from './taps.ts';
 
 type Args = Parameters<typeof createTaps>;
@@ -12,9 +15,11 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 	setObject(world, 'chest', chest as never);
 	const tryTap = vi.fn(() => true);
 	const aim = vi.fn(() => null);
-	const renderer = { pickObject: () => 'chest', aim } as unknown as Args[1];
+	const pickAnimal = () => null;
+	const renderer = { pickObject: () => 'chest', pickAnimal, aim } as unknown as Args[1];
 	const tool = { tryTap, select: () => {} } as unknown as Args[2];
-	const taps = createTaps(world, renderer, tool, {} as Args[3], {} as Args[4], {} as Args[5]);
+	const [orders, diary, find, quest] = [{}, {}, {}, {}] as [Args[3], Args[4], Args[5], Args[6]];
+	const taps = createTaps(world, renderer, tool, orders, diary, find, quest);
 	view.tool = 'build';
 
 	taps.tap(1, 1);
@@ -26,4 +31,22 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 	expect(tryTap).toHaveBeenCalledTimes(1);
 	expect(aim).toHaveBeenCalled();
 	view.tool = 'walk';
+});
+
+test('a tap washes an animal in jam with any tool in hand, and pets a clean one only with 👆', () => {
+	const world = flatWorld();
+	startQuest(world, 'p1');
+	const [jammed, clean] = world.quest!.animals;
+	clean.jam = 0;
+	const jump = vi.fn();
+	const say = vi.spyOn(voice, 'say').mockReturnValue(undefined);
+	const quest = createQuestTool(world, jump);
+	view.tool = 'build';
+	expect(quest.tap(jammed.id)).toBe(true);
+	expect(p1(world).wash?.id).toBe(jammed.id);
+	expect(quest.tap(clean.id)).toBe(false); // the block goes where it was tapped
+	view.tool = 'walk';
+	expect(quest.tap(clean.id)).toBe(true);
+	expect(jump).toHaveBeenCalledWith(clean.id);
+	expect(say).toHaveBeenCalledWith(`friends.${clean.kind}`);
 });

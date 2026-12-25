@@ -61,8 +61,8 @@ export function arrive(world: World, robot: Robot, to: Vec3): boolean {
 	return false;
 }
 
-/** `left` blocks along the robot's path. */
-export function follow(robot: Robot, left: number) {
+/** `left` blocks along the robot's path (or an animal's: quest/quest.ts). */
+export function follow(robot: Pick<Robot, 'pos' | 'path'>, left: number) {
 	while (left > 1e-9 && robot.path.length) {
 		const [x, y, z] = robot.path[0];
 		const target = [x + 0.5, y, z + 0.5];

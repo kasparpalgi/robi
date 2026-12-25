@@ -11,6 +11,9 @@ import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { chooseAvatar } from './onboarding.ts';
 import { playerOf } from './players.ts';
+import { opened } from './quest/hats.ts';
+import { endQuest, leaveQuest, startQuest } from './quest/quest.ts';
+import { startWash } from './quest/wash.ts';
 import { endRace, friendAt, raceWon, startRace, upToStep, type Runner } from './race.ts';
 import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
@@ -54,6 +57,11 @@ export type Command =
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
+	// The adventure with the animals in jam (quest/), which everybody on the island plays together:
+	| { t: 'startQuest' }
+	| { t: 'wash'; id?: string } // without an id: what is nearest
+	| { t: 'leaveQuest' }
+	| { t: 'wear'; hat: number } // a hat that the stars have opened
 	// "Loe ja leia" with somebody on another computer (find.ts):
 	| { t: 'startFind' }
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
@@ -78,7 +86,7 @@ export type Reason =
 	| 'doesNotFit'
 	| 'unknownObject'
 	| 'tooFar'
-	| 'locked' // still in a treasure chest
+	| 'locked' // still in a treasure chest, or a hat that needs more stars
 	| 'fixed' // part of the island
 	| 'badSteer'
 	| 'badLetter'
@@ -98,6 +106,11 @@ export type Reason =
 	| 'unknownRace'
 	| 'finding' // not while "Loe ja leia" goes on
 	| 'notFinding'
+	| 'questing' // an adventure goes on already
+	| 'noQuest'
+	| 'clean' // there is no jam on it
+	| 'jammed' // first the jam has to come off the player itself
+	| 'notYours' // who began it is still there
 	| 'asking' // another one's from today: they are asked first
 	| 'notAsked'
 	| 'nothingToUndo'
@@ -177,6 +190,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		}
 		case 'walkTo': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
+			p.wash = null;
 			walkTo(world, p, cmd.at);
 			return null;
 		}
@@ -211,6 +225,16 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'leaveRace':
 			endRace(world);
 			return null;
+		case 'startQuest':
+			return startQuest(world, by);
+		case 'wash':
+			return startWash(world, by, cmd.id);
+		case 'leaveQuest':
+			return leaveQuest(world, by);
+		case 'wear':
+			if (!opened(cmd.hat, world.album.stars)) return 'locked';
+			p.hat = cmd.hat;
+			return null;
 		case 'startFind':
 			return startFind(world, by);
 		case 'findThings':
@@ -232,6 +256,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'bedtime':
 			endRace(world);
 			endFind(world);
+			endQuest(world);
 			sendHome(world);
 			return null;
 	}

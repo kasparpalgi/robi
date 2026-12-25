@@ -1,6 +1,7 @@
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
 import { laneBox } from '#lib/sim/course.ts';
+import { KING, dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Race } from '#lib/sim/race.ts';
 import { SAND, inBounds, blockAt, isSolid, type World } from '#lib/sim/world.ts';
 import { SURFACE } from './sea/parts.ts';
@@ -110,4 +111,19 @@ export function pickRobot(world: World, origin: V, dir: V): RobotId | null {
 	]);
 	const id = nearest(world, origin, dir, [...robots, ...objectBoxes(world)]);
 	return world.robots.find((r) => r.id === id)?.id ?? null;
+}
+
+/** What the player `by` can wash under a ray, or a friend that is clean already. The boxes are wide: small fingers, and it moves. */
+export function pickAnimal(world: World, by: string, origin: V, dir: V): string | null {
+	const friends = [...world.animals, ...(world.quest?.animals ?? [])]
+		.filter((a) => a.kind !== 'hen' && a.kind !== 'frog')
+		.map(({ id, pos }) => ({ id, pos }));
+	const boxes = [...friends, ...dirtyFor(world, by)].map(
+		({ id, pos: [x, y, z] }): [string, Box] => {
+			const [wide, tall] = id === KING ? [1.6, 3.2] : [0.8, 1.6];
+			return [id, { min: [x - wide, y, z - wide], max: [x + wide, y + tall, z + wide] }];
+		}
+	);
+	const id = nearest(world, origin, dir, [...boxes, ...objectBoxes(world)]);
+	return boxes.some(([one]) => one === id) ? id : null;
 }

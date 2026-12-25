@@ -12,7 +12,8 @@ import {
 } from 'three';
 import type { V } from './parts.ts';
 
-// Everything that flies about in the speedboat race: spray, drops and fireworks. One mesh for all of them.
+// Everything that flies about in the speedboat race and in the adventure (render/quest/): spray, drops and fireworks.
+// One mesh for all of them.
 
 const MOST = 320;
 const FOAM = [0xffffff, 0xe2f7ff, 0xbdeaff];
@@ -46,6 +47,7 @@ export function createDrops() {
 
 	return {
 		mesh,
+		throwOne,
 		/** Water thrown up at a place: `side` is the way it goes, `wide` how far it scatters. */
 		spray(at: V, count: number, wide: number, high: number, [sx, sz] = [0, 0]) {
 			for (let i = 0; i < count; i++)

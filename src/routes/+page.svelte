@@ -17,6 +17,9 @@
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
 	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
+	import HatCard from '#lib/ui/HatCard.svelte';
+	import QuestHud from '#lib/ui/QuestHud.svelte';
+	import QuestPrize from '#lib/ui/QuestPrize.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
 	import MakerCard from '#lib/ui/MakerCard.svelte';
 	import Newer from '#lib/ui/Newer.svelte';
@@ -75,7 +78,15 @@
 	/>
 	{#if view.making}<MakerCard tool={game.making} />{/if}
 	<Newer save={game.save} />
-	{#if view.challenge}<ChallengeCard choose={game.race.choose} start={game.race.start} />{/if}
+	{#if view.challenge}<ChallengeCard
+			choose={game.race.choose}
+			start={game.race.start}
+			quest={game.quest.start}
+			hats={game.quest.hats}
+		/>{/if}
+	{#if view.quest && !view.ending}<QuestHud where={game.where} tool={game.quest} />{/if}
+	{#if view.prize}<QuestPrize wear={game.quest.wear} />{/if}
+	{#if view.hats}<HatCard wear={game.quest.wear} />{/if}
 	{#if view.race}<RaceHud
 			where={game.where}
 			start={game.race.start}

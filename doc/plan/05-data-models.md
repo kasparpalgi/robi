@@ -35,8 +35,9 @@ interface WorldSave {
                                                      // 49..53 = grass, dirt, sand, rock, water (sim/world.ts)
   objects: ObjectInstance[];
   robots: RobotState[];
-  players: { id: string; pos: [number, number, number]; avatar: { look: number; color: number } }[];   // `p1` is the child whose island it is
+  players: { id: string; pos: [number, number, number]; avatar: { look: number; color: number }; hat: number }[];   // `p1` is the child whose island it is
   treasures: { id: string; at: Vec3; found: boolean }[];   // `id` is the catalogue object inside, locked until found
+  album: { friends: FriendKind[]; stars: number; rounds: number };   // what the adventures have brought (12, sim/quest/)
   onboarding: { step: number; done: boolean };
   customDefs: ObjectDef[];                           // M4: objects the child invented
   rules: WorldRule[];                                // M4: "animals fly", …

@@ -14,14 +14,20 @@ import {
 	type Object3D
 } from 'three';
 import { me, meDrawn } from '#lib/me.ts';
+import { aside } from '#lib/sim/aside.ts';
+import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
 import type { Player, World } from '#lib/sim/world.ts';
 import { createBoat } from './boat.ts';
 import { palette } from './palette.ts';
+import { createGear } from './quest/gear.ts';
+import { hatBody } from './quest/hats.ts';
 import { carriedBlock, showCarried } from './race.ts';
 
 // The players' avatars: each a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
+
+const HEAD = 1.45; // where a hat sits
 
 const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
 	const mesh = new Mesh(g, m);
@@ -58,8 +64,8 @@ function topOf(look: number, skin: MeshStandardMaterial): Object3D[] {
 	}
 }
 
-/** The avatar's figure: a body that bobs, and two feet. */
-export function avatarBody(look: number, color: number) {
+/** The avatar's figure: a body that bobs, and two feet. A hat goes over the ears, but not over an antenna, a crown or a horn. */
+export function avatarBody(look: number, color: number, hat = 0) {
 	const skin = new MeshStandardMaterial({ color: palette.avatar[color % 8], roughness: 0.7 });
 	const dark = new MeshStandardMaterial({ color: 0x3b3b4f, roughness: 0.6 });
 	const light = new MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.8 });
@@ -71,8 +77,11 @@ export function avatarBody(look: number, color: number) {
 		part(new SphereGeometry(0.17, 10, 8), light, 0, 0.55, 0.19),
 		part(new SphereGeometry(0.04, 6, 5), dark, -0.11, 1.24, 0.27),
 		part(new SphereGeometry(0.04, 6, 5), dark, 0.11, 1.24, 0.27),
-		...topOf(look, skin)
+		...(hat && look % 6 > 2 ? [] : topOf(look, skin))
 	);
+	const worn = hatBody(hat);
+	worn.position.y = HEAD;
+	body.add(worn);
 	const feet = [-0.13, 0.13].map((x) => part(new SphereGeometry(0.12, 8, 6), skin, x, 0.12, 0.02));
 	const group = new Group();
 	group.add(body, ...feet);
@@ -80,26 +89,31 @@ export function avatarBody(look: number, color: number) {
 }
 
 /** A figure that walks to where it is told, `quick` to follow. `load` is the block in its hands. */
-function createFigure(look: number, color: number, at: readonly number[], quick: number) {
-	const { group, body, feet } = avatarBody(look, color);
+function createFigure(look: number, color: number, at: readonly number[], quick: number, hat = 0) {
+	const { group, body, feet } = avatarBody(look, color, hat);
+	const gear = createGear(body);
 	const load = carriedBlock(1.95);
 	body.add(load);
 	const boat = createBoat(group);
 	const figure = {
 		look,
 		color,
+		hat,
+		gear,
 		group,
 		boat,
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
-		walk(dt: number, to: readonly number[], yawns = false) {
+		/** `faces`: what it looks at, wherever it walks. */
+		walk(dt: number, to: readonly number[], yawns = false, faces?: readonly number[]) {
 			const k = 1 - Math.exp(-dt * quick);
 			const moved = [0, 1, 2].map((i) => (to[i] - figure.pos[i]) * k);
 			for (let i = 0; i < 3; i++) figure.pos[i] += moved[i];
 			const speed = dt ? Math.hypot(moved[0], moved[2]) / dt : 0;
-			if (speed > 0.4) {
-				const turn = Math.atan2(moved[0], moved[2]) - figure.yaw;
+			if (speed > 0.4 || faces) {
+				const [dx, dz] = faces ? [0, 2].map((i) => faces[i] - figure.pos[i]) : [moved[0], moved[2]];
+				const turn = Math.atan2(dx, dz) - figure.yaw;
 				figure.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14));
 			}
 			// Walk bob and leg swing while moving; a slow breath while standing.
@@ -148,11 +162,11 @@ export function createFriend(world: World) {
 export function createAvatars(world: World) {
 	const group = new Group();
 	const figures = new Map<string, ReturnType<typeof createFigure>>();
-	function figureOf(id: string, { avatar: { look, color }, pos }: Player) {
+	function figureOf(id: string, { avatar: { look, color }, hat, pos }: Player) {
 		const old = figures.get(id);
-		if (old?.look === look && old.color === color) return old;
-		if (old) group.remove(old.group); // it has chosen another avatar
-		const figure = createFigure(look, color, pos, 25); // the world ticks 20 times a second: this smooths the steps
+		if (old?.look === look && old.color === color && old.hat === hat) return old;
+		if (old) group.remove(old.group); // it has chosen another avatar, or a hat
+		const figure = createFigure(look, color, old?.pos ?? pos, 25, hat); // the world ticks 20 times a second: this smooths the steps
 		figures.set(id, figure);
 		group.add(figure.group);
 		return figure;
@@ -176,7 +190,11 @@ export function createAvatars(world: World) {
 			for (const [id, one] of world.players) {
 				const player = id === me ? meDrawn(world) : one;
 				const figure = figureOf(id, player);
-				figure.walk(dt, player.pos, player.away);
+				const quest = !aside(world) && world.quest;
+				const washes = quest && one.wash?.on ? one.wash.id : null;
+				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
+				figure.walk(dt, player.pos, player.away, dirty?.pos);
+				figure.gear.show(dt, Boolean(quest), quest ? one.jam : 0);
 				const who = id === world.race?.by ? 'child' : null;
 				figure.boat.show(world, who, dt);
 				figure.group.visible = !world.race?.game.boat || who !== null; // the others stay on the island

@@ -1,3 +1,4 @@
+import { aside } from './aside.ts';
 import { tickAsk } from './ask.ts';
 import { moveBody } from './collide.ts';
 import { endRide, rideAt } from './ride.ts';
@@ -6,6 +7,7 @@ import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickIntro } from './onboarding.ts';
 import { playerOf } from './players.ts';
+import { tickQuest } from './quest/quest.ts';
 import { keepInLane, tickRace } from './race.ts';
 import { spins } from './races/boat.ts';
 import { tickRow } from './robots/row.ts';
@@ -19,6 +21,7 @@ export const TICK_SECONDS = 1 / 20;
 export { TICKS_PER_DAY };
 const MAX_CATCH_UP = 0.25; // seconds: a slow frame or a hidden tab does not fast-forward the world
 const WALK_SPEED = 4; // blocks a second
+const IN_JAM = 1.4; // covered in jam (quest/king.ts)
 
 export const clockOf = (time: number) => ({
 	day: Math.floor(time / TICKS_PER_DAY) + 1,
@@ -52,6 +55,7 @@ export function tick(world: World) {
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
 	for (const p of world.players.values()) walk(world, p);
+	tickQuest(world);
 	tickRow(world);
 	tickRobots(world);
 	if (world.living) tickAnimals(world);
@@ -77,7 +81,8 @@ export function walk(world: World, p: Player) {
 		return;
 	}
 	const boat = world.race?.game.boat;
-	const speed = boat ?? WALK_SPEED;
+	const sticky = p.jam > 0 && !aside(world);
+	const speed = boat ?? (sticky ? IN_JAM : WALK_SPEED);
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {
@@ -86,7 +91,7 @@ export function walk(world: World, p: Player) {
 		vz = sz * speed;
 	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed);
 	const [x, , z] = p.pos;
-	moveBody(world, p, vx, vz, jump && !boat, TICK_SECONDS, !world.race); // in a race the child jumps by itself
+	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, !world.race); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
 	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];

@@ -14,7 +14,7 @@
 | The API key leaks | `.env` on the server only. `$lib/server` code never reaches the browser. The key's workspace has a spend limit |
 | The child bonds with the robots as friends | robots are openly robots, never say they love or miss anyone, never ask the child to return. Sessions are capped |
 | The cost runs away | a daily call cap, a monthly budget in the app, and the Anthropic Console's spend limit on top |
-| Something scary | no combat, no game over, no darkness that hides things, no jump scares. The night is calm. Monsters only if funny (M5 content rule) |
+| Something scary | no combat, no game over, no darkness that hides things, no jump scares. The night is calm. Monsters only if funny: the Jam King (12) is washed, not beaten, smiles, and only makes slow for four seconds |
 
 ## Five layers around every LLM call
 

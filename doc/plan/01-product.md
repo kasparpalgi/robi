@@ -28,7 +28,7 @@ pull is the child's own unfinished ideas.
   The parent can switch on "rahulik ehitus" (calm building): the robots work but don't interrupt.
 - **Adventure layer (invitations).** A robot with a "!" bubble has a small job: find something,
   fix something, or build a bridge over the stream. The child can say yes or ignore it. Nothing is lost
-  by ignoring it. Full adventures come in M5.
+  by ignoring it. The first big one is 🫐 Moosiseiklus (#46): the animals are covered in jam, and everybody on the island washes them (12).
 - **Challenge layer (invitations, #27, #28, #40).** 🏆 has a race against each robot, with a picture and the stars won. Each trains another
   movement: the tower against Kopp (jump over the step), the carrots against Tilk (steer round the hay) and the gold against Piilu
   (wait for the gate to open). A fourth is in speedboats, against Piilu: crates from one island to another, round rocks, a log and

@@ -54,6 +54,10 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('stopRobots') }),
 	z.object({ t: z.literal('dropLetter'), letter: z.string().max(2), at: Vec3, color: int }),
 	z.object({ t: z.literal('chooseAvatar'), look, color }),
+	z.object({ t: z.literal('startQuest') }),
+	z.object({ t: z.literal('wash'), id: id.optional() }),
+	z.object({ t: z.literal('leaveQuest') }),
+	z.object({ t: z.literal('wear'), hat: int.min(0).max(20) }),
 	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })

@@ -34,12 +34,20 @@ interface Robi {
 		} | null;
 		ring: { x: number; y: number } | null;
 		find: { n: number; word: string | null; over: string[] | null } | null;
+		quest: { step: string; washes: boolean; king: number | null } | null;
 	};
 	world: {
 		blocks: Uint8Array;
 		undo: unknown[];
 		treasures: { id: string; at: number[]; found: boolean }[];
-		animals: { kind: string; pos: number[] }[];
+		animals: { id: string; kind: string; pos: number[] }[];
+		quest: {
+			step: string;
+			animals: { id: string; kind: string; pos: number[]; jam: number; by: string }[];
+			stars: { at: number[]; got: boolean }[];
+			king: { pos: number[]; jam: number; hop: { t: number } | null } | null;
+		} | null;
+		album: { friends: string[]; stars: number; rounds: number };
 		time: number;
 		row: { at: number } | null;
 		challenge: Record<string, { won: number; losses: number }>;
@@ -72,6 +80,8 @@ interface Robi {
 				target: number[] | null;
 				ride: { kind: string } | null;
 				avatar: { look: number; color: number };
+				hat: number;
+				jam: number;
 			}
 		>;
 		robots: {

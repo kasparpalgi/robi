@@ -40,6 +40,10 @@ export default defineConfig({
 			PATH: `${join(import.meta.dirname, 'tests/fixtures/bin')}${delimiter}${process.env.PATH}`,
 			DATA_DIR: process.env.ROBI_E2E_DIR,
 			UTHPC_BASE_URL: 'http://127.0.0.1:4174/v1',
+			// Not those of this machine's `.env`: the tests come in without a link, and never make a real issue.
+			FAMILY_KEY: '',
+			GUEST_KEY: '',
+			MAKER_REPO: '',
 			FAMILY_LINK: 'https://there.test/tere/f',
 			GUEST_LINK: 'https://there.test/tere/g'
 		},

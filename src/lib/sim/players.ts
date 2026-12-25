@@ -13,7 +13,10 @@ export const newPlayer = (pos: Player['pos']): Player => ({
 	steer: { x: 0, z: 0, jump: false },
 	ride: null,
 	away: false,
-	avatar: { look: 0, color: 0 }
+	avatar: { look: 0, color: 0 },
+	hat: 0,
+	wash: null,
+	jam: 0
 });
 
 /** A player who is on the island: `apply` has checked it. */

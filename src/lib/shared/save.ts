@@ -72,11 +72,23 @@ export type Halted = z.infer<typeof Halted>;
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
 
+/** The animals that jam has covered in the adventure (sim/quest/). A bear is inside the king. */
+export const FriendKind = z.enum(['cat', 'pig', 'bunny', 'fox', 'hedgehog', 'penguin', 'bear']);
+export type FriendKind = z.infer<typeof FriendKind>;
+/** What the adventures have brought to the island. It belongs to everybody who plays there. */
+export const Album = z.object({
+	friends: z.array(FriendKind).default([]), // washed clean: they live on the island
+	stars: int.min(0).default(0), // found so far. They open the hats
+	rounds: int.min(0).default(0) // how many times the king has been washed
+});
+export type Album = z.infer<typeof Album>;
+
 /** Somebody who plays on the island. The id is a short word that stays the same, not the random id of a page. */
 export const PlayerSave = z.object({
 	id: z.string(),
 	pos: z.tuple([z.number(), z.number(), z.number()]), // feet, in blocks
-	avatar: z.object({ look: int, color: int })
+	avatar: z.object({ look: int, color: int }),
+	hat: int.min(0).default(0) // task 046: one of HATS (sim/quest/hats.ts), or 0 for none
 });
 
 /** What an undo entry holds: the exact values from before a change (sim/world.ts). */
@@ -127,6 +139,7 @@ export const WorldSaveV2 = z.object({
 	players: z.array(PlayerSave).min(1),
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
 	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
+	album: Album.prefault({}), // task 046; an older save has no friends yet
 	halted: z.array(Halted).default([]), // task 020; an older save has none
 	builds: z.array(BuildUndo).default([]), // task 019; an older save has none
 	// Task 013: the step of the first five minutes the child is at (sim/onboarding.ts). Null: done.

@@ -75,6 +75,9 @@ of the thing, ✔ or ✖, and no answer in 10 seconds is ✖ (`sim/ask.ts`). Who
   gets the same short words with any letter, and somebody without a profile, or a guest, gets longer ones (KARUSSELL). What is still in a treasure chest is never among the things.
 - **At the end** a picture of the two with the six things. The island has waited, and is as it was. Who is left alone hears a kind line, and has the island.
 
+**Built in 046:** 🫐 Moosiseiklus, an adventure on the shared island: everybody washes the animals and the Jam King together (12). It needs nothing new
+from the server: it is commands and ticks like the rest. A guest can play it only on their own page, because a guest has no commands on the shared island.
+
 **The connection:** server-sent events down and POST up. Measured in 032 through the address on Karel: about 0.2 seconds from one screen to the other.
 That is enough for building together, and it needs no WebSocket server beside adapter-node.
 

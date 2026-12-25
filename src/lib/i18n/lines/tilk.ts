@@ -58,6 +58,14 @@ export const tilk: Lines = {
 	raceCheer: ['🎉👏', 'Vahva võistlus! Te mõlemad korjasite väga kiiresti!'],
 	raceWon: ['🏆🥕', 'Sina võitsid! Sa oled kiire korjaja!'],
 	raceLost: ['🤗🔁', 'Tubli töö, seekord olin ma natuke kiirem. Proovime uuesti!'],
+	// The adventure with the animals in jam (sim/quest/).
+	jamGoal: ['🫐🐻💦', 'Loomad on üleni moosised! Otsime nad üles ja peseme puhtaks.'],
+	jamStart: ['🫐🌧️💦', 'Appi, sajab moosi! Otsi moosised loomad üles ja pese nad puhtaks.'],
+	jamFirst: ['💦🎉', 'Jee, juba puhas! Nüüd tuleb ta sinuga kaasa.'],
+	jamKing: ['👑🫐', 'Oi, Moosikuningas hüppab siia! Jookse ringist välja ja pese teda.'],
+	jamStuck: ['🫐🐌', 'Oi, sa oled nüüd moosine! Varsti saad jälle kiiresti joosta.'],
+	jamWon: ['🎉🐻', 'Hurraa, kõik on puhtad! Loomad jäävad nüüd meie saarele elama.'],
+	moreStars: ['⭐🎩', 'Korja veel tähti, siis saad selle mütsi!'],
 	// A row of cards (sim/robots/row.ts).
 	rowStart: ['🃏👍', 'Selge! Teen kaardid järjest ära.'],
 	rowDone: ['🃏✅', 'Valmis! Tegin kõik kaardid järjest läbi.'],

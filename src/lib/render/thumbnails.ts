@@ -11,11 +11,16 @@ import {
 import { catalog } from '#lib/sim/catalog/index.ts';
 import { blueprints, expand, type Plan } from '#lib/sim/blueprints/index.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
+import { HATS } from '#lib/sim/quest/hats.ts';
+import { FriendKind } from '#lib/shared/save.ts';
 import { avatarBody } from './avatar.ts';
 import { foundBody } from './findPicture.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';
 import { KINDS } from '#lib/sim/races/index.ts';
+import { friendBody } from './quest/friends.ts';
+import { jamCoat, kingBody } from './quest/jam.ts';
+import { questBody } from './quest/picture.ts';
 import { raceBody } from './racePicture.ts';
 import { robotBody } from './robots.ts';
 import { palette } from './palette.ts';
@@ -57,7 +62,8 @@ function createStudio() {
 
 /**
  * One picture of every object in 🎠, every blueprint (`build.<id>`), every robot (`robot.<id>`), the
- * child's avatar (`me`) and every race (`race.<kind>`), as data URLs: each is drawn once on an offscreen canvas.
+ * child's avatar (`me`, and `hat.<n>` with a hat on) and every race (`race.<kind>`), and of the adventure (`quest`): its
+ * animals (`friend.<kind>`), jam (`jam`) and the king (`king`). As data URLs: each is drawn once on an offscreen canvas.
  */
 export function renderThumbnails(me: { look: number; color: number }): Record<string, string> {
 	const studio = createStudio();
@@ -76,9 +82,19 @@ export function renderThumbnails(me: { look: number; color: number }): Record<st
 		shoot(`build.${id}`, new Group().add(body), [w, h, d]);
 	}
 	for (const id of ROBOT_IDS) shoot(`robot.${id}`, robotBody(id), [1, 1.6, 1]);
-	const { group } = avatarBody(me.look, me.color);
-	group.rotation.y = 0.6; // facing the camera
-	shoot('me', group, [0.8, 1.7, 0.8]);
+	const facing = (body: Object3D) => ((body.rotation.y = 0.6), body); // the camera
+	shoot('me', facing(avatarBody(me.look, me.color).group), [0.8, 1.7, 0.8]);
+	for (const hat of HATS.keys())
+		shoot(`hat.${hat}`, facing(avatarBody(me.look, me.color, hat).group), [0.8, 2, 0.8]);
+	for (const kind of FriendKind.options)
+		shoot(
+			`friend.${kind}`,
+			facing(friendBody(kind)),
+			kind === 'bear' ? [1, 1.5, 1] : [0.7, 1.1, 0.7]
+		);
+	shoot('jam', facing(jamCoat().coat), [0.8, 1.1, 0.8]);
+	shoot('king', facing(kingBody()), [1.8, 2.5, 1.8]);
+	pictures.quest = studio.shoot(...questBody(me), 512);
 	for (const kind of KINDS) pictures[`race.${kind}`] = studio.shoot(...raceBody(kind, me), 512);
 	studio.dispose();
 	return pictures;

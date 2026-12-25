@@ -10,6 +10,7 @@ import type { createFindTool } from './findTool.ts';
 import type { createObjectTool } from './objectTool.ts';
 import type { createOrderTool } from './orderTool.ts';
 import type { PointerHandlers } from './pointer.ts';
+import type { createQuestTool } from './questTool.ts';
 
 /** What a tap on the island does: it depends on the tool in the child's hand and on what was hit. */
 export function createTaps(
@@ -18,7 +19,8 @@ export function createTaps(
 	tool: ReturnType<typeof createObjectTool>,
 	order: ReturnType<typeof createOrderTool>,
 	diary: ReturnType<typeof createDiary>,
-	find: ReturnType<typeof createFindTool>
+	find: ReturnType<typeof createFindTool>,
+	quest: ReturnType<typeof createQuestTool>
 ): PointerHandlers {
 	/** The cell the build or erase tool works on at this point of the screen. */
 	const aimed = (x: number, y: number, erase: boolean) => {
@@ -40,9 +42,12 @@ export function createTaps(
 				const thing = renderer.pickObject(x, y);
 				return thing ? find.tap(thing) : walk(x, y);
 			}
-			if (world.race || view.visitor) return walk(x, y);
+			if (world.race) return walk(x, y);
 			if (view.placing) return order.move(x, y);
 			if (view.moving) return tool.place(x, y);
+			const animal = renderer.pickAnimal(x, y); // with any tool in hand, as a chest
+			if (animal && quest.tap(animal)) return;
+			if (view.visitor) return walk(x, y);
 			const robot = view.tool === 'walk' && shown('robots') && renderer.pickRobot(x, y);
 			if (robot) return (tool.select(null), order.open(robot));
 			const building = view.tool === 'build' || view.tool === 'erase';

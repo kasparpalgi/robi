@@ -29,11 +29,33 @@ export const et = {
 		maker: 'Muuda mängu',
 		typeIt: 'Kirjuta siia',
 		robot: 'Roboti vastu',
-		friend: 'Sõbra vastu'
+		friend: 'Sõbra vastu',
+		quest: 'Moosiseiklus',
+		wash: 'Pese',
+		hats: 'Mütsid'
 	},
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
 	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat' },
+	// The adventure (sim/quest/): its animals, and the hats in the order of HATS.
+	friends: {
+		cat: 'Kass',
+		pig: 'Siga',
+		bunny: 'Jänes',
+		fox: 'Rebane',
+		hedgehog: 'Siil',
+		penguin: 'Pingviin',
+		bear: 'Karu'
+	},
+	hats: [
+		'Ilma mütsita',
+		'Peomüts',
+		'Propellermüts',
+		'Piraadimüts',
+		'Kokamüts',
+		'Võlurimüts',
+		'Kuninga kroon'
+	],
 	count: ['Läks!', 'Üks', 'Kaks', 'Kolm'],
 	materials: ['Puit', 'Kivi', 'Klaas', 'Komm'],
 	// In the order of palette.blocks.

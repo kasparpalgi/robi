@@ -9,7 +9,9 @@
 	let { save }: { save: () => Promise<unknown> } = $props();
 
 	let going = false;
-	const quiet = $derived(nothingOpen() && !view.intro && !view.speech && !view.running); // a row of cards isn't saved
+	const quiet = $derived(
+		nothingOpen() && !view.intro && !view.quest && !view.speech && !view.running
+	); // a row of cards isn't saved
 	$effect(() => {
 		if (updated.current && quiet && (view.maker || view.others) && !going) void reload();
 	});

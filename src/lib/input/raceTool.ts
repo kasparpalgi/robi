@@ -34,9 +34,10 @@ export function createRaceTool(
 	let was = [0, 0]; // where it was
 
 	/** The card is about one of the races, and its robot says what to do there. */
-	function choose(kind: Game) {
+	function choose(kind: Game | 'quest') {
 		if (!view.challenge) return;
 		view.challenge.kind = kind;
+		if (kind === 'quest') return voice.say('tilk.jamGoal', 'tilk', true);
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);

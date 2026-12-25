@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { closePanels, view } from '#lib/game.svelte.ts';
+	import { FriendKind } from '#lib/shared/save.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { RaceKind } from '#lib/shared/save.ts';
 	import type { Game } from '#lib/shared/together.ts';
@@ -9,9 +10,21 @@
 	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
 	// When another computer has the game open too, the race can be against the friend there.
-	// So can "Loe ja leia", which needs two.
-	let { choose, start }: { choose: (kind: Game) => void; start: (kind: Game) => void } = $props();
+	// So can "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
+	// it has brought so far, and 🎩 has the hats that its stars open.
+	let {
+		choose,
+		start,
+		quest,
+		hats
+	}: {
+		choose: (kind: Game | 'quest') => void;
+		start: (kind: Game) => void;
+		quest: () => void;
+		hats: () => void;
+	} = $props();
 
+	const adventure = $derived(view.challenge?.kind === 'quest');
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
 		carrots: '🏃➜🥕➜🥕',
@@ -22,7 +35,7 @@
 
 <div
 	class={{ card: true, row: view.others }}
-	style:--n={KINDS.length + (view.others ? 1 : 0)}
+	style:--n={KINDS.length + (view.others ? 2 : 1)}
 	data-testid="challenge"
 >
 	{#if view.others}
@@ -42,6 +55,29 @@
 			{#if view.rival === 'friend'}<Stars />{/if}
 		</div>
 	{/if}
+	<button
+		class={{ race: true, on: adventure }}
+		data-testid="quest-card"
+		aria-label={et.ui.quest}
+		data-read="ui.quest"
+		title={et.ui.quest}
+		onclick={() => (adventure ? quest() : choose('quest'))}
+	>
+		<span class="picture">
+			{#if view.thumbs.quest}<img class="goal" src={view.thumbs.quest} alt="" />{/if}
+			{#if adventure}<span class="play" data-testid="quest-start">▶️</span>{/if}
+		</span>
+		<span class="how">🫐➜💦➜🐻</span>
+		<span class="friends" data-friends={view.album.friends.length}>
+			{#each FriendKind.options as kind (kind)}
+				<img
+					class={{ left: !view.album.friends.includes(kind) }}
+					src={view.thumbs[`friend.${kind}`]}
+					alt=""
+				/>
+			{/each}
+		</span>
+	</button>
 	{#each KINDS as kind (kind)}
 		{const on = $derived(view.challenge?.kind === kind)}
 		{const won = $derived(view.challenge?.won[kind] ?? 0)}
@@ -85,15 +121,27 @@
 			<span class="stars">🧑‍🤝‍🧑</span>
 		</button>
 	{/if}
-	<button
-		class="close"
-		data-testid="challenge-close"
-		data-say="ui.close"
-		aria-label={et.ui.close}
-		onclick={closePanels}
-	>
-		✖️
-	</button>
+	<div class="side">
+		<button
+			class="close"
+			data-testid="hats-button"
+			data-say="ui.hats"
+			aria-label={et.ui.hats}
+			title={et.ui.hats}
+			onclick={hats}
+		>
+			🎩
+		</button>
+		<button
+			class="close"
+			data-testid="challenge-close"
+			data-say="ui.close"
+			aria-label={et.ui.close}
+			onclick={closePanels}
+		>
+			✖️
+		</button>
+	</div>
 </div>
 
 <style>
@@ -185,6 +233,15 @@
 	.stars {
 		font-size: min(30px, calc(var(--picture) / 4));
 	}
+	.friends {
+		width: var(--picture);
+		height: min(36px, calc(var(--picture) / 3));
+		display: flex;
+	}
+	.friends img {
+		width: calc(100% / 7);
+		object-fit: contain;
+	}
 	i {
 		font-style: normal;
 	}
@@ -194,6 +251,11 @@
 	}
 	button:active {
 		background: rgb(255 184 112 / 0.9);
+	}
+	.side {
+		display: grid;
+		align-content: start;
+		gap: 12px;
 	}
 	.close {
 		width: 72px;
