@@ -23,3 +23,5 @@ Always the same: object `o29`, the sandbox at `[31, 3, 31]`, the avatar at `[33.
 ## Acceptance criteria
 
 - [ ] 24 of 24 repeats pass.
+
+_GitHub issue #53 — end the commit subject with `(#53)`._
