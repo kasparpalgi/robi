@@ -109,8 +109,14 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
-		/** `faces`: what it looks at, wherever it walks. */
-		walk(dt: number, to: readonly number[], yawns = false, faces?: readonly number[]) {
+		/** `faces`: what it looks at, wherever it walks. `carried`: it stands still on something that moves. */
+		walk(
+			dt: number,
+			to: readonly number[],
+			yawns = false,
+			faces?: readonly number[],
+			carried = false
+		) {
 			const k = 1 - Math.exp(-dt * quick);
 			const moved = [0, 1, 2].map((i) => (to[i] - figure.pos[i]) * k);
 			for (let i = 0; i < 3; i++) figure.pos[i] += moved[i];
@@ -122,7 +128,7 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 			}
 			// Walk bob and leg swing while moving; a slow breath while standing.
 			const t = performance.now() / 1000;
-			const walking = Math.min(speed / 4, 1);
+			const walking = carried ? 0 : Math.min(speed / 4, 1);
 			body.position.y = Math.abs(Math.sin(t * 11)) * 0.07 * walking + Math.sin(t * 2) * 0.012;
 			body.rotation.z = Math.sin(t * 11) * 0.08 * walking;
 			// A yawn every four seconds: it leans back and stretches.
@@ -205,6 +211,7 @@ export function createAvatars(world: World, rides: Rides) {
 		update(dt: number) {
 			for (const [id, { group: gone }] of figures)
 				if (!world.players.has(id)) (group.remove(gone), figures.delete(id));
+			const onDeck = Boolean(world.voyage && world.voyage.step !== 'here');
 			for (const [id, one] of world.players) {
 				const player = id === me ? meDrawn(world) : one;
 				const figure = figureOf(id, player);
@@ -213,7 +220,7 @@ export function createAvatars(world: World, rides: Rides) {
 				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
 				const seat = one.seat && rides.seat(one.seat);
 				if (seat) figure.sit(dt, seat, dirty?.pos);
-				else figure.walk(dt, player.pos, player.away, dirty?.pos);
+				else figure.walk(dt, player.pos, player.away, dirty?.pos, onDeck);
 				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
 				const who = id === world.race?.by ? 'child' : null;
 				figure.boat.show(world, who, dt);

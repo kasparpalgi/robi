@@ -1,6 +1,6 @@
 import { aside, type Before } from './aside.ts';
 import { decodeBlocks, encodeBlocks, fingerprint } from './serialize.ts';
-import { setBlock, setObject, SIZE, type World } from './world.ts';
+import { layBlocks, setObject, type World } from './world.ts';
 
 // All of a world, for a computer that comes to an island that somebody plays on (lib/shared-island.ts). A save (serialize.ts)
 // leaves out what can be worked out again: paths, pauses, animals, undo. A world from it would go its own way from the first tick on.
@@ -32,6 +32,7 @@ function plain(world: World) {
 		...pack(all),
 		match: all.match && { ...all.match, before: pack(all.match.before) },
 		tag: all.tag && { ...all.tag, before: pack(all.tag.before) },
+		voyage: all.voyage && { ...all.voyage, before: pack(all.voyage.before) },
 		marks: [...all.marks]
 	};
 }
@@ -42,14 +43,10 @@ export const readWhole = (text: string): Whole => JSON.parse(text);
 
 /** Makes `world` the same as `whole`. What differs is told as events, so the renderer draws it again. */
 export function become(world: World, whole: Whole) {
-	const { marks, chatAt, reactAt, match, tag, ...rest } = whole;
+	const { marks, chatAt, reactAt, match, tag, voyage, ...rest } = whole;
 	const size = world.blocks.length;
 	const { blocks, objects, players } = unpack(whole, size);
-	const [sx, , sz] = SIZE;
-	blocks.forEach((b, i) => {
-		if (b === world.blocks[i]) return;
-		setBlock(world, [i % sx, Math.floor(i / (sx * sz)), Math.floor(i / sx) % sz], b);
-	});
+	layBlocks(world, blocks);
 	for (const id of new Set([...world.objects.keys(), ...objects.keys()]))
 		if (JSON.stringify(world.objects.get(id)) !== JSON.stringify(objects.get(id)))
 			setObject(world, id, objects.get(id) ?? null);
@@ -60,6 +57,7 @@ export function become(world: World, whole: Whole) {
 		trips: rest.trips ?? [],
 		match: match && { ...match, before: unpack(match.before, size) },
 		tag: tag && { ...tag, before: unpack(tag.before, size) },
+		voyage: voyage && { ...voyage, before: unpack(voyage.before, size) },
 		marks: new Map(marks),
 		chatAt: chatAt ?? -Infinity, // JSON has no Infinity
 		reactAt: reactAt ?? -Infinity

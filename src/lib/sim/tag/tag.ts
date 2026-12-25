@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/shared/save.ts';
 import { stand, type Before } from '../aside.ts';
 import type { Command, Reason } from '../commands.ts';
 import { ALWAYS, goOn, pause } from '../laid.ts';
-import { inside } from '../match/field.ts';
+import { inside, placeField } from '../match/field.ts';
 import { SECOND, hop } from '../match/places.ts';
 import { here } from '../match/team.ts';
 import { playerOf, stillLeads } from '../players.ts';
@@ -54,7 +54,8 @@ export function startTag(world: World, by: string, pace: number): Reason | null 
 	if (world.tag && world.tag.step !== 'over') return 'playing';
 	const wished = world.tag?.next;
 	endTag(world);
-	const { before, at } = pause(world, by);
+	const before = pause(world);
+	const at = placeField(world, playerOf(world, by).pos);
 	layGarden(world, at);
 	const mates = [...here(world), ...world.robots.map((r) => r.id)].map(newMate);
 	const first = mates.find((m) => m.id === wished) ?? mates.find((m) => m.id === by) ?? mates[0];

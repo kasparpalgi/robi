@@ -37,6 +37,8 @@ export const et = {
 		tag: 'Kull',
 		chase: 'Püüa kinni',
 		hats: 'Mütsid',
+		voyage: 'Saladuste saar',
+		sailHome: 'Sõidame koju',
 		getOut: 'Tule välja', // of a car or a boat
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},
@@ -51,7 +53,8 @@ export const et = {
 		fox: 'Rebane',
 		hedgehog: 'Siil',
 		penguin: 'Pingviin',
-		bear: 'Karu'
+		bear: 'Karu',
+		owl: 'Öökull' // from the second island (sim/voyage/)
 	},
 	hats: [
 		'Ilma mütsita',

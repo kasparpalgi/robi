@@ -7,6 +7,7 @@ import { startQuest } from '#lib/sim/quest/quest.ts';
 import { grass } from '#lib/sim/match/field.ts';
 import { startMatch } from '#lib/sim/match/match.ts';
 import { startTag } from '#lib/sim/tag/tag.ts';
+import { startVoyage } from '#lib/sim/voyage/voyage.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import { newPlayer } from '#lib/sim/players.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
@@ -16,6 +17,7 @@ import { createQuestTool } from './questTool.ts';
 import { createRideTool } from './rideTool.ts';
 import { createTagTool } from './tagTool.ts';
 import { createTaps } from './taps.ts';
+import { createVoyageTool } from './voyageTool.ts';
 
 type Args = Parameters<typeof createTaps>;
 
@@ -40,7 +42,8 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 		quest,
 		match,
 		{} as Args[8],
-		{} as Args[9]
+		{} as Args[9],
+		{} as Args[10]
 	);
 	view.tool = 'build';
 
@@ -141,4 +144,35 @@ test('in a car a tap drives there, one on the car gets out, and a guest only sit
 	expect(ride.tap(1, 1)).toBe(false); // nobody drives it
 	view.visitor = false;
 	playAs('p1');
+});
+
+test('on the second island a tap on the ship sails home, one on the owl pets it, and things do what they do', () => {
+	const world = flatWorld();
+	startVoyage(world, 'p1');
+	world.voyage!.step = 'here';
+	let [animal, thing]: (string | null)[] = [null, null];
+	const [tapObject, pet] = [vi.fn(), vi.fn(() => true)];
+	const voyage = createVoyageTool(
+		world,
+		{ pickAnimal: () => animal, pickObject: () => thing } as never,
+		{ select: () => {}, tapObject },
+		pet
+	);
+	expect(voyage.tap(1, 1)).toBe(false); // the snow: walk there
+	thing = 'far-swing';
+	expect(voyage.tap(1, 1)).toBe(true);
+	expect(tapObject).toHaveBeenCalledWith('far-swing');
+	animal = 'friend-owl';
+	expect(voyage.tap(1, 1)).toBe(true);
+	expect(pet).toHaveBeenCalledWith('friend-owl');
+	expect(world.voyage!.step).toBe('here');
+	[animal, thing] = [null, 'ship'];
+	expect(voyage.tap(1, 1)).toBe(true);
+	expect(world.voyage!.step).toBe('back');
+
+	const hush = vi.spyOn(voice, 'hush');
+	voyage.heard({ t: 'voyageStep', step: 'here' });
+	expect(hush).not.toHaveBeenCalled();
+	voyage.heard({ t: 'voyageStep', step: 'back' }); // nothing about the ship is said at home
+	expect(hush).toHaveBeenCalled();
 });

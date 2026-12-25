@@ -4,6 +4,7 @@ import { placeNear, placesOf, type Place } from './places.ts';
 import { remember } from './robots/memory.ts';
 import { say } from './robots/speak.ts';
 import { flatSpot } from './spots.ts';
+import { GIFT } from './voyage/isle.ts';
 import { setObject, type World } from './world.ts';
 
 // Three chests, each with an object that stays locked in 🎠 until its chest is opened. Piilu finds
@@ -15,12 +16,18 @@ const HIDDEN: [what: string, place: Place, dx: number, dz: number][] = [
 	['rocket', 'cave', 2, 2] // a corner of the room
 ];
 
-export const TREASURES = HIDDEN.map(([what]) => what);
+/** What waits in a chest on the second island (voyage/isle.ts). */
+const FAR = [GIFT.defId];
+/** Everything that is a surprise until it is found. */
+export const TREASURES = [...HIDDEN.map(([what]) => what), ...FAR];
 
 export const chestOf = (world: World, what: string) => world.objects.get(`chest-${what}`);
-/** Is this object still in a chest? */
-export const locked = (world: World, defId: string) =>
-	world.treasures.some((t) => t.id === defId && !t.found);
+/** The objects that are still in a chest, here or on the second island. */
+export const stillHidden = ({ treasures, album }: World) => [
+	...treasures.filter((t) => !t.found).map((t) => t.id),
+	...FAR.filter((id) => !album.things.includes(id))
+];
+export const locked = (world: World, defId: string) => stillHidden(world).includes(defId);
 
 /** Hides the chests, once for each world. What an older world already has is not taken away. */
 export function hideTreasures(world: World) {

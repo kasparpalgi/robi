@@ -14,6 +14,7 @@ import type { PointerHandlers } from './pointer.ts';
 import type { createQuestTool } from './questTool.ts';
 import type { createRideTool } from './rideTool.ts';
 import type { createTagTool } from './tagTool.ts';
+import type { createVoyageTool } from './voyageTool.ts';
 
 /** What a tap on the island does: it depends on the tool in the child's hand and on what was hit. */
 export function createTaps(
@@ -26,7 +27,8 @@ export function createTaps(
 	quest: ReturnType<typeof createQuestTool>,
 	match: ReturnType<typeof createMatchTool>,
 	tag: ReturnType<typeof createTagTool>,
-	ride: ReturnType<typeof createRideTool>
+	ride: ReturnType<typeof createRideTool>,
+	voyage: ReturnType<typeof createVoyageTool>
 ): PointerHandlers {
 	/** The cell the build or erase tool works on at this point of the screen. */
 	const aimed = (x: number, y: number, erase: boolean) => {
@@ -51,6 +53,7 @@ export function createTaps(
 			if (world.race) return walk(x, y);
 			if (world.match) return match.tap(renderer.pick(x, y));
 			if (world.tag) return tag.tap(renderer.pick(x, y));
+			if (world.voyage) return void (voyage.tap(x, y) || walk(x, y));
 			if (view.placing) return order.move(x, y);
 			if (view.moving) return tool.place(x, y);
 			const animal = renderer.pickAnimal(x, y); // with any tool in hand, as a chest

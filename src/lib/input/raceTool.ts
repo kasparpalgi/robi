@@ -41,6 +41,7 @@ export function createRaceTool(
 		if (kind === 'quest') return voice.say('tilk.jamGoal', 'tilk', true);
 		if (kind === 'match') return voice.say('kopp.ballHow', 'kopp', true);
 		if (kind === 'tag') return voice.say('tilk.tagHow', 'tilk', true);
+		if (kind === 'voyage') return voice.say('piilu.voyageHow', 'piilu', true);
 		if (kind === 'find') return voice.say('kopp.findGoal', 'kopp', true);
 		const { rival, lines } = GAMES[kind];
 		voice.say(`${lines}Goal`, rival, true);
@@ -101,7 +102,7 @@ export function createRaceTool(
 		if (msg.t === 'start') {
 			const { kind, me, friend } = msg;
 			view.waiting = view.invite = null;
-			// Somebody of the family has begun football or tag meanwhile.
+			// Somebody of the family has begun football or tag meanwhile, or all are on the second island.
 			if (laid(world)) return void together?.say({ t: 'leave' });
 			view.rival = 'friend';
 			deselect();

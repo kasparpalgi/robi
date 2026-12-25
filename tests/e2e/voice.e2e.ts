@@ -20,6 +20,7 @@ test('every category and object card says its Estonian name', async ({ page }) =
 	const errors = await open(page);
 	const missing: string[] = [];
 	page.on('response', (r) => r.url().includes('/voice/') && !r.ok() && missing.push(r.url()));
+	await page.evaluate(() => window.robi.world.album.things.push('snowman')); // found (sim/voyage/), so its card opens too
 	await page.getByTestId('catalog-button').click();
 	await said(page, 'ui.catalog');
 	const tabs = page.locator('[data-testid^="tab-"]');
@@ -39,7 +40,7 @@ test('every category and object card says its Estonian name', async ({ page }) =
 			cards++;
 		}
 	}
-	expect(cards).toBe(30);
+	expect(cards).toBe(31);
 	expect(missing).toEqual([]);
 	expect(errors).toEqual([]);
 });

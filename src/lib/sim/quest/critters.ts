@@ -34,7 +34,12 @@ export function hopAbout(world: World, a: Critter, rng: Rng) {
 }
 
 /** A clean one runs after the player who washed it, in a row with the others. */
-export function comeAlong(world: World, { animals, wait }: Quest, a: Critter, i: number) {
+export function comeAlong(
+	world: World,
+	{ animals, wait }: Pick<Quest, 'animals' | 'wait'>,
+	a: Critter,
+	i: number
+) {
 	const { pos } = world.players.get(a.by) ?? nearestPlayer(world, a.pos);
 	const before = animals.slice(0, i).filter((b) => b.by === a.by).length;
 	const away = hypot(a.pos[0] - pos[0], a.pos[2] - pos[2]);

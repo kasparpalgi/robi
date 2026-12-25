@@ -1,4 +1,4 @@
-import { HEX, box, boxes, cylinder, def, sphere } from './build.ts';
+import { HEX, box, boxes, cylinder, def, pyramid, sphere } from './build.ts';
 
 // Not in the picture catalogue. What belongs to the island is not the child's to move either, until its
 // state is `on`: a chest that is open, and a letter block, which always is (sim/letters.ts).
@@ -53,5 +53,35 @@ export const island = [
 		colors: [2],
 		tap: 'bounce',
 		parts: [box([0.5, 0.5, 0.5], [0.96, 0.96, 0.96], 0, { letter: true })]
+	}),
+	// To the second island and back (sim/voyage/). One can walk about on its deck.
+	def({
+		id: 'ship',
+		nameEt: 'Laev',
+		category: 'sõidukid',
+		hidden: true,
+		footprint: [3, 4, 6],
+		colors: [0, 2],
+		tap: 'splash',
+		burst: [0xffffff, 0xd8eefc],
+		boxes: boxes([0, 0, 0, 3, 1, 6]),
+		parts: [
+			box([1.5, 0.48, 2.6], [2.7, 0.9, 4.3], 0),
+			pyramid([1.5, 0.6, 5.35], [2.7, 1.2, 0.9], 0, { rot: [Math.PI / 2, 0, 0] }), // the bow
+			box([1.5, 0.8, 2.6], [2.78, 0.14, 4.38], HEX.white),
+			box([1.5, 0.97, 2.6], [2.5, 0.06, 4.3], HEX.wood),
+			...[0.2, 2.8].flatMap((x) => [
+				box([x, 1.24, 3.2], [0.08, 0.08, 3.1], HEX.white),
+				...[1.7, 3.2, 4.7].map((z) => box([x, 1.12, z], [0.08, 0.24, 0.08], HEX.white))
+			]),
+			// The cabin at the stern, with the funnel and the flag.
+			box([1.5, 1.45, 0.9], [2.1, 1, 0.9], HEX.white),
+			box([1.5, 1.99, 0.9], [2.3, 0.12, 1.1], 0),
+			...[0.9, 2.1].map((x) => box([x, 1.55, 0.9], [0.45, 0.4, 0.96], HEX.water)),
+			cylinder([1, 2.45, 0.9], [0.5, 0.8, 0.5], 0),
+			cylinder([1, 2.7, 0.9], [0.54, 0.2, 0.54], HEX.white),
+			cylinder([2.2, 2.95, 0.9], [0.08, 1.8, 0.08], HEX.wood),
+			box([2.2, 3.55, 0.5], [0.05, 0.5, 0.75], 1)
+		]
 	})
 ];

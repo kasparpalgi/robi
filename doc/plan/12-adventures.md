@@ -21,12 +21,12 @@ and what it brings (animals, hats) stays on the island.
 | Soccer | a ball, two goals, robots in the free places. First to three, and then both sides cheer | **048, built** |
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too. The robots play as well | **049, built** |
 | Vehicles ridden together | one drives, the other sits beside and has the water. A ramp, cones and a puddle to drive over, round and through | **050, built** |
-| Secret places, other worlds | a boat trip to a second island with things to find | `051` |
+| Secret places, other worlds | a boat trip to a second island, all together: snow, and three secret places with something to bring home | **051, built** |
 | Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | `052` |
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` are the big ones, and `050` is built.
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` were the big ones. Both are built.
 
 ## How Moosiseiklus goes (built in 046)
 
@@ -82,6 +82,24 @@ and what it brings (animals, hats) stays on the island.
 - A guest who plays on the island sits beside one of the family, and does not drive.
 - Football and tag put everybody out of the car. A race and "Loe ja leia" do not: the car waits.
 
+## How Saladuste saar goes (built in 051)
+
+1. 🏆 → ⛵ on the card. Everybody on the island and all three robots stand on a ship, and six seconds later they are at an island of snow.
+2. There are three secret places. Whoever walks in has found it, for everybody:
+   - **the cave behind the waterfall:** a chest, and in it a snowman, which is in 🎠 at home from then on,
+   - **the hollow tree**, with its door on the far side: an owl, which comes along and lives at home afterwards,
+   - **under the ice bridge:** three stars for the hats. Five more lie about on the island.
+3. The strip at the top shows the three as dark shapes until they are found. Golden sparkles are at each one, and Piilu goes along. After 25 seconds without a find it leads the way to the nearest one and waits there.
+4. ⛵🏠, or a tap on the ship, sails home. Nobody has to: one can slide, swing and look round for as long as one likes.
+
+- **How a second island lives in the save: it does not.** A world stays one island. The second one is laid over it, as the football field is, only over all of it, and it is made from the same numbers on every computer. So home waits, a save on the way is home,
+  a reload is at home, and afterwards home has the same hash. Only `album` grows.
+- **Nothing to lose, and no clock.** What is found is kept at once, also when somebody closes the game there. Another time everything is hidden again: the stars count again, and the owl and the snowman are not given twice.
+- **No reading:** pictures, and Piilu says each thing aloud.
+- Measured: half a minute for one who knows the places, and under two minutes for one who only follows Piilu.
+- A guest who plays on the island comes along and finds things too, but does not begin it. Only who began it ends it, while they are there.
+- **Not in it:** nobody can build there. For that the island would have to be saved, so it is a card of its own (`054`).
+
 ## How it is built
 
 `sim/quest/` holds the rules, and it is part of the tick, so on a shared island every computer runs the same adventure (10). Four commands: `startQuest`,
@@ -89,4 +107,5 @@ and what it brings (animals, hats) stays on the island.
 A race and "Loe ja leia" pause it. Saved: `album` (friends, stars, rounds) and each player's `hat` (05). The adventure itself is not saved.
 
 A new animal: `FriendKind` in `shared/save.ts`, its look in `render/quest/friends.ts` and its name in `et.friends`.
+A new secret place: `PLACES`, `SECRETS` and `DOORS` in `sim/voyage/isle.ts`, what it gives in `look()` in `voyage.ts`, its picture in `ui/VoyageHud.svelte` and Piilu's line in `input/voyageTool.ts`.
 A new hat: `HATS` in `sim/quest/hats.ts`, its look in `render/quest/hats.ts` and its name in `et.hats`.

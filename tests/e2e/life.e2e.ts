@@ -105,7 +105,7 @@ test('Piilu leads the child to a treasure, and opening it unlocks the trampoline
 	await page.evaluate(() => window.robi.tapObject('chest-trampoline'));
 	await expect
 		.poll(() => page.evaluate(() => window.robi.view.locked), { timeout: 30_000 })
-		.toEqual(['balloon', 'rocket']);
+		.toEqual(['balloon', 'rocket', 'snowman']);
 	await page.screenshot({ path: 'test-results/life-chest.png' });
 	await showCard();
 	await expect(card).not.toHaveClass(/locked/);

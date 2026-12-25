@@ -8,7 +8,7 @@ import {
 	type BufferGeometry
 } from 'three';
 
-import type { Critter } from '#lib/sim/quest/critters.ts';
+import { animalsHere } from '#lib/sim/animals.ts';
 import { isNight, type Animal, type World } from '#lib/sim/world.ts';
 import { friendBody } from './quest/friends.ts';
 import { jamCoat } from './quest/jam.ts';
@@ -77,7 +77,7 @@ export function createAnimals(world: World) {
 		update(dt: number) {
 			const t = performance.now() / 1000;
 			const { quest } = world;
-			const animals: (Animal | Critter)[] = [...world.animals, ...(quest?.animals ?? [])];
+			const animals = animalsHere(world);
 			const alive = new Set(animals.map((a) => a.id));
 			for (const [id, look] of looks)
 				if (!alive.has(id)) {

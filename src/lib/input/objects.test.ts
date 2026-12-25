@@ -34,6 +34,7 @@ describe('placing', () => {
 	it('every object can be placed with its own colours', () => {
 		for (const def of Object.values(catalog).filter((d) => !d.hidden)) {
 			const w = flatWorld();
+			w.album.things = ['snowman']; // locked until the child finds it (sim/voyage/)
 			expect(apply(w, placeCommand(def, anchor(def, 0, [30, 1, 30]))).ok, def.id).toBe(true);
 			expect(w.objects.get('o1')!.colors).toEqual(def.colors);
 		}

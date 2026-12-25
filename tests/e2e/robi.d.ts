@@ -38,6 +38,7 @@ interface Robi {
 		match: { step: string; runs: boolean; goals: number[] } | null;
 		tag: { step: string; runs: boolean; jam: boolean } | null;
 		quest: { step: string; washes: boolean; king: number | null } | null;
+		voyage: { step: string; found: string[]; stars: boolean[] } | null;
 	};
 	world: {
 		blocks: Uint8Array;
@@ -65,7 +66,8 @@ interface Robi {
 			next: string;
 			mates: { id: string; jam: boolean; rest: number }[];
 		} | null;
-		album: { friends: string[]; stars: number; rounds: number };
+		voyage: { step: string; wait: number; found: string[] } | null;
+		album: { friends: string[]; stars: number; rounds: number; things: string[] };
 		time: number;
 		row: { at: number } | null;
 		trips: { id: string; pos: number[]; v: number[] }[];

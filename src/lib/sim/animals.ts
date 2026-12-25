@@ -4,6 +4,7 @@ import { cellOf } from './path.ts';
 import { placesOf } from './places.ts';
 import { createRng } from './rng.ts';
 import { flatSpot } from './spots.ts';
+import type { Critter } from './quest/critters.ts';
 import { AIR, GRASS, blockAt, isNight, type Animal, type World } from './world.ts';
 import { hypot } from './hypot.ts';
 
@@ -14,6 +15,10 @@ const STEP: Partial<Record<Animal['kind'], number>> = { hen: 1.5 / 20, frog: 3 /
 const PACE = 2 / 20; // the others
 const RANGE = 5; // blocks from home
 const HENS = 2;
+
+/** Every animal that is on the island now: also those of the adventure (quest/), and on the second island only its own (voyage/). */
+export const animalsHere = ({ animals, quest, voyage }: World): (Animal | Critter)[] =>
+	voyage ? voyage.animals : [...animals, ...(quest?.animals ?? [])];
 
 export const friendId = (kind: FriendKind) => `friend-${kind}`;
 

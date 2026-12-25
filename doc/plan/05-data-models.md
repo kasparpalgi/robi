@@ -32,12 +32,12 @@ interface WorldSave {
   clock: { day: number; minute: number };            // game time. 1 day = 10 real minutes
   size: Vec3;                                        // [64, 32, 64]
   blocks: string;                                    // base64 run-length [count, block] pairs. 0 = air, 1..48 = colour×material,
-                                                     // 49..53 = grass, dirt, sand, rock, water (sim/world.ts)
+                                                     // 49..53 = grass, dirt, sand, rock, water (sim/world.ts). 54..56 = snow, ice, bark: only on the second island, which is not saved
   objects: ObjectInstance[];
   robots: RobotState[];
   players: { id: string; pos: [number, number, number]; avatar: { look: number; color: number }; hat: number }[];   // `p1` is the child whose island it is
   treasures: { id: string; at: Vec3; found: boolean }[];   // `id` is the catalogue object inside, locked until found
-  album: { friends: FriendKind[]; stars: number; rounds: number };   // what the adventures have brought (12, sim/quest/)
+  album: { friends: FriendKind[]; stars: number; rounds: number; things: string[] };   // what the adventures have brought (12, sim/quest/, sim/voyage/). `things`: catalogue objects from the second island, locked until found
   onboarding: { step: number; done: boolean };
   customDefs: ObjectDef[];                           // M4: objects the child invented
   rules: WorldRule[];                                // M4: "animals fly", …

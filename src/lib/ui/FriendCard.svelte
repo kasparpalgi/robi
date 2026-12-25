@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { view } from '#lib/game.svelte.ts';
+	import { islandWaits, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import Face from './Face.svelte';
 	import Stars from './Stars.svelte';
@@ -10,7 +10,7 @@
 	const kind = $derived(view.waiting ?? view.invite?.kind);
 </script>
 
-{#if kind && (!view.race || view.race.step === 'over') && !view.match && !view.tag && !view.ending && !view.intro}
+{#if kind && (!view.race || view.race.step === 'over') && !islandWaits() && !view.ending && !view.intro}
 	<div class="shade">
 		<div class="card" data-testid={view.waiting ? 'friend-waiting' : 'friend-invite'}>
 			<div class="who">

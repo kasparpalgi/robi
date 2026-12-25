@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { voice } from '#lib/audio/voice.ts';
-	import { view } from '#lib/game.svelte.ts';
+	import { islandWaits, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { createDoorTool } from '#lib/input/doorTool.ts';
 	import Face from './Face.svelte';
@@ -12,8 +12,7 @@
 	const busy = $derived(
 		view.race ||
 			view.find ||
-			view.match ||
-			view.tag ||
+			islandWaits() ||
 			view.ending ||
 			view.intro ||
 			view.waiting ||

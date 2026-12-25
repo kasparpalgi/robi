@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { closePanels, view, type Shown } from '#lib/game.svelte.ts';
-	import { FriendKind } from '#lib/shared/save.ts';
 	import { et } from '#lib/i18n/et.ts';
-	import type { RaceKind } from '#lib/shared/save.ts';
+	import type { FriendKind, RaceKind } from '#lib/shared/save.ts';
 	import type { Game } from '#lib/shared/together.ts';
+	import { WASHED } from '#lib/sim/quest/quest.ts';
 	import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 	import Stars from './Stars.svelte';
 
@@ -11,13 +11,15 @@
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
 	// When another computer has the game open too, the race can be against the friend there.
 	// So can "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
-	// it has brought so far, and 🎩 has the hats that its stars open. Then football (sim/match/) and tag (sim/tag/), which everybody on the island plays too.
+	// it has brought so far, and 🎩 has the hats that its stars open. Then the second island (sim/voyage/), football (sim/match/)
+	// and tag (sim/tag/), which are for everybody on the island too.
 	let {
 		choose,
 		start,
 		quest,
 		match,
 		tag,
+		voyage,
 		hats
 	}: {
 		choose: (kind: Shown) => void;
@@ -25,24 +27,61 @@
 		quest: () => void;
 		match: () => void;
 		tag: () => void;
+		voyage: () => void;
 		hats: () => void;
 	} = $props();
 
-	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins the adventure, football and tag
-	const adventure = $derived(view.challenge?.kind === 'quest');
-	const football = $derived(view.challenge?.kind === 'match');
-	const catching = $derived(view.challenge?.kind === 'tag');
+	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins what everybody plays
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
 		carrots: '🏃➜🥕➜🥕',
 		chest: '🚦➜🪙➜🏠',
 		boat: '🚤➜📦➜🐕'
 	};
+	const has = (friend: FriendKind) => view.album.friends.includes(friend);
 </script>
+
+{#snippet together(kind: 'quest' | 'voyage' | 'match' | 'tag', how: string, begin: () => void)}
+	{const on = $derived(view.challenge?.kind === kind)}
+	<button
+		class={{ race: true, on }}
+		data-testid="{kind}-card"
+		aria-label={et.ui[kind]}
+		data-read="ui.{kind}"
+		title={et.ui[kind]}
+		onclick={() => (on ? begin() : choose(kind))}
+	>
+		<span class="picture">
+			{#if view.thumbs[kind]}<img class="goal" src={view.thumbs[kind]} alt="" />{/if}
+			{#if on}<span class="play" data-testid="{kind}-start">▶️</span>{/if}
+		</span>
+		<span class="how">{how}</span>
+		{#if kind === 'quest'}
+			<span class="friends" data-friends={WASHED.filter(has).length}>
+				{#each WASHED as friend (friend)}
+					<img class={{ left: !has(friend) }} src={view.thumbs[`friend.${friend}`]} alt="" />
+				{/each}
+			</span>
+		{:else if kind === 'voyage'}
+			<span class="friends two-only">
+				<img class={{ left: view.locked.includes('snowman') }} src={view.thumbs.snowman} alt="" />
+				<img class={{ left: !has('owl') }} src={view.thumbs['friend.owl']} alt="" />
+			</span>
+		{:else if kind === 'match'}
+			<span class="stars">⚽⚽⚽</span>
+		{:else}
+			<span class="stars">
+				{#each [1, 2, 3] as star (star)}
+					<i class={{ left: star > (view.challenge?.won.tag ?? 0) }}>⭐</i>
+				{/each}
+			</span>
+		{/if}
+	</button>
+{/snippet}
 
 <div
 	class={{ card: true, row: view.others }}
-	style:--n={KINDS.length + 3 * Number(mayBegin) + Number(view.others > 0)}
+	style:--n={KINDS.length + 4 * Number(mayBegin) + Number(view.others > 0)}
 	data-testid="challenge"
 >
 	<div class="cards">
@@ -64,63 +103,10 @@
 			</div>
 		{/if}
 		{#if mayBegin}
-			<button
-				class={{ race: true, on: adventure }}
-				data-testid="quest-card"
-				aria-label={et.ui.quest}
-				data-read="ui.quest"
-				title={et.ui.quest}
-				onclick={() => (adventure ? quest() : choose('quest'))}
-			>
-				<span class="picture">
-					{#if view.thumbs.quest}<img class="goal" src={view.thumbs.quest} alt="" />{/if}
-					{#if adventure}<span class="play" data-testid="quest-start">▶️</span>{/if}
-				</span>
-				<span class="how">🫐➜💦➜🐻</span>
-				<span class="friends" data-friends={view.album.friends.length}>
-					{#each FriendKind.options as kind (kind)}
-						<img
-							class={{ left: !view.album.friends.includes(kind) }}
-							src={view.thumbs[`friend.${kind}`]}
-							alt=""
-						/>
-					{/each}
-				</span>
-			</button>
-			<button
-				class={{ race: true, on: football }}
-				data-testid="match-card"
-				aria-label={et.ui.match}
-				data-read="ui.match"
-				title={et.ui.match}
-				onclick={() => (football ? match() : choose('match'))}
-			>
-				<span class="picture">
-					{#if view.thumbs.match}<img class="goal" src={view.thumbs.match} alt="" />{/if}
-					{#if football}<span class="play" data-testid="match-start">▶️</span>{/if}
-				</span>
-				<span class="how">🏃➜⚽➜🥅</span>
-				<span class="stars">⚽⚽⚽</span>
-			</button>
-			<button
-				class={{ race: true, on: catching }}
-				data-testid="tag-card"
-				aria-label={et.ui.tag}
-				data-read="ui.tag"
-				title={et.ui.tag}
-				onclick={() => (catching ? tag() : choose('tag'))}
-			>
-				<span class="picture">
-					{#if view.thumbs.tag}<img class="goal" src={view.thumbs.tag} alt="" />{/if}
-					{#if catching}<span class="play" data-testid="tag-start">▶️</span>{/if}
-				</span>
-				<span class="how">🫐➜🏃➜🫐</span>
-				<span class="stars">
-					{#each [1, 2, 3] as star (star)}
-						<i class={{ left: star > (view.challenge?.won.tag ?? 0) }}>⭐</i>
-					{/each}
-				</span>
-			</button>
+			{@render together('quest', '🫐➜💦➜🐻', quest)}
+			{@render together('voyage', '⛵➜❄️➜🔍', voyage)}
+			{@render together('match', '🏃➜⚽➜🥅', match)}
+			{@render together('tag', '🫐➜🏃➜🫐', tag)}
 		{/if}
 		{#each KINDS as kind (kind)}
 			{const on = $derived(view.challenge?.kind === kind)}
@@ -289,10 +275,14 @@
 		width: var(--picture);
 		height: min(36px, calc(var(--picture) / 3));
 		display: flex;
+		justify-content: center;
 	}
 	.friends img {
 		width: calc(100% / 7);
 		object-fit: contain;
+	}
+	.two-only img {
+		width: 36%;
 	}
 	i {
 		font-style: normal;

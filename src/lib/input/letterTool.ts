@@ -5,6 +5,7 @@ import type { Vec3 } from '#lib/shared/save.ts';
 import { learn, type Send } from '#lib/learning-client.ts';
 import { isoDay, pick } from '#lib/shared/learning.ts';
 import { pickSlip } from '#lib/shared/slip.ts';
+import { laid } from '#lib/sim/aside.ts';
 import type { World } from '#lib/sim/world.ts';
 
 // "Kus on see täht?": now and then, while nothing else goes on, Kopp says the sound of a letter and the
@@ -39,8 +40,7 @@ const isQuiet = (world: World) =>
 		world.intro ||
 		world.race ||
 		world.find ||
-		world.match ||
-		world.tag ||
+		laid(world) ||
 		world.quest ||
 		world.row ||
 		world.calm

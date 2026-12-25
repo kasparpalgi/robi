@@ -72,7 +72,7 @@ describe('save and load', () => {
 		const { robots, treasures, intro, builds, halted, album, ...rest } = toSave(w, json.savedAt);
 		const { player, ...same } = json;
 		expect(rest).toEqual({ ...same, version: 2, players: [{ id: 'p1', ...player, hat: 0 }] });
-		expect(album).toEqual({ friends: [], stars: 0, rounds: 0 }); // no adventure yet (quest/)
+		expect(album).toEqual({ friends: [], stars: 0, rounds: 0, things: [] }); // no adventure yet (quest/)
 		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(builds).toEqual([]);
 		expect(halted).toEqual([]);

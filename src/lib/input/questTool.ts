@@ -3,6 +3,7 @@ import { voice } from '#lib/audio/voice.ts';
 import { closePanels, nothingOpen, view } from '#lib/game.svelte.ts';
 import { act, me } from '#lib/me.ts';
 import type { FriendKind } from '#lib/shared/save.ts';
+import { animalsHere } from '#lib/sim/animals.ts';
 import { HATS, opened } from '#lib/sim/quest/hats.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
@@ -40,7 +41,7 @@ export function createQuestTool(world: World, jump: (id: string) => void) {
 				wash(id);
 				return true;
 			}
-			const animal = [...world.animals, ...(world.quest?.animals ?? [])].find((a) => a.id === id);
+			const animal = animalsHere(world).find((a) => a.id === id);
 			if (!animal || view.tool !== 'walk') return false;
 			jump(id);
 			sfx.giggle();

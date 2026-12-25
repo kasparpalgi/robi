@@ -36,6 +36,8 @@ const KING_COMES = 3 * SECOND; // after the last animal
 const PARTY = 14 * SECOND;
 const KING_STARS = 5;
 const HIDERS: FriendKind[] = ['cat', 'pig', 'bunny', 'fox', 'hedgehog', 'penguin'];
+/** All that this adventure can bring to the island. */
+export const WASHED: FriendKind[] = [...HIDERS, 'bear'];
 
 export function startQuest(world: World, by: string): Reason | null {
 	if (world.intro) return 'notYet';

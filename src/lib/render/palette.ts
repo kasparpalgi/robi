@@ -4,6 +4,10 @@ export const palette = {
 	sand: [0xf2e2b0, 0xeedaa2],
 	dirt: [0xc9a27e, 0xc09872],
 	rock: [0xbab8b3, 0xb0aea9],
+	// The second island (sim/voyage/):
+	snow: [0xf7fbff, 0xeef5fc, 0xfdfeff],
+	ice: [0xa9dcf0, 0xb9e5f5, 0x9bd3ec],
+	bark: [0x9a6b4c, 0x8c6043],
 	// The 12 building colours, in the order of the colour index (world.ts COLORS).
 	blocks: [
 		0xff8a8a, 0xffb870, 0xffdf6b, 0xc5e384, 0x8fd18b, 0x6fd0c8, 0x7cc3e6, 0x8fa8f0, 0xb39ddb,

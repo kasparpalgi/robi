@@ -72,6 +72,15 @@ export const piilu: Lines = {
 	boatCheer: ['🎉🚤', 'Vahva sõit! Te mõlemad olete osavad kaptenid!'],
 	boatWon: ['🏆🚤', 'Sina võitsid! Sa oled tõeline kapten!'],
 	boatLost: ['🤗🔁', 'Tubli sõit, seekord jõudsin ma enne. Proovime uuesti!'],
+	// The second island (sim/voyage/).
+	voyageHow: ['⛵❄️🔍', 'Sõidame laevaga saladuste saarele! Seal on kolm salakohta.'],
+	voyageStart: ['⛵❄️', 'Kõik laevale! Sõidame lumisele saarele.'],
+	voyageHere: ['🏔️🔍', 'Kohal! Siin on kolm salakohta, otsime need üles!'],
+	voyageFall: ['💧⛄', 'Kose taga on koobas! Lumememme leiad nüüd kodus asjade alt.'],
+	voyageTree: ['🌳🦉', 'Õõnsas puus elab öökull! Ta tuleb meiega koju kaasa.'],
+	voyageBridge: ['🌉⭐', 'Silla all olid tähed peidus! Nende eest saad uusi mütse.'],
+	voyageAll: ['🎉⛵', 'Hurraa, kõik salakohad on leitud! Vajuta laevale, kui tahad koju.'],
+	voyageBack: ['🏝️👋', 'Jälle kodus! Siin on kõik nii, nagu jäi.'],
 	// A row of cards (sim/robots/row.ts).
 	rowStart: ['🃏👍', 'Kaardid käes! Lähen täpselt selles järjekorras.'],
 	rowDone: ['🃏✅', 'Kõik kaardid on läbi! Mis me järgmiseks teeme?'],

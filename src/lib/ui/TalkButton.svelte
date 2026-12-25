@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { voice } from '#lib/audio/voice.ts';
-	import { closePanels, view } from '#lib/game.svelte.ts';
+	import { closePanels, islandWaits, view } from '#lib/game.svelte.ts';
 	import { createTalk } from '#lib/input/talk.ts';
 	import type { RobotId } from '#lib/shared/save.ts';
 	import HoldToTalk from './HoldToTalk.svelte';
@@ -27,7 +27,7 @@
 	}
 </script>
 
-{#if view.mic && !view.intro && !view.ending && !view.placing && !view.race && !view.find && !view.match && !view.tag && !view.making}
+{#if view.mic && !view.intro && !view.ending && !view.placing && !view.race && !view.find && !islandWaits() && !view.making}
 	<div>
 		<HoldToTalk
 			{heard}

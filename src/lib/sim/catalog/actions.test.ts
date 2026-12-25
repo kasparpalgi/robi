@@ -34,6 +34,7 @@ describe('every object in the catalogue', () => {
 		'%s can be placed, tapped and removed again',
 		(id) => {
 			const w = flatWorld();
+			w.album.things = ['snowman']; // locked until the child finds it (voyage/)
 			p1(w).pos = [31, 1, 28];
 			expect(apply(w, place(id, [30, 1, 30])).ok).toBe(true);
 			expect(tap(w)).toEqual({ ok: true, undo: [] });

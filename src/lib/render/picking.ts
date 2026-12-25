@@ -1,3 +1,4 @@
+import { animalsHere } from '#lib/sim/animals.ts';
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
 import { laneBox } from '#lib/sim/course.ts';
@@ -115,7 +116,7 @@ export function pickRobot(world: World, origin: V, dir: V): RobotId | null {
 
 /** What the player `by` can wash under a ray, or a friend that is clean already. The boxes are wide: small fingers, and it moves. */
 export function pickAnimal(world: World, by: string, origin: V, dir: V): string | null {
-	const friends = [...world.animals, ...(world.quest?.animals ?? [])]
+	const friends = animalsHere(world)
 		.filter((a) => a.kind !== 'hen' && a.kind !== 'frog')
 		.map(({ id, pos }) => ({ id, pos }));
 	const boxes = [...friends, ...dirtyFor(world, by)].map(

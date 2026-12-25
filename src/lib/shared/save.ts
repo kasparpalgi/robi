@@ -72,14 +72,24 @@ export type Halted = z.infer<typeof Halted>;
 export const Treasure = z.object({ id: z.string(), at: Vec3, found: z.boolean() });
 export type Treasure = z.infer<typeof Treasure>;
 
-/** The animals that jam has covered in the adventure (sim/quest/). A bear is inside the king. */
-export const FriendKind = z.enum(['cat', 'pig', 'bunny', 'fox', 'hedgehog', 'penguin', 'bear']);
+/** The animals that jam has covered in the adventure (sim/quest/). A bear is inside the king. The owl lives on the second island (sim/voyage/). */
+export const FriendKind = z.enum([
+	'cat',
+	'pig',
+	'bunny',
+	'fox',
+	'hedgehog',
+	'penguin',
+	'bear',
+	'owl'
+]);
 export type FriendKind = z.infer<typeof FriendKind>;
 /** What the adventures have brought to the island. It belongs to everybody who plays there. */
 export const Album = z.object({
 	friends: z.array(FriendKind).default([]), // washed clean: they live on the island
 	stars: int.min(0).default(0), // found so far. They open the hats
-	rounds: int.min(0).default(0) // how many times the king has been washed
+	rounds: int.min(0).default(0), // how many times the king has been washed
+	things: z.array(z.string()).default([]) // task 051: objects found on the second island (sim/voyage/)
 });
 export type Album = z.infer<typeof Album>;
 

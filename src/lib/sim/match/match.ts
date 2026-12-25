@@ -6,7 +6,7 @@ import { playerOf, stillLeads } from '../players.ts';
 import { say } from '../robots/speak.ts';
 import type { Player, World } from '../world.ts';
 import { newBall, roll, type Ball } from './ball.ts';
-import { inside, layField } from './field.ts';
+import { inside, layField, placeField } from './field.ts';
 import { kickOff, rejoice, SECOND } from './places.ts';
 import { play, runRobots } from './play.ts';
 import { here, isRobot, teamUp, type Mate, type Side } from './team.ts';
@@ -41,7 +41,8 @@ export function startMatch(world: World, by: string): Reason | null {
 	if (world.intro) return 'notYet';
 	if (world.match && world.match.step !== 'over') return 'playing';
 	endMatch(world);
-	const { before, at } = pause(world, by);
+	const before = pause(world);
+	const at = placeField(world, playerOf(world, by).pos);
 	const goals: Match['goals'] = [0, 0];
 	const mates = teamUp(world, { mates: [], goals });
 	layField(world, at);

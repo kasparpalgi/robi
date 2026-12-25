@@ -1,0 +1,31 @@
+> Run with: Opus 5.6 / medium
+
+# 🚗 In Moosiseiklus the car sometimes stops for good on its way to an animal
+
+Follow-up of #51, found while checking it. The bug is older: it came with #50.
+
+## Original Requirement
+
+[NEVER REMOVE]
+
+From #46 "Plan and build more cool stuff": "Like my son plays now with friend. But not the same - rather cooler stuff into existing game." From #50: one drives with 💦 to the next animal, and the one beside washes it.
+
+## What happens
+
+Two sit in the car, 🫐 is on, and the driver presses 💦. Now and then the car stops on the way and never gets any further, however often 💦 is pressed. With the keys one can still drive on.
+
+`tests/e2e/ride-together.e2e.ts` failed by it once in seven runs on 26 Dec 2026 ("Timeout 200000ms … Expected p2"), in a whole suite. The picture showed the car standing beside a tree.
+
+Replayed in the simulation alone (`createWorld(1 + (i % 40) * 977)`, `wake`, 20 + 7 i ticks, a car beside `p1`, both get in, `startQuest`, and `wash` from both every second): in 7 of 234 rounds nothing was washed within 200 seconds,
+while half of the rounds needed 11 seconds or less. It is the same with and without #51. Some of the rounds: i = 26, 108, 139, 145, 221, 223, 224. In each the driver has a path, and the car does not move.
+
+## To do
+
+1. Replay one of those rounds and see what stops the car. To look at first: `findPath` is made for somebody on foot, while a car is wider (`HALF` in `sim/drive/trip.ts`), and `roll` throws the path away when the car did not move. Then 💦 finds the same path again. It may also wait for a robot at work (`ahead`).
+2. Mend it in `sim/drive/`, for a tap on the ground too, not only for 💦.
+3. A test in `drive.test.ts` that replays the rounds above.
+
+## Acceptance criteria
+
+- [ ] In 200 such rounds the car always gets to an animal.
+- [ ] It still waits for people and for robots at work, and does not drive into the water.

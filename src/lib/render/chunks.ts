@@ -14,12 +14,15 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
 	AIR,
+	BARK,
 	COLORS,
 	DIRT,
 	GRASS,
+	ICE,
 	ROCK,
 	SAND,
 	SIZE,
+	SNOW,
 	WATER,
 	blockAt,
 	isSolid,
@@ -35,7 +38,10 @@ const shades: Record<number, readonly number[]> = {
 	[GRASS]: palette.grass,
 	[SAND]: palette.sand,
 	[DIRT]: palette.dirt,
-	[ROCK]: palette.rock
+	[ROCK]: palette.rock,
+	[SNOW]: palette.snow,
+	[ICE]: palette.ice,
+	[BARK]: palette.bark
 };
 
 /** A small, fixed hash so neighbouring blocks get slightly different shades. */

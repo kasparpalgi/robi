@@ -27,6 +27,7 @@ import { clockOf } from '#lib/sim/tick.ts';
 import type { Card, Condition } from '#lib/sim/robots/row.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { letterOf } from '#lib/sim/letters.ts';
+import { stillHidden } from '#lib/sim/treasure.ts';
 import { blockAt, type Player, type World } from '#lib/sim/world.ts';
 
 // The few values the HUD shows, as $state copies. Never the world itself: the simulation runs
@@ -34,7 +35,7 @@ import { blockAt, type Player, type World } from '#lib/sim/world.ts';
 
 type Avatar = Player['avatar'];
 type Params = Record<string, unknown>; // of a blueprint: an idea may ask for a longer bridge
-export type Shown = Game | 'quest' | 'match' | 'tag'; // what the 🏆 card has
+export type Shown = Game | 'quest' | 'match' | 'tag' | 'voyage'; // what the 🏆 card has
 export const WISH = 'wish';
 export type Tool = 'walk' | 'build' | 'erase' | 'object';
 
@@ -81,7 +82,7 @@ export const view = $state({
 	clock: { day: 1, minute: 8 * 60 }, // whole game minutes
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
-	challenge: null as { kind: Shown; won: Record<RaceKind | 'tag', number> } | null, // the 🏆 card: the race (or "Loe ja leia", football, tag or the adventure) it is about, and the stars won
+	challenge: null as { kind: Shown; won: Record<RaceKind | 'tag', number> } | null, // the 🏆 card: the race (or "Loe ja leia", football, tag, the adventure or the second island) it is about, and the stars won
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
 	find: null as {
@@ -94,6 +95,7 @@ export const view = $state({
 	} | null,
 	match: null as ReturnType<typeof matchScreen>, // football (input/matchTool.ts)
 	tag: null as ReturnType<typeof tagScreen>, // tag with jam (input/tagTool.ts)
+	voyage: null as ReturnType<typeof voyageScreen>, // the second island (input/voyageTool.ts)
 	// The adventure (input/questTool.ts), what it has brought to the island so far, and at its end what is new.
 	quest: null as ReturnType<typeof questScreen>,
 	album: { friends: [] as FriendKind[], stars: 0, hat: 0 },
@@ -130,12 +132,14 @@ export const view = $state({
 	ending: false // the session is over: the robots go home, and the buttons are gone
 });
 
+/** Football, tag or the second island: it is laid over the island for everybody (sim/laid.ts), and the island waits. */
+export const islandWaits = () => Boolean(view.match || view.tag || view.voyage);
+
 /** Is a control on screen? The intro shows them one at a time (sim/onboarding.ts). */
 export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
-	!view.match &&
-	!view.tag &&
+	!islandWaits() &&
 	(view.visitor || view.find
 		? control === 'look' || (control === 'race' && !view.find)
 		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));
@@ -163,8 +167,7 @@ export const nothingOpen = () =>
 	!(
 		view.race ||
 		view.find ||
-		view.match ||
-		view.tag ||
+		islandWaits() ||
 		view.ending ||
 		view.hearing ||
 		view.thinking ||
@@ -247,6 +250,18 @@ const tagScreen = (world: World) => {
 	};
 };
 
+/** What the screen needs to know about the second island. */
+const voyageScreen = (world: World) => {
+	const { voyage } = world;
+	if (!voyage) return null;
+	return {
+		step: voyage.step,
+		found: [...voyage.found],
+		stars: voyage.stars.map((s) => s.got).sort((a, b) => Number(b) - Number(a)),
+		mine: stillLeads(world, voyage.by, me) // this player may sail home
+	};
+};
+
 /** The question that this page's player has asked, or is being asked. */
 const askScreen = (world: World) => {
 	const { ask } = world;
@@ -269,7 +284,7 @@ const askScreen = (world: World) => {
 export function syncView(world: World) {
 	const { day, minute } = clockOf(world.time);
 	const m = Math.floor(minute);
-	const locked = world.treasures.flatMap((t) => (t.found ? [] : [t.id]));
+	const locked = stillHidden(world);
 	if (locked.join() !== view.locked.join()) view.locked = locked;
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
 	const helpers = ROBOT_IDS.filter((id) => toHelp(world, id));
@@ -283,6 +298,8 @@ export function syncView(world: World) {
 	if (JSON.stringify(match) !== JSON.stringify(view.match)) view.match = match;
 	const tag = tagScreen(world);
 	if (JSON.stringify(tag) !== JSON.stringify(view.tag)) view.tag = tag;
+	const voyage = voyageScreen(world);
+	if (JSON.stringify(voyage) !== JSON.stringify(view.voyage)) view.voyage = voyage;
 	const album = {
 		friends: world.album.friends,
 		stars: world.album.stars,

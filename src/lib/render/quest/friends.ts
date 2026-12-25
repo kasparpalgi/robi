@@ -12,13 +12,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { FriendKind } from '#lib/shared/save.ts';
 import { add, ball, box, mat, type V } from '../sea/parts.ts';
 
-// The animals that the adventure brings to the island (sim/quest/), built from primitives: big heads, small bodies, all
+// The animals that the adventure (sim/quest/) and the second island (sim/voyage/) bring home, built from primitives: big heads, small bodies, all
 // a block high and looking towards +z. The bear is bigger.
 
 interface Look {
 	fur: number;
 	belly: number;
-	ears: 'cat' | 'long' | 'round' | 'flop' | null;
+	ears: 'cat' | 'long' | 'round' | 'flop' | 'tuft' | null;
 	size?: number;
 }
 const LOOKS: Record<FriendKind, Look> = {
@@ -28,7 +28,8 @@ const LOOKS: Record<FriendKind, Look> = {
 	fox: { fur: 0xff7f3f, belly: 0xfff3df, ears: 'cat' },
 	hedgehog: { fur: 0xe9c79c, belly: 0xf8e6cb, ears: 'round' },
 	penguin: { fur: 0x3d4a6b, belly: 0xffffff, ears: null },
-	bear: { fur: 0xa8703f, belly: 0xe2b98a, ears: 'round', size: 1.45 }
+	bear: { fur: 0xa8703f, belly: 0xe2b98a, ears: 'round', size: 1.45 },
+	owl: { fur: 0xb98a5e, belly: 0xfff3df, ears: 'tuft' }
 };
 const dark = mat(0x2f2b3a, { roughness: 0.25 });
 const white = mat(0xffffff);
@@ -85,6 +86,17 @@ export function friendBody(kind: FriendKind): Group {
 			Math.PI / 2;
 		for (const x of [-1, 1])
 			add(body, ball(0.13), skin, [x * 0.28, 0.32, 0], [0.35, 1.3, 0.8]).rotation.z = x * 0.35;
+	} else if (kind === 'owl') {
+		// Two big pale discs round big eyes, a small beak and wings.
+		for (const x of [-1, 1]) {
+			add(body, ball(0.16), pale, [x * 0.13, HEAD + 0.03, FACE - 0.1], [1, 1.05, 0.6]);
+			add(body, ball(0.085), dark, [x * 0.13, HEAD + 0.04, FACE - 0.03], [1, 1.1, 0.6]);
+			add(body, ball(0.03), white, [x * 0.13 + 0.025, HEAD + 0.08, FACE + 0.015]);
+			add(body, ball(0.15), mat(0x8f6540), [x * 0.27, 0.34, -0.02], [0.4, 1.25, 0.9]).rotation.z =
+				x * 0.2;
+		}
+		add(body, new ConeGeometry(0.05, 0.13, 6), orange, [0, HEAD - 0.06, FACE + 0.01]).rotation.x =
+			Math.PI * 0.8;
 	} else {
 		add(body, ball(0.13), pale, [0, HEAD - 0.08, FACE - 0.07], [1.15, 0.8, 0.9]);
 		nose([0, HEAD - 0.03, FACE + 0.045], [1, 0.8, 0.8]);
@@ -107,7 +119,10 @@ function ear(
 	skin: ReturnType<typeof mat>,
 	inner: ReturnType<typeof mat>
 ) {
-	if (kind === 'cat') {
+	if (kind === 'tuft') {
+		add(to, new ConeGeometry(0.075, 0.24, 5), skin, [x * 0.21, HEAD + 0.31, 0.04]).rotation.z =
+			-x * 0.55;
+	} else if (kind === 'cat') {
 		add(to, new ConeGeometry(0.11, 0.22, 4), skin, [x * 0.19, HEAD + 0.33, 0.03]).rotation.z =
 			-x * 0.25;
 		add(to, new ConeGeometry(0.06, 0.13, 4), inner, [x * 0.19, HEAD + 0.31, 0.08]).rotation.z =

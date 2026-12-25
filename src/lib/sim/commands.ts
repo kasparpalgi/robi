@@ -8,6 +8,7 @@ import { inMatch } from './match/match.ts';
 import { inFind } from './find.ts';
 import { inRace } from './race.ts';
 import { inTag } from './tag/tag.ts';
+import { inVoyage } from './voyage/voyage.ts';
 import { perform, type Command, type Edit, type Reason, type WorldCommand } from './rules.ts';
 
 // Commands are the only way to change the world (doc/plan/03-architecture.md). `apply` runs one
@@ -29,8 +30,11 @@ export function apply(world: World, cmd: Command, group?: string | null, by = P1
 		return { ok: false, reason: 'unknownPlayer' };
 	if (world.race && !inRace(world.race, cmd, by)) return { ok: false, reason: 'racing' };
 	if (world.find && !inFind(world.find, cmd, by)) return { ok: false, reason: 'finding' };
-	if ((world.match && !inMatch(cmd)) || (world.tag && !inTag(cmd)))
-		return { ok: false, reason: 'playing' };
+	const waits =
+		(world.match && !inMatch(cmd)) ||
+		(world.tag && !inTag(cmd)) ||
+		(world.voyage && !inVoyage(world.voyage, cmd));
+	if (waits) return { ok: false, reason: 'playing' };
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t, by);
 	if (cmd.t === 'answer') return answer(world, cmd.yes, by);
 	const ask = isRemoval(cmd) ? question(world, cmd, by) : null;

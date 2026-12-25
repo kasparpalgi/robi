@@ -2,7 +2,7 @@ import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save
 import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
-import { laid } from './aside.ts';
+import { onField } from './aside.ts';
 import { blocked, fits } from './collide.ts';
 import { driveOver } from './drive/tricks.ts';
 import { getIn, getOut, onFoot, rideable, ridersOf, wayTo } from './drive/seats.ts';
@@ -25,6 +25,7 @@ import { startRow, type Card } from './robots/row.ts';
 import type { Task } from './robots/validate.ts';
 import { endTag, leaveTag, startChase, startTag, stopChase } from './tag/tag.ts';
 import { locked } from './treasure.ts';
+import { endVoyage, leaveVoyage, startVoyage } from './voyage/voyage.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type Player, type World } from './world.ts';
 import { hypot } from './hypot.ts';
 
@@ -77,6 +78,9 @@ export type Command =
 	| { t: 'startTag'; pace: number } // how fast the robots run, in blocks a second
 	| { t: 'chase'; id?: string } // runs after somebody clean, or after the nearest
 	| { t: 'leaveTag' }
+	// By ship to the second island (voyage/), with everybody:
+	| { t: 'startVoyage' }
+	| { t: 'leaveVoyage' }
 	// "Loe ja leia" with somebody on another computer (find.ts):
 	| { t: 'startFind' }
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
@@ -123,7 +127,7 @@ export type Reason =
 	| 'notFinding'
 	| 'questing' // an adventure goes on already
 	| 'noQuest'
-	| 'playing' // not while football or tag goes on
+	| 'playing' // not while football or tag goes on, or on the second island
 	| 'notPlaying'
 	| 'clean' // there is no jam on it
 	| 'jammed' // first the jam has to come off the player itself
@@ -286,6 +290,10 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return startChase(world, by, cmd.id);
 		case 'leaveTag':
 			return leaveTag(world, by);
+		case 'startVoyage':
+			return startVoyage(world, by);
+		case 'leaveVoyage':
+			return leaveVoyage(world, by);
 		case 'startFind':
 			return startFind(world, by);
 		case 'findThings':
@@ -309,6 +317,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			endFind(world);
 			endMatch(world);
 			endTag(world);
+			endVoyage(world);
 			endQuest(world);
 			sendHome(world);
 			return null;
@@ -319,7 +328,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 export function walkTo(world: World, p: Player, at: Vec3) {
 	endRide(p); // a tap to walk gets off, at the end of the ride
 	const { race } = world;
-	const field = laid(world);
+	const field = onField(world);
 	const within = race ? laneBox(race, 0) : field ? grass(field.at) : undefined;
 	p.path = wayTo(world, p, at, within);
 	if (race) p.path = upToStep(p, p.path);

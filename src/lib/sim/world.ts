@@ -25,6 +25,8 @@ import type { Race } from './race.ts';
 import type { Ride } from './ride.ts';
 import type { Row } from './robots/row.ts';
 import type { Tag } from './tag/tag.ts';
+import type { Secret } from './voyage/isle.ts';
+import type { Voyage } from './voyage/voyage.ts';
 
 // The world's state: the block grid, the objects, the players and the clock. Only sim commands
 // (commands.ts) and the tick (tick.ts) change it. The renderer reads it.
@@ -47,7 +49,11 @@ export const DIRT = 50;
 export const SAND = 51;
 export const ROCK = 52;
 export const WATER = 53;
-export const isBlock = (b: number) => Number.isInteger(b) && b >= 1 && b <= WATER;
+// Only on the second island (voyage/isle.ts):
+export const SNOW = 54;
+export const ICE = 55;
+export const BARK = 56;
+export const isBlock = (b: number) => Number.isInteger(b) && b >= 1 && b <= BARK;
 /** Water is a block you can walk and build into. */
 export const isSolid = (b: number) => b !== AIR && b !== WATER;
 
@@ -76,6 +82,10 @@ export type GameEvent =
 	| { t: 'caught'; id: string; by: string; at: [number, number, number] }
 	| { t: 'tagWon'; won: string[] }
 	| { t: 'tagOver' }
+	// The second island (voyage/): the ship leaves, lands or turns home, a secret place is found, and home again
+	| { t: 'voyageStep'; step: Voyage['step'] }
+	| { t: 'secret'; place: Secret; by: string; at: [number, number, number] }
+	| { t: 'voyageOver' }
 	// A car over a ramp, through a puddle, against a cone, or past three of them (drive/tricks.ts)
 	| {
 			t: 'trick';
@@ -163,8 +173,9 @@ export interface World {
 	find: Find | null; // a round of "Loe ja leia", while it lasts (find.ts). Not saved either
 	match: Match | null; // football, while it lasts (match/match.ts). Not saved either: a save has the island without it
 	tag: Tag | null; // tag with jam, in the same way (tag/tag.ts)
+	voyage: Voyage | null; // on the second island, in the same way (voyage/voyage.ts)
 	quest: Quest | null; // the adventure with the animals in jam, while it lasts (quest/quest.ts). Not saved
-	album: Album; // the friends and stars from it
+	album: Album; // the friends and stars from it, and from the second island
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
 	events: GameEvent[];
 	undo: UndoEntry[]; // everybody's, the newest last. Not saved
@@ -200,6 +211,14 @@ export function blockAt(world: World, x: number, y: number, z: number): number {
 export function setBlock(world: World, at: Vec3, block: number) {
 	world.blocks[index(...at)] = block;
 	world.events.push({ t: 'blockChanged', at });
+}
+
+/** Makes all the blocks these, and tells only of those that change. */
+export function layBlocks(world: World, blocks: Uint8Array) {
+	blocks.forEach((b, i) => {
+		if (b === world.blocks[i]) return;
+		setBlock(world, [i % SX, Math.floor(i / (SX * SZ)), Math.floor(i / SX) % SZ], b);
+	});
 }
 
 /** Puts, replaces (same id) or removes (null) an object. */
@@ -253,6 +272,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		find: null,
 		match: null,
 		tag: null,
+		voyage: null,
 		quest: null,
 		album: Album.parse({}),
 		challenge: Challenge.parse({}),

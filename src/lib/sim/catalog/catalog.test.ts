@@ -6,12 +6,13 @@ import { CATEGORIES, catalog, defOf, inCategory } from './index.ts';
 const defs = Object.values(catalog);
 
 describe('the catalogue', () => {
-	it('has 30 objects in 6 categories, each with at least one, and hides the rest', () => {
-		expect(defs.filter((d) => !d.hidden)).toHaveLength(30);
-		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(['station', 'chest', 'letter']);
+	it('has 31 objects in 6 categories, each with at least one, and hides the rest', () => {
+		expect(defs.filter((d) => !d.hidden)).toHaveLength(31);
+		const hidden = ['station', 'chest', 'letter', 'ship'];
+		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(hidden);
 		expect(CATEGORIES).toHaveLength(6);
 		for (const c of CATEGORIES) expect(inCategory(c).length).toBeGreaterThan(0);
-		expect(CATEGORIES.map((c) => inCategory(c).length)).toEqual([5, 5, 5, 8, 5, 2]);
+		expect(CATEGORIES.map((c) => inCategory(c).length)).toEqual([5, 5, 5, 8, 5, 3]);
 	});
 
 	it('finds its own ids and nothing else', () => {
@@ -58,9 +59,9 @@ describe('the catalogue', () => {
 		expect(catalog.slide.exit).toBeDefined();
 	});
 
-	it('lets only trees, flowers, balloons, rockets and pools change size', () => {
+	it('lets only trees, flowers, balloons, rockets, pools and snowmen change size', () => {
 		const sized = defs.filter((d) => d.sizes.length > 1).map((d) => d.id);
-		expect(sized.sort()).toEqual(['balloon', 'flower', 'pool', 'rocket', 'tree']);
+		expect(sized.sort()).toEqual(['balloon', 'flower', 'pool', 'rocket', 'snowman', 'tree']);
 	});
 
 	it('gives the car, boat and flag a second colour', () => {

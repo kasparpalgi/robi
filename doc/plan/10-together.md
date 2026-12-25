@@ -92,4 +92,6 @@ That is enough for building together, and it needs no WebSocket server beside ad
 (rows 2 and 8) → `036` ↶ for one's own (row 4) → `037` profiles (rows 6 and 7) → `038` "Loe ja leia", the first game for two.
 
 **Built in 048:** ⚽ Jalgpall, football for everybody on the shared island (12). It is commands and ticks too, so every page has the same ball. Unlike the adventure, the island waits meanwhile, on all the pages.
+
+**Built in 051:** ⛵ Saladuste saar, a second island (12). Everybody sails there together: the whole island is swapped by a command, on every page in the same tick, and swapped back.
 The own avatar is not drawn ahead of the server here: the ball is not either, and a foot has to be where the ball is hit.

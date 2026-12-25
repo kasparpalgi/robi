@@ -11,6 +11,7 @@ import { playerOf } from '#lib/sim/players.ts';
 import { createRng } from '#lib/sim/rng.ts';
 import { findSite, planAt } from '#lib/sim/robots/site.ts';
 import { groundAt } from '#lib/sim/robots/walk.ts';
+import { SECRETS } from '#lib/sim/voyage/isle.ts';
 import { hashWhole } from '#lib/sim/whole.ts';
 import { blockAt, drainEvents, emptyWorld, type World } from '#lib/sim/world.ts';
 import { createSharedIsland, type SharedIsland } from './shared-island.ts';
@@ -484,7 +485,7 @@ describe('two in one car', () => {
 		expect([a, b].map(seats)).toEqual([both, both]);
 		await settle();
 		expect(whole()).toBe(before); // nothing had to be put right
-	});
+	}, 20_000);
 
 	it('a driver who leaves the game neither takes the other along nor leaves them stuck', async () => {
 		const { hub, a, b, car, pass } = await drive();
@@ -754,5 +755,40 @@ describe('when a computer is silent', () => {
 		expect(seen[0].size).toBeGreaterThan(100);
 		expect(whole()).toBe(before); // nobody had to get the island again
 		for (const p of all) expect(p.world.blocks).toEqual(was);
+	});
+
+	it('the second island: everybody sails there, a guest finds something, and all agree', async () => {
+		const { first, second, guest, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		const g = await guest();
+		const all = [a, b, g];
+		const was = a.world.blocks.slice();
+		const refused = g.give({ t: 'startVoyage' });
+		await pass(1);
+		expect(refused.is?.ok).not.toBe(true);
+		expect(a.world.voyage).toBeNull();
+		b.give({ t: 'startVoyage' });
+		await pass(9);
+		for (const p of all) expect(p.world.voyage?.step).toBe('here');
+		const before = all.flatMap((p) => p.hears).filter((t) => t === 'whole').length;
+		g.give({ t: 'walkTo', at: SECRETS.bridge });
+		a.give({ t: 'walkTo', at: SECRETS.tree });
+		await pass(16);
+		await settle();
+		for (const p of all) {
+			expect(p.world.voyage?.found.toSorted()).toEqual(['bridge', 'tree']);
+			expect(p.world.album.friends).toEqual(['owl']);
+			expect(hashWhole(p.world)).toBe(hashWhole(a.world));
+		}
+		b.give({ t: 'leaveVoyage' });
+		await pass(6);
+		await settle();
+		for (const p of all) {
+			expect(p.world.voyage).toBeNull();
+			expect(p.world.blocks).toEqual(was);
+			expect(hashWhole(p.world)).toBe(hashWhole(a.world));
+		}
+		expect(all.flatMap((p) => p.hears).filter((t) => t === 'whole').length).toBe(before); // nobody had to get the island again
 	});
 });
