@@ -22,3 +22,5 @@ and the same way like in stage 1 and you could tell to come and you could speak 
 4. "Tule siia": face tracking to turn, ultrasonic to stop at 40 cm. Avoiding obstacles always wins.
 5. A place for the robot's own code, so that a 🛠️ wish about the robot becomes a task there.
 6. Camera off until the parent has decided about it.
+
+_GitHub issue #44 — end the commit subject with `(#44)`._
