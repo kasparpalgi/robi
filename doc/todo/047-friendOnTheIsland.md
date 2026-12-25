@@ -33,3 +33,5 @@ the shared island (`server/gate.ts`, `server/turns.ts`). The family's own device
 - [ ] With the switch off, everything is as before.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #47 — end the commit subject with `(#47)`._
