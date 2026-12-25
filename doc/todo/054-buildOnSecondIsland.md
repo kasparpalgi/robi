@@ -31,3 +31,5 @@ The plan for all of it: `doc/plan/12-adventures.md`.
 - [ ] Nobody can shut a secret place, or themselves, in.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #54 — end the commit subject with `(#54)`._
