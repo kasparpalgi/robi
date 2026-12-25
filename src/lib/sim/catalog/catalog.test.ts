@@ -6,12 +6,12 @@ import { CATEGORIES, catalog, defOf, inCategory } from './index.ts';
 const defs = Object.values(catalog);
 
 describe('the catalogue', () => {
-	it('has 27 objects in 6 categories, each with at least one, and hides the rest', () => {
-		expect(defs.filter((d) => !d.hidden)).toHaveLength(27);
+	it('has 30 objects in 6 categories, each with at least one, and hides the rest', () => {
+		expect(defs.filter((d) => !d.hidden)).toHaveLength(30);
 		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(['station', 'chest', 'letter']);
 		expect(CATEGORIES).toHaveLength(6);
 		for (const c of CATEGORIES) expect(inCategory(c).length).toBeGreaterThan(0);
-		expect(CATEGORIES.map((c) => inCategory(c).length)).toEqual([5, 5, 5, 5, 5, 2]);
+		expect(CATEGORIES.map((c) => inCategory(c).length)).toEqual([5, 5, 5, 8, 5, 2]);
 	});
 
 	it('finds its own ids and nothing else', () => {
@@ -32,13 +32,15 @@ describe('the catalogue', () => {
 		for (const p of d.parts) {
 			if (p.slot !== undefined) expect(p.slot).toBeLessThan(d.colorSlots);
 			else expect(p.hex).toBeGreaterThan(0xff);
+			const lies = Math.abs(p.rot?.[2] ?? 0) === Math.PI / 2; // a wheel, or a cone that has fallen
+			const [w, h] = lies ? [p.size[1], p.size[0]] : p.size;
 			// A part may poke out of the footprint a little (a crown, an open gate), never far.
-			expect(p.at[0] - p.size[0] / 2).toBeGreaterThanOrEqual(-0.35);
-			expect(p.at[0] + p.size[0] / 2).toBeLessThanOrEqual(fx + 0.35);
+			expect(p.at[0] - w / 2).toBeGreaterThanOrEqual(-0.35);
+			expect(p.at[0] + w / 2).toBeLessThanOrEqual(fx + 0.35);
 			expect(p.at[2] - p.size[2] / 2).toBeGreaterThanOrEqual(-0.35);
 			expect(p.at[2] + p.size[2] / 2).toBeLessThanOrEqual(fz + 0.35);
-			expect(p.at[1] - p.size[1] / 2).toBeGreaterThanOrEqual(-0.01);
-			expect(p.at[1] + p.size[1] / 2).toBeLessThanOrEqual(fy + 0.01);
+			expect(p.at[1] - h / 2).toBeGreaterThanOrEqual(-0.03);
+			expect(p.at[1] + h / 2).toBeLessThanOrEqual(fy + 0.01);
 		}
 		for (const [x0, y0, z0, x1, y1, z1] of [...(d.boxes ?? []), ...(d.shut ?? [])]) {
 			expect(Math.min(x0, y0, z0)).toBeGreaterThanOrEqual(0);

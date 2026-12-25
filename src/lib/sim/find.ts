@@ -42,6 +42,7 @@ export function startFind(world: World, by: string): Reason | null {
 	endRide(p);
 	stand(p);
 	world.find = { by, before: islandNow(world) };
+	p.seat = null; // the car waits: `before` has it
 	return null;
 }
 

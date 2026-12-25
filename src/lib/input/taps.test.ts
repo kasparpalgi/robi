@@ -1,15 +1,19 @@
 import { expect, test, vi } from 'vitest';
 import { voice } from '#lib/audio/voice.ts';
 import { view } from '#lib/game.svelte.ts';
+import { playAs } from '#lib/me.ts';
+import { apply } from '#lib/sim/commands.ts';
 import { startQuest } from '#lib/sim/quest/quest.ts';
 import { grass } from '#lib/sim/match/field.ts';
 import { startMatch } from '#lib/sim/match/match.ts';
 import { startTag } from '#lib/sim/tag/tag.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
+import { newPlayer } from '#lib/sim/players.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
 import { setObject } from '#lib/sim/world.ts';
 import { createMatchTool } from './matchTool.ts';
 import { createQuestTool } from './questTool.ts';
+import { createRideTool } from './rideTool.ts';
 import { createTagTool } from './tagTool.ts';
 import { createTaps } from './taps.ts';
 
@@ -26,7 +30,18 @@ test('a shut chest opens with 🧱 in hand, and an open one takes a block like a
 	const tool = { tryTap, select: () => {} } as unknown as Args[2];
 	const [orders, diary, find] = [{}, {}, {}] as [Args[3], Args[4], Args[5]];
 	const [quest, match] = [{}, {}] as [Args[6], Args[7]];
-	const taps = createTaps(world, renderer, tool, orders, diary, find, quest, match, {} as Args[8]);
+	const taps = createTaps(
+		world,
+		renderer,
+		tool,
+		orders,
+		diary,
+		find,
+		quest,
+		match,
+		{} as Args[8],
+		{} as Args[9]
+	);
 	view.tool = 'build';
 
 	taps.tap(1, 1);
@@ -91,4 +106,39 @@ test('in tag a tap near somebody clean runs after them, and any other one walks'
 	me.jam = false;
 	tag.tap([x + 1, y, z]);
 	expect(me.after).toBeNull();
+});
+
+test('in a car a tap drives there, one on the car gets out, and a guest only sits beside', () => {
+	const world = flatWorld();
+	const at = [34, 1, 32];
+	setObject(world, 'car', { id: 'car', defId: 'car', at, rot: 0, size: 'M', colors: [] } as never);
+	let [id, cell]: [string | null, number[] | null] = [null, [40, 1, 40]];
+	const select = vi.fn();
+	const renderer = { pickObject: () => id, pick: () => cell } as unknown as Args[1];
+	const ride = createRideTool(world, renderer, select);
+	expect(ride.tap(1, 1)).toBe(false); // on foot it is a tap like any other
+	const sit = { t: 'tapObject', id: 'car' } as const;
+	apply(world, sit);
+	expect(ride.tap(1, 1)).toBe(true);
+	expect(p1(world).path.at(-1)).toEqual([40, 1, 40]);
+
+	world.players.set('p2', newPlayer([36.5, 1, 32.5]));
+	[view.visitor, id, cell] = [true, 'car', null];
+	playAs('p2');
+	expect(ride.tap(1, 1)).toBe(true);
+	expect(world.players.get('p2')!.seat).toEqual({ in: 'car', wheel: false });
+	expect(ride.tap(1, 1)).toBe(true);
+	expect(world.players.get('p2')!.seat).toBeNull();
+	expect(select).not.toHaveBeenCalled();
+	[view.visitor] = [false];
+	playAs('p1');
+	ride.out();
+	expect(p1(world).seat).toBeNull();
+	expect(select).toHaveBeenCalledWith('car');
+
+	view.visitor = true;
+	playAs('p2');
+	expect(ride.tap(1, 1)).toBe(false); // nobody drives it
+	view.visitor = false;
+	playAs('p1');
 });

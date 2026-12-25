@@ -12,7 +12,10 @@ export const BUILT: Record<string, string> = {
 	fenceRing: 'aia',
 	animalPen: 'loomaaia',
 	castle: 'lossi',
-	path: 'raja'
+	path: 'raja',
+	ramp: 'rambi',
+	cones: 'koonuste rea',
+	puddle: 'lombi'
 };
 export const PLANTED: Record<string, string> = {
 	carrot: 'porgandeid',

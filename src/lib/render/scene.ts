@@ -8,7 +8,7 @@ import {
 	Vector3,
 	WebGLRenderer
 } from 'three';
-import { me } from '#lib/me.ts';
+import { me, myPlayer } from '#lib/me.ts';
 import { P1, type RobotId, type Rot, type Size, type Vec3 } from '#lib/shared/save.ts';
 import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
@@ -36,6 +36,7 @@ import { createAnimals } from './animals.ts';
 import { createQuestView } from './quest/index.ts';
 import { createMatchView } from './match/index.ts';
 import { createTagView } from './tag/index.ts';
+import { createRides } from './rides.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { courseView } from './race.ts';
@@ -43,6 +44,7 @@ import { createSeaRace } from './sea/index.ts';
 import { createSparkles } from './sparkles.ts';
 
 const ADMIRE = 4; // seconds
+const RIDE_VIEW = 12; // blocks: the camera steps back from a car
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -104,13 +106,14 @@ export function createRenderer(
 	scene.fog = sky.fog;
 	scene.add(sky.group);
 	const chunks = createChunks(world);
-	const objects = createObjects(world);
+	const rides = createRides(world); // the cars and boats that somebody sits in
+	const objects = createObjects(world, rides);
 	const ghost = createGhost();
 	const puffs = createPuffs();
 	const planned = createPlanPreview();
 	const sea = createSea();
 	scene.add(chunks.group, sea, ghost.mesh, objects.group, planned.group);
-	const avatars = createAvatars(world);
+	const avatars = createAvatars(world, rides);
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
@@ -157,6 +160,7 @@ export function createRenderer(
 		over = laid(world) !== null;
 		chunks.flush();
 		puffs.update(dt);
+		rides.update(dt);
 		objects.update(dt);
 		avatars.update(dt);
 		friend.update(dt);
@@ -182,7 +186,14 @@ export function createRenderer(
 		const look = courseView(world) ?? field ?? planned.look() ?? admired;
 		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
 		else if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
-		else rig.update(dt, avatar.pos, avatar.yaw, steering, quest.away());
+		else
+			rig.update(
+				dt,
+				avatar.pos,
+				avatar.yaw,
+				steering,
+				quest.away() ?? (myPlayer(world).seat ? RIDE_VIEW : undefined)
+			);
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;
@@ -268,6 +279,7 @@ export function createRenderer(
 		plan: planned.show,
 		changed(events) {
 			chunks.changed(events);
+			rides.update(0); // who has just got in
 			objects.apply(events);
 			robots.changed(events);
 			seaRace.changed(events);

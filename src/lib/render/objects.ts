@@ -6,6 +6,10 @@ import type { GameEvent, World } from '#lib/sim/world.ts';
 import { poseAt } from './anim.ts';
 import { createBursts } from './bursts.ts';
 import { SCALE, buildBody } from './parts.ts';
+import { floating, type Rides } from './rides.ts';
+
+const SPLASH = [0x4fc3f7, 0xa5e6ff, 0xffffff];
+const CHEER = [0xffd23f, 0xff6b9d, 0x5ad1ff, 0x9be15d];
 
 interface Entry {
 	root: Group;
@@ -28,7 +32,7 @@ export function mount(obj: ObjectInstance, body: Group): Entry {
  * The world's objects, each drawn from its catalogue parts, with their tap animations, the ring
  * around the selected one and the see-through preview of one about to be placed. Reads the world.
  */
-export function createObjects(world: World) {
+export function createObjects(world: World, rides: Rides) {
 	const group = new Group();
 	const bursts = createBursts(group);
 	const entries = new Map<string, Entry>();
@@ -50,6 +54,8 @@ export function createObjects(world: World) {
 		if (!def) return entries.delete(obj.id);
 		const entry = mount(obj, buildBody(def, obj.colors, obj.state));
 		entry.anim = old?.anim;
+		const { x, z } = entry.root.position;
+		entry.root.position.y = floating(world, obj, x, z) ?? entry.root.position.y;
 		entry.root.visible = !drawn || drawn.includes(obj.id);
 		entries.set(obj.id, entry);
 		group.add(entry.root);
@@ -67,6 +73,12 @@ export function createObjects(world: World) {
 		/** The world's events from this frame: objects placed, changed, removed or tapped. */
 		apply(events: GameEvent[]) {
 			for (const e of events) {
+				if (e.t === 'trick' && (e.trick === 'splash' || e.trick === 'slalom'))
+					bursts.spawn(
+						e.trick === 'splash' ? SPLASH : CHEER,
+						[e.at[0], e.at[1] + 0.3, e.at[2]],
+						24
+					);
 				if (e.t === 'objectRemoved') {
 					entries.get(e.id)?.root.removeFromParent();
 					entries.delete(e.id);
@@ -80,7 +92,7 @@ export function createObjects(world: World) {
 				else {
 					const def = defOf(obj.defId);
 					const entry = entries.get(obj.id);
-					if (!def || !entry) continue;
+					if (!def || !entry || rides.poseOf(obj.id)) continue; // somebody has got in
 					entry.anim = { action: def.tap, t: 0 };
 					const box = objectBox(obj);
 					const top = box.min[1] + Math.min(def.footprint[1], 2) * SCALE[obj.size];
@@ -95,7 +107,12 @@ export function createObjects(world: World) {
 		},
 		update(dt: number) {
 			bursts.update(dt);
-			for (const e of entries.values()) {
+			for (const [id, e] of entries) {
+				const ridden = rides.poseOf(id);
+				if (ridden) {
+					e.root.position.set(...ridden.at);
+					e.root.rotation.set(ridden.pitch, ridden.yaw, 0, 'YXZ');
+				}
 				if (!e.anim) continue;
 				e.anim.t += dt;
 				const pose = poseAt(e.anim.action, e.anim.t);

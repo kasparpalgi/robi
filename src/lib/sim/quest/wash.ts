@@ -1,4 +1,5 @@
-import { cellOf, findPath, landing } from '../path.ts';
+import { hasCompany, wayTo } from '../drive/seats.ts';
+import { cellOf } from '../path.ts';
 import { playerOf } from '../players.ts';
 import { endRide } from '../ride.ts';
 import type { Reason } from '../commands.ts';
@@ -7,6 +8,7 @@ import { hypot } from '../hypot.ts';
 
 // Washing with the water blaster: one tap on what is covered in jam, or on 💦 for whatever is nearest. The avatar runs
 // there by itself and squirts until it is clean. Who runs with the keys squirts all the way, as long as it is near.
+// In a car (drive/) the one beside has a hose: twice the water, on whatever the driver brings it to.
 
 export interface Wash {
 	id: string; // an animal, 'king' or another player
@@ -26,6 +28,7 @@ export const KING = 'king';
 export const REACH = 5.5; // blocks
 const FAR = 12; // where nobody can get any closer, the water flies further
 const EVERY = 5; // ticks from one squirt to the next
+const HOSE = 2; // squirts at a time
 const RINSE = 30; // ticks of a player's jam that go with one squirt
 
 /** All that the player `by` could wash now. A friend covered in jam is washed too, but nobody washes itself. */
@@ -64,6 +67,10 @@ export function startWash(world: World, by: string, id?: string): Reason | null 
 	if (p.jam) return 'jammed';
 	const dirty = id ? dirtyFor(world, by).find((d) => d.id === id) : nearestDirty(world, by);
 	if (!dirty) return 'clean';
+	if (hasCompany(world, p)) {
+		walkNear(world, p, dirty.pos); // the one beside washes
+		return null;
+	}
 	endRide(p);
 	p.path = [];
 	p.wash = { id: dirty.id, on: false, tries: 0 };
@@ -74,6 +81,7 @@ export function startWash(world: World, by: string, id?: string): Reason | null 
 export function tickWash(world: World, by: string, p: Player, now: number): Dirty | null {
 	const { wash } = p;
 	if (!wash) return null;
+	if (p.seat && !p.seat.wheel) return hose(world, by, p, now);
 	const dirty = p.jam ? undefined : dirtyFor(world, by).find((d) => d.id === wash.id);
 	if (!dirty) {
 		p.wash = null;
@@ -97,8 +105,18 @@ export function tickWash(world: World, by: string, p: Player, now: number): Dirt
 	return null;
 }
 
+/** From the seat beside the driver: on the nearest, and after that on the next one, until nothing is left. */
+function hose(world: World, by: string, p: Player, now: number): Dirty | null {
+	const dirty = p.jam ? undefined : nearestDirty(world, by);
+	p.wash = dirty
+		? { id: dirty.id, on: !p.away && apart(dirty.pos, p.pos) <= REACH, tries: 0 }
+		: null;
+	if (!dirty || !p.wash!.on || now % EVERY) return null;
+	world.events.push({ t: 'squirt', by });
+	return Array.from({ length: HOSE }).some(() => dirty.squirt()) ? dirty : null;
+}
+
 function walkNear(world: World, p: Player, to: Point) {
-	const from = cellOf(p.pos);
-	p.path = findPath(world, p.onGround ? from : landing(world, from), cellOf(to));
+	p.path = wayTo(world, p, cellOf(to));
 	p.target = p.path.at(-1) ?? null;
 }

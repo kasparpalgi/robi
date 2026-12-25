@@ -24,11 +24,13 @@ import { palette } from './palette.ts';
 import { createGear } from './quest/gear.ts';
 import { hatBody } from './quest/hats.ts';
 import { carriedBlock, showCarried } from './race.ts';
+import type { Pose, Rides } from './rides.ts';
 
 // The players' avatars: each a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
 
 const COAT = 24; // of the jam in tag: the head looks out
+const SITS = 0.72; // the size of one in a car: two fit side by side
 const HEAD = 1.45; // where a hat sits
 
 const part = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
@@ -130,7 +132,21 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 			feet[0].position.z = 0.02 + Math.sin(t * 11) * 0.16 * walking;
 			feet[1].position.z = 0.02 - Math.sin(t * 11) * 0.16 * walking;
 			group.position.set(...figure.pos);
-			group.rotation.y = figure.yaw;
+			group.rotation.set(0, figure.yaw, 0);
+			group.scale.setScalar(1);
+		},
+		/** In its seat in a car or a boat. `faces`: what it washes from there. */
+		sit(dt: number, { at, yaw, pitch }: Pose, faces?: readonly number[]) {
+			figure.pos = [...at];
+			const to = faces ? Math.atan2(faces[0] - at[0], faces[2] - at[2]) : yaw;
+			const turn = Math.atan2(Math.sin(to - figure.yaw), Math.cos(to - figure.yaw));
+			figure.yaw += turn * (1 - Math.exp(-dt * 14));
+			body.position.y = Math.sin((performance.now() / 1000) * 3) * 0.015;
+			body.rotation.set(0, 0, 0);
+			body.scale.y = 1;
+			group.position.set(...at);
+			group.rotation.set(faces ? 0 : pitch, figure.yaw, 0, 'YXZ');
+			group.scale.setScalar(SITS);
 		}
 	};
 	return figure;
@@ -161,7 +177,7 @@ export function createFriend(world: World) {
 }
 
 /** An avatar for each player, and the ring that shows where a tap sent this page's own. Reads the world; never changes it. */
-export function createAvatars(world: World) {
+export function createAvatars(world: World, rides: Rides) {
 	const group = new Group();
 	const figures = new Map<string, ReturnType<typeof createFigure>>();
 	function figureOf(id: string, { avatar: { look, color }, hat, pos }: Player) {
@@ -195,7 +211,9 @@ export function createAvatars(world: World) {
 				const quest = !pausedBy(world) && world.quest;
 				const washes = quest && one.wash?.on ? one.wash.id : null;
 				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
-				figure.walk(dt, player.pos, player.away, dirty?.pos);
+				const seat = one.seat && rides.seat(one.seat);
+				if (seat) figure.sit(dt, seat, dirty?.pos);
+				else figure.walk(dt, player.pos, player.away, dirty?.pos);
 				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
 				const who = id === world.race?.by ? 'child' : null;
 				figure.boat.show(world, who, dt);

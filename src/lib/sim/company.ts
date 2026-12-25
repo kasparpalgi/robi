@@ -1,4 +1,5 @@
 import { P1 } from '#lib/shared/save.ts';
+import { getOut } from './drive/seats.ts';
 import { cellOf } from './path.ts';
 import { newPlayer, playerOf } from './players.ts';
 import { flatSpot } from './spots.ts';
@@ -24,8 +25,10 @@ export function join(world: World, id: string, look?: number, color?: number) {
 	if (look !== undefined && color !== undefined) p.avatar = { look, color };
 }
 
-/** The first player, whose island it is, sleeps where it stands. Anybody else leaves nothing behind. */
+/** The first player, whose island it is, sleeps where it stands. Anybody else leaves nothing behind. Whoever sat beside them keeps the car. */
 export function part(world: World, id: string) {
+	const p = world.players.get(id);
+	if (p) getOut(world, p);
 	if (id === P1) playerOf(world, P1).away = true;
 	else world.players.delete(id);
 }

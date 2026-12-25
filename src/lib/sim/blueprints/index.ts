@@ -1,6 +1,6 @@
 import type { Rot, Vec3 } from '#lib/shared/save.ts';
 import { objectBox, type Box } from '../collide.ts';
-import { bridge, animalPen, fenceRing, path, pool } from './ground.ts';
+import { bridge, animalPen, cones, fenceRing, path, pool, puddle, ramp } from './ground.ts';
 import { castle, house, treehouse } from './houses.ts';
 import { slideTower, tower } from './towers.ts';
 import type { Blueprint, Output, Piece } from './types.ts';
@@ -10,9 +10,10 @@ import type { Blueprint, Output, Piece } from './types.ts';
 export type { Blueprint, Output, Piece } from './types.ts';
 
 export const blueprints: Record<string, Blueprint> = Object.fromEntries(
-	[house, treehouse, tower, bridge, pool, slideTower, fenceRing, animalPen, castle, path].map(
-		(b) => [b.id, b]
-	)
+	[
+		...[house, treehouse, tower, bridge, pool, slideTower, fenceRing, animalPen, castle, path],
+		...[ramp, cones, puddle] // for the car (sim/drive/tricks.ts)
+	].map((b) => [b.id, b])
 );
 
 /** A build in world cells: blocks from the bottom row up, then objects, and the box around them. */

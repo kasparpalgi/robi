@@ -64,6 +64,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **🫐 Kull** (`sim/tag/`): tag, on the 🏆 card. Who is in jam (`Mate.jam`, `inJam`) chases, who is touched chases too, and the last clean one begins the next round in jam. On the football field with hedges, laid over the
   shared island in the same way (`world.tag`). Command `chase`: runs after somebody clean. The page of the one who begins sends the robots' pace (`tagPace` in `challenge.ts`, by the stars and the losses in `challenge.tag`).
   The page: `input/tagTool.ts`, `ui/TagHud.svelte`, `render/tag/`.
+- **🚗 Cars and boats** (`sim/drive/`): a tap on one (`seats` in the catalogue; a boat has to be on water) gets in: at the wheel (`Player.seat`), or beside the one who drives. While somebody is in it there is a `Trip` (`world.trips`, not saved),
+  and the object itself follows it to the last spot where it fits (`trip.ts`), so a save, a tap and a bump find it. The driver's own `steer` and `path` drive it, and it waits for people. When nobody is awake at the wheel it stops, and whoever sits beside walks off, or takes the wheel with a tap.
+  Commands: `tapObject`, `sit` (only beside: all that a guest may do) and `getOut` (🚪). In 🫐 the one beside has the water (`hose` in `quest/wash.ts`). Ramp, cones and puddle: `tricks.ts`, built by Kopp. The page: `input/rideTool.ts`, `ui/RideHud.svelte`, `render/rides.ts`.
 - **"Loe ja leia"** (`doc/plan/10-together.md`): on the 🏆 card while somebody else is there. One reads a word, the other taps the thing among 3–5, and they change after each of six words.
   The server deals and judges (`server/find.ts`, words: `shared/find.ts`): never send the finder the word, or the reader the things. The page: `input/findTool.ts`, `ui/FindHud.svelte`, `sim/find.ts` (`world.find`).
   A race and this are played "aside" (`sim/aside.ts`): only on this page, while the island waits, and `before` puts it back. Ask `aside(world)` where both count.

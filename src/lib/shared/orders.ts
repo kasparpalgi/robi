@@ -30,6 +30,8 @@ const Asked = z.discriminatedUnion('t', [
 	}),
 	z.object({ t: z.literal('removeObject'), id }),
 	z.object({ t: z.literal('tapObject'), id }),
+	z.object({ t: z.literal('sit'), id }),
+	z.object({ t: z.literal('getOut') }),
 	z.object({ t: z.literal('walkTo'), at: Vec3 }),
 	z.object({ t: z.literal('steer'), x: z.number(), z: z.number(), jump: z.boolean() }),
 	z.object({

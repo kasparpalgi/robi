@@ -46,10 +46,12 @@ test('Kopp builds a house row by row with Piilu and Tilk, and one ↶ takes it a
 		await snap();
 	}
 	let before = 0;
-	while ((await queues(page))[0] !== '') {
+	for (;;) {
+		const planted = await flowers(page); // before the question whether Kopp still builds: he may finish in between
+		if ((await queues(page))[0] === '') break;
 		const now = await blocks(page);
 		expect(now).toBeGreaterThanOrEqual(before); // it only grows
-		expect(await flowers(page)).toBe(0); // Tilk waits for Kopp
+		expect(planted).toBe(0); // Tilk waits for Kopp
 		before = now;
 		await snap();
 	}

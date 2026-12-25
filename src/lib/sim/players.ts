@@ -12,6 +12,7 @@ export const newPlayer = (pos: Player['pos']): Player => ({
 	path: [],
 	steer: { x: 0, z: 0, jump: false },
 	ride: null,
+	seat: null,
 	away: false,
 	avatar: { look: 0, color: 0 },
 	hat: 0,

@@ -39,7 +39,7 @@ test('every category and object card says its Estonian name', async ({ page }) =
 			cards++;
 		}
 	}
-	expect(cards).toBe(27);
+	expect(cards).toBe(30);
 	expect(missing).toEqual([]);
 	expect(errors).toEqual([]);
 });

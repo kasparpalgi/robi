@@ -2,6 +2,7 @@ import { P1, type Vec3 } from '#lib/shared/save.ts';
 import { islandNow, putBack, stand, type Before } from './aside.ts';
 import type { Command } from './commands.ts';
 import { besideFirst } from './company.ts';
+import { getOut } from './drive/seats.ts';
 import { placeField } from './match/field.ts';
 import { playerOf } from './players.ts';
 import { endRide } from './ride.ts';
@@ -21,6 +22,7 @@ export const ALWAYS = [
 export function pause(world: World, by: string): { before: Before; at: Vec3 } {
 	for (const p of world.players.values()) {
 		endRide(p);
+		getOut(world, p);
 		stand(p);
 	}
 	const before = islandNow(world);

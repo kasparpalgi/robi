@@ -119,7 +119,7 @@ type TapAction = "toggle" | "grow" | "slideAvatar" | "swingAvatar" | "trampoline
 ```
 
 A tap changes `state` (`on`, `stage`) directly and is not undoable. A ride (`slideAvatar`, `swingAvatar`, `nap`) is a
-short path in the player's `ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise).
+short path in the player's `ride` that the tick follows; it needs the avatar within 4 blocks (`tooFar` otherwise). A car or a boat is ridden with `Player.seat` and `world.trips` (`sim/drive/`), which are not saved: the object stands where it was driven.
 
 interface Blueprint {                                // sim/blueprints/ (task 010): house, treehouse, tower…
   id: string;                                        // its name is the voice id `things.<id>`

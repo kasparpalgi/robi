@@ -110,6 +110,7 @@ export function startRace(
 		return [x + 0.5, y, z + game.start];
 	};
 	if (friend) race.friend = { ...friend, pos: startOf(1) };
+	p.seat = null; // the car waits: `before` has it
 	world.race = race;
 	layCourse(world, race);
 	p.pos = startOf(0);

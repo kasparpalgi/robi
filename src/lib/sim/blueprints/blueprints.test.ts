@@ -27,7 +27,7 @@ const ids = Object.keys(blueprints);
 const plan = (id: string, p: unknown) => expand(id, p, [0, 0, 0]) as Plan;
 
 describe('blueprints', () => {
-	it('are the ten ready-made structures', () => {
+	it('are the thirteen ready-made structures', () => {
 		expect(ids).toEqual([
 			'house',
 			'treehouse',
@@ -38,7 +38,10 @@ describe('blueprints', () => {
 			'fenceRing',
 			'animalPen',
 			'castle',
-			'path'
+			'path',
+			'ramp',
+			'cones',
+			'puddle'
 		]);
 	});
 
@@ -46,7 +49,7 @@ describe('blueprints', () => {
 		'%s at its %s parameters stays inside the world',
 		(id, end) => {
 			const p = plan(id, extreme(id, end));
-			expect(p.blocks.length).toBeGreaterThan(0);
+			expect(p.blocks.length + p.objects.length).toBeGreaterThan(0);
 			expect(p.blocks.length + p.objects.length).toBeLessThanOrEqual(2000);
 			for (let i = 0; i < 3; i++) {
 				expect(p.box.min[i]).toBeGreaterThanOrEqual(0);

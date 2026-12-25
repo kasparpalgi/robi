@@ -418,6 +418,159 @@ describe('a guest whom the child has let in', () => {
 	});
 });
 
+describe('two in one car', () => {
+	const seats = (p: { world: World }) =>
+		[...p.world.players].map(([id, { seat }]) => [id, seat && (seat.wheel ? 'drives' : 'beside')]);
+
+	/** All of the island but the keys that are down: at the same tick, one page may have heard the next order already. */
+	const still = (world: World) => {
+		const steer = { x: 0, z: 0, jump: false };
+		const players = [...world.players].map(([id, p]) => [id, { ...p, steer }] as const);
+		return hashWhole({ ...world, players: new Map(players) });
+	};
+
+	/** The child drives, and the other one sits beside. */
+	async function drive(who: 'second' | 'guest' = 'second') {
+		const h = house();
+		const a = h.first();
+		const b = await h[who]();
+		const [x, , z] = cellOf(playerOf(a.world, 'p1').pos);
+		const at = findSite(a.world, 'puddle', [x, 3, z])!;
+		const put = a.give({ t: 'placeObject', def: 'car', at, rot: 0, size: 'M', colors: [] });
+		await h.pass(1);
+		expect(put.is).toMatchObject({ ok: true });
+		const car = [...a.world.objects.values()].filter((o) => o.defId === 'car').at(-1)!.id;
+		for (const p of [a, b]) {
+			const { at } = a.world.objects.get(car)!;
+			p.give({ t: 'walkTo', at: [at[0] + (p === a ? -1 : 1), at[1], at[2]] });
+		}
+		await h.pass(6);
+		a.give({ t: 'tapObject', id: car });
+		await h.pass(0.5);
+		b.give(who === 'guest' ? { t: 'sit', id: car } : { t: 'tapObject', id: car });
+		await h.pass(0.5);
+		const whole = () => [a, b].flatMap((p) => p.hears).filter((t) => t === 'whole').length;
+		return { ...h, a, b, car, whole, before: whole() };
+	}
+
+	it('both pages see both in it while it drives, at every tick', async () => {
+		const { a, b, car, pass, settle, whole, before } = await drive();
+		const both = [
+			['p1', 'drives'],
+			['p2', 'beside']
+		];
+		expect([a, b].map(seats)).toEqual([both, both]);
+		const seen = [a, b].map(() => new Map<number, ReturnType<typeof hashWhole>>());
+		const way = new Set<string>();
+		const look = () => {
+			for (const [i, { world }] of [a, b].entries()) seen[i].set(world.time, still(world));
+			way.add(String(a.world.objects.get(car)!.at));
+		};
+		for (let i = 0; i < 16; i++) {
+			const [x, z] = [
+				[1, 0],
+				[0, 1],
+				[-1, 0],
+				[0, -1]
+			][i % 4];
+			a.give({ t: 'steer', x, z, jump: false });
+			b.give({ t: 'steer', x: -x, z, jump: false }); // does nothing
+			await pass(1, look);
+		}
+		const same = [...seen[0]].filter(([t]) => seen[1].has(t));
+		expect(same.length).toBeGreaterThan(100);
+		for (const [t, hash] of same) expect(seen[1].get(t)).toBe(hash);
+		expect(way.size).toBeGreaterThan(10); // it did go somewhere
+		expect([a, b].map(seats)).toEqual([both, both]);
+		await settle();
+		expect(whole()).toBe(before); // nothing had to be put right
+	});
+
+	it('a driver who leaves the game neither takes the other along nor leaves them stuck', async () => {
+		const { hub, a, b, car, pass } = await drive();
+		a.give({ t: 'steer', x: 0, z: 1, jump: false });
+		await pass(1);
+		a.running = false;
+		a.offline = true;
+		hub.say('first', { t: 'bye' });
+		await pass(2);
+		const { pos } = playerOf(b.world, 'p2');
+		await pass(2);
+		expect(playerOf(b.world, 'p2').pos).toEqual(pos);
+		expect(seats(b)).toEqual([
+			['p1', null],
+			['p2', 'beside']
+		]);
+		b.give({ t: 'tapObject', id: car }); // it takes the wheel
+		await pass(0.5);
+		expect(seats(b)[1]).toEqual(['p2', 'drives']);
+		b.give({ t: 'getOut' });
+		await pass(0.5);
+		expect(b.world.trips).toEqual([]);
+		const from = playerOf(b.world, 'p2').pos;
+		b.give({ t: 'walkTo', at: near(b.world, 'p2', 3, 3) });
+		await pass(2);
+		expect(playerOf(b.world, 'p2').pos).not.toEqual(from);
+	});
+
+	it('a driver whose computer falls silent stops the car, and one who comes back drives on', async () => {
+		const { a, b, pass, settle } = await drive();
+		a.give({ t: 'steer', x: 0, z: 1, jump: false });
+		await pass(0.5);
+		a.running = false;
+		await pass(2);
+		const { pos } = playerOf(b.world, 'p2');
+		await pass(1);
+		expect(playerOf(b.world, 'p2').pos).toEqual(pos);
+		b.give({ t: 'steer', x: 1, z: 0, jump: false }); // the keys get out
+		await pass(1);
+		b.give({ t: 'steer', x: 0, z: 0, jump: false });
+		await pass(1);
+		expect(seats(b)).toEqual([
+			['p1', 'drives'],
+			['p2', null]
+		]);
+		a.running = true;
+		await pass(2);
+		await settle();
+	});
+
+	it('the driver’s race leaves the other one in a car that waits', async () => {
+		const { a, b, pass, settle } = await drive();
+		a.give({ t: 'startRace', kind: 'tower', level: 0 });
+		await pass(2);
+		expect(playerOf(b.world, 'p1').away).toBe(true);
+		b.give({ t: 'getOut' });
+		await pass(1);
+		a.give({ t: 'leaveRace' });
+		await pass(3);
+		await settle();
+		expect(seats(a)).toEqual([
+			['p1', 'drives'],
+			['p2', null]
+		]);
+	});
+
+	it('a guest sits beside and gets out, and never drives', async () => {
+		const { a, b, car, pass, settle } = await drive('guest');
+		expect(seats(a)).toEqual([
+			['p1', 'drives'],
+			['p2', 'beside']
+		]);
+		a.give({ t: 'getOut' });
+		await pass(0.5);
+		b.give({ t: 'tapObject', id: car }); // the server does not take it
+		await pass(0.5);
+		expect(seats(a)[1]).toEqual(['p2', 'beside']);
+		b.give({ t: 'getOut' });
+		await pass(0.5);
+		b.give({ t: 'sit', id: car });
+		await pass(0.5);
+		expect(a.world.trips).toEqual([]);
+		await settle();
+	});
+});
+
 describe('"Loe ja leia" on a shared island', () => {
 	it('is only on the two pages, the island waits, and then goes on the same for both', async () => {
 		const { first, second, pass, settle } = house();

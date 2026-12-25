@@ -23,6 +23,7 @@
 	import QuestHud from '#lib/ui/QuestHud.svelte';
 	import QuestPrize from '#lib/ui/QuestPrize.svelte';
 	import TagHud from '#lib/ui/TagHud.svelte';
+	import RideHud from '#lib/ui/RideHud.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
 	import MakerCard from '#lib/ui/MakerCard.svelte';
 	import Newer from '#lib/ui/Newer.svelte';
@@ -93,6 +94,7 @@
 	{#if view.match && !view.ending}<MatchHud where={game.where} tool={game.match} />{/if}
 	{#if view.tag && !view.ending}<TagHud where={game.where} tool={game.tag} />{/if}
 	{#if view.quest && !view.ending}<QuestHud where={game.where} tool={game.quest} />{/if}
+	{#if view.riding && !view.ending}<RideHud out={game.ride.out} />{/if}
 	{#if view.prize}<QuestPrize wear={game.quest.wear} />{/if}
 	{#if view.hats}<HatCard wear={game.quest.wear} />{/if}
 	{#if view.race}<RaceHud

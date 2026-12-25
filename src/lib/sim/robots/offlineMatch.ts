@@ -25,7 +25,12 @@ export const TEMPLATES: Record<string, string> = {
 	lossi: 'castle',
 	teerad: 'path',
 	rada: 'path',
-	raja: 'path'
+	raja: 'path',
+	ramp: 'ramp',
+	rambi: 'ramp',
+	koonus: 'cones',
+	lomp: 'puddle',
+	lombi: 'puddle'
 };
 const OBJECTS: Record<string, string> = {
 	puu: 'tree',

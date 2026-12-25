@@ -37,6 +37,7 @@ export const et = {
 		tag: 'Kull',
 		chase: 'Püüa kinni',
 		hats: 'Mütsid',
+		getOut: 'Tule välja', // of a car or a boat
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
@@ -117,6 +118,9 @@ export const et = {
 		animalPen: 'Loomaaedik',
 		castle: 'Loss',
 		path: 'Tee',
+		ramp: 'Ramp',
+		cones: 'Koonused',
+		puddle: 'Lomp',
 		blocks: 'Klotsid',
 		carrot: 'Porgand',
 		flower: 'Lill',
@@ -154,6 +158,9 @@ export const et = {
 			animalPen: 'Kopp ehitab loomaaediku.',
 			castle: 'Kopp ehitab lossi.',
 			path: 'Kopp ehitab tee.',
+			ramp: 'Kopp ehitab autole rambi.',
+			cones: 'Kopp paneb koonused ritta.',
+			puddle: 'Kopp teeb lombi.',
 			blocks: 'Kopp toob klotse.',
 			help: 'Kopp tuleb appi.',
 			come: 'Kopp tuleb siia.'

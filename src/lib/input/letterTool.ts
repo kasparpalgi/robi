@@ -45,7 +45,7 @@ const isQuiet = (world: World) =>
 		world.row ||
 		world.calm
 	) &&
-	!(view.intro || view.speech);
+	!(view.intro || view.speech || view.riding);
 
 export function createLetterTool(world: World, deps: LetterDeps) {
 	const { wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = deps;

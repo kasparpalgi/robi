@@ -20,13 +20,13 @@ and what it brings (animals, hats) stays on the island.
 | Up to 4 together, with friends from outside the family | the family plays together already. A guest plays along when the parent allows it at `/vanem` and the child says ✔: walks, washes and wears a hat, and changes nothing else (10) | **047, built** |
 | Soccer | a ball, two goals, robots in the free places. First to three, and then both sides cheer | **048, built** |
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too. The robots play as well | **049, built** |
-| Vehicles ridden together | one drives, the other sits beside and has the water | `050` |
+| Vehicles ridden together | one drives, the other sits beside and has the water. A ramp, cones and a puddle to drive over, round and through | **050, built** |
 | Secret places, other worlds | a boat trip to a second island with things to find | `051` |
 | Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | `052` |
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |
 | Ads, a shop, items for money | **never** (06) | none |
 
-**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` are the big ones.
+**Order.** `047` came first, because every other card is worth more with a friend who lives elsewhere. Then `048` and `049`. `050` and `051` are the big ones, and `050` is built.
 
 ## How Moosiseiklus goes (built in 046)
 
@@ -68,6 +68,19 @@ and what it brings (animals, hats) stays on the island.
 - **The robots** run a little slower than the child, and in jam about half as fast. They chase each other rather than a person. The parent's stars make them faster, and after two losses in a row they get slower (`sim/challenge.ts`).
 - **At most a minute and a half,** then all who are still clean have won. Nobody sees a clock. Measured for a child who only taps: about ten seconds to catch the robots, and half a minute or more when it runs away.
 - A guest who plays on the island plays along, but does not begin it.
+
+## How the car and the boat go (built in 050)
+
+1. A tap on the car gets in, and the avatar drives: with the keys, the stick or a tap on the ground, twice as fast as on foot. The boat goes on the lake and the sea in the same way. 🚪, or a tap on one's own car, gets out.
+2. A friend taps the same car and sits beside. The one beside goes where the driver goes, and can get out at any time.
+3. In 🫐 Moosiseiklus the driver's 💦 drives to the next animal, and the one beside has a hose with twice the water, which goes on by itself from one animal to the next. One alone stops the car there and washes.
+4. Kopp builds three things for the car from the command builder: a **ramp** (fast up it, and the car flies), a row of **cones** (three in a row, each on the other side, and Kopp cheers) and a **puddle** (splash!).
+
+- **Nobody is hurt:** the car waits for people and for robots at work. Animals and robots with nothing to do hop aside. It does not drive into the water. A cone that falls stands up again after five seconds.
+- **Nobody is taken along or left stuck:** when the driver gets out, closes the game or falls silent, the car stops. The one beside walks off with a tap on the ground or the keys, or taps the car to drive on.
+- The car stays where it was left, also in the save. Nobody can move it or take it away while somebody sits in it.
+- A guest who plays on the island sits beside one of the family, and does not drive.
+- Football and tag put everybody out of the car. A race and "Loe ja leia" do not: the car waits.
 
 ## How it is built
 

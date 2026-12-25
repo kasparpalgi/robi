@@ -39,7 +39,7 @@ describe('the command builder', () => {
 
 	it('shows only the things that fit the job', () => {
 		expect(shown({ robot: 'kopp', job: 'build' }).cards).toContain('thing-treehouse');
-		expect(shown({ robot: 'kopp', job: 'build' }).cards).toHaveLength(10);
+		expect(shown({ robot: 'kopp', job: 'build' }).cards).toHaveLength(13);
 		expect(shown({ robot: 'tilk', job: 'plant' }).cards).toEqual([
 			'thing-carrot',
 			'thing-flower',

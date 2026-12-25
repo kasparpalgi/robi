@@ -1,7 +1,8 @@
 import type { ObjectInstance } from '#lib/shared/save.ts';
-import { objectBox, toWorld } from '../collide.ts';
+import { reaches, toWorld } from '../collide.ts';
 import { RIDE_TICKS, type Ride } from '../ride.ts';
 import { newDay } from '../day.ts';
+import { getOut } from '../drive/seats.ts';
 import { tend } from '../farm.ts';
 import { chat } from '../robots/speak.ts';
 import { openChest } from '../treasure.ts';
@@ -15,23 +16,12 @@ import {
 	type World
 } from '../world.ts';
 import type { ObjectDef } from './types.ts';
-import { hypot } from '../hypot.ts';
 
 // What a tap does to the world (the rest of a tap, the animation, is the renderer's). A tap is
 // not undoable: it plays, and ↶ stays for what the child built.
 
-const NEAR = 4; // blocks from the object that the avatar must be for a ride
 const TRAMPOLINE_JUMP = 16; // blocks/s: about 4 blocks high
 const WAKE = 8; // o'clock, after a nap
-
-/** Does the tap work from here? Rides need the avatar close, the rest work from anywhere. */
-export function reaches({ pos }: Player, obj: ObjectInstance): boolean {
-	const { min, max } = objectBox(obj);
-	const [px, py, pz] = pos;
-	const dx = Math.max(min[0] - px, 0, px - max[0]);
-	const dz = Math.max(min[2] - pz, 0, pz - max[2]);
-	return hypot(dx, dz) <= NEAR && Math.abs(py - min[1]) <= 4;
-}
 
 const patch = (world: World, obj: ObjectInstance, state: Record<string, number | boolean>) =>
 	setObject(world, obj.id, { ...obj, state: { ...obj.state, ...state } });
@@ -64,6 +54,7 @@ export function runTap(world: World, p: Player, obj: ObjectInstance, def: Object
 		case 'nap':
 		case 'trampoline': {
 			if (!reaches(p, obj)) return false;
+			getOut(world, p);
 			const seat = toWorld(obj, def.seat ?? [0.5, 1, 0.5]);
 			if (def.tap === 'trampoline') {
 				p.pos = seat;

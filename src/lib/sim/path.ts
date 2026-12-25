@@ -1,5 +1,6 @@
 import type { Vec3 } from '#lib/shared/save.ts';
 import { blocked, solidBoxes, type Box } from './collide.ts';
+import { hypot } from './hypot.ts';
 import { SIZE, blockAt, isSolid, type World } from './world.ts';
 
 // Path-finding on the block grid: A* over the cells the avatar can stand in. A cell is named by
@@ -39,14 +40,20 @@ export function landing(world: World, [x, y, z]: Vec3): Vec3 {
 /**
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
- * It stays `within` a box, if there is one.
+ * It stays `within` a box, if there is one, and goes through the objects that `skip` names (the car it is for).
  */
-export function findPath(world: World, from: Vec3, to: Vec3, within?: Box): Vec3[] {
+export function findPath(
+	world: World,
+	from: Vec3,
+	to: Vec3,
+	within?: Box,
+	skip?: Parameters<typeof blocked>[2]
+): Vec3[] {
 	const free = new Map<number, boolean>();
 	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
 	const taken = new Set<number>();
 	for (const obj of world.objects.values())
-		for (const { min, max } of solidBoxes(obj))
+		for (const { min, max } of skip?.(obj) ? [] : solidBoxes(obj))
 			for (let y = Math.floor(min[1]); y < max[1]; y++)
 				for (let z = Math.floor(min[2]); z < max[2]; z++)
 					for (let x = Math.floor(min[0]); x < max[0]; x++) taken.add(key(x, y, z));
@@ -68,7 +75,7 @@ export function findPath(world: World, from: Vec3, to: Vec3, within?: Box): Vec3
 				!isSolid(blockAt(world, x, y + 1, z)) &&
 				!(
 					(taken.has(key(x, y, z)) || taken.has(key(x, y + 1, z))) &&
-					blocked(world, { min: [x + 0.2, y, z + 0.2], max: [x + 0.8, y + 1.8, z + 0.8] })
+					blocked(world, { min: [x + 0.2, y, z + 0.2], max: [x + 0.8, y + 1.8, z + 0.8] }, skip)
 				);
 			free.set(k, f);
 		}
@@ -79,7 +86,7 @@ export function findPath(world: World, from: Vec3, to: Vec3, within?: Box): Vec3
 		isFree(x, y, z) &&
 		(isSolid(blockAt(world, x, y - 1, z)) ||
 			(taken.has(key(x, y - 1, z)) &&
-				blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] })));
+				blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] }, skip)));
 
 	// Distance to the goal that never overestimates: flat steps cost 1, diagonals 1.4, a step up or down 1 more.
 	const dist = (x: number, y: number, z: number) => {
@@ -134,6 +141,27 @@ export function findPath(world: World, from: Vec3, to: Vec3, within?: Box): Vec3
 	const path: Vec3[] = [];
 	for (let node = goal ?? closest; node.from; node = node.from) path.push([node.x, node.y, node.z]);
 	return path.reverse();
+}
+
+/** The velocity for one tick (of so many `seconds`) along the path of a body: a step of its way, round any corners it reaches. */
+export function alongPath(
+	{ pos, path }: { pos: readonly number[]; path: Vec3[] },
+	speed: number,
+	seconds: number
+): [number, number] {
+	let left = speed * seconds;
+	let [cx, cz] = [pos[0], pos[2]];
+	let [dx, dz] = [0, 0];
+	while (left > 1e-9 && path.length) {
+		const ex = path[0][0] + 0.5 - cx;
+		const ez = path[0][2] + 0.5 - cz;
+		const d = hypot(ex, ez);
+		const k = d <= left + 1e-9 ? 1 : left / d;
+		[dx, dz, cx, cz] = [dx + ex * k, dz + ez * k, cx + ex * k, cz + ez * k];
+		left -= d * k;
+		if (k === 1) path.shift();
+	}
+	return [dx / seconds, dz / seconds];
 }
 
 /** A min-heap of nodes by `f`. */

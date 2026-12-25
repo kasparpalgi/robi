@@ -57,6 +57,7 @@ export function become(world: World, whole: Whole) {
 		blocks: world.blocks,
 		objects, // in the same order
 		players,
+		trips: rest.trips ?? [],
 		match: match && { ...match, before: unpack(match.before, size) },
 		tag: tag && { ...tag, before: unpack(tag.before, size) },
 		marks: new Map(marks),

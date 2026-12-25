@@ -12,7 +12,7 @@ import {
 	shape
 } from './types.ts';
 
-// Things on the ground: a bridge, a pool, a path, a fence and an animal pen.
+// Things on the ground: a bridge, a pool, a path, a fence and an animal pen, and what a car can be driven over, round and through.
 
 /** Swaps x and z when it runs along z. */
 const along = (d: 'x' | 'z', a: number, b: number): [number, number] =>
@@ -98,3 +98,22 @@ export const animalPen = define(
 		return s.done();
 	}
 );
+
+export const ramp = define('ramp', { color: color(1) }, (p) => {
+	const s = shape();
+	s.object('ramp', [0, 0, 0], [p.color, 2]);
+	return s.done();
+});
+
+const GAP = 4; // blocks from one cone to the next: room for a car
+export const cones = define('cones', { count: range(3, 6, 4), color: color(1) }, (p) => {
+	const s = shape();
+	for (let i = 0; i < p.count; i++) s.object('cone', [i * GAP, 0, 0], [p.color]);
+	return s.done();
+});
+
+export const puddle = define('puddle', {}, () => {
+	const s = shape();
+	s.object('puddle', [0, 0, 0]);
+	return s.done();
+});

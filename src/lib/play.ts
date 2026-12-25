@@ -14,6 +14,7 @@ import { createOrderTool } from '#lib/input/orderTool.ts';
 import { createPointer } from '#lib/input/pointer.ts';
 import { createQuestTool } from '#lib/input/questTool.ts';
 import { createRaceTool } from '#lib/input/raceTool.ts';
+import { createRideTool } from '#lib/input/rideTool.ts';
 import { createRowTool } from '#lib/input/rowTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
 import { createTagTool } from '#lib/input/tagTool.ts';
@@ -79,6 +80,7 @@ export function startGame(
 			quest.heard(e);
 			match.heard(e);
 			tag.heard(e);
+			ride.heard(e);
 			if (e.t !== 'objectTapped') continue;
 			sfx.tap();
 			tapped.push(e.id);
@@ -91,6 +93,7 @@ export function startGame(
 		race.frame(dt);
 		find.frame(dt);
 		quest.frame();
+		ride.frame();
 		letters.frame(dt);
 		writing.frame(dt);
 		syncView(world);
@@ -107,6 +110,7 @@ export function startGame(
 	const quest = createQuestTool(world, renderer.jump);
 	const match = createMatchTool(world, deselect);
 	const tag = createTagTool(world, deselect, who);
+	const ride = createRideTool(world, renderer, tool.select);
 	const door = createDoorTool(world, together);
 	together?.listen((msg) => (race.hear(msg), find.hear(msg), door.hear(msg)));
 	const reading = {
@@ -156,7 +160,7 @@ export function startGame(
 	});
 	const stopPointer = createPointer(
 		canvas,
-		createTaps(world, renderer, tool, orders, diary, find, quest, match, tag)
+		createTaps(world, renderer, tool, orders, diary, find, quest, match, tag, ride)
 	);
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
@@ -181,6 +185,7 @@ export function startGame(
 		quest,
 		match,
 		tag,
+		ride,
 		door,
 		letters,
 		writing,

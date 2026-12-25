@@ -12,6 +12,8 @@ const LATER = 60_000; // ms until one who got ✖ may knock again
 const DOES = new Set<Command['t']>([
 	'walkTo',
 	'steer',
+	'sit', // beside one of the family: a guest never drives
+	'getOut',
 	'wash',
 	'kick',
 	'chase',

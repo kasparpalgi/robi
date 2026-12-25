@@ -63,14 +63,14 @@ only taps, so a hand that slips never moves the view (#26). It stays where the c
 **Blocks.** 12 colours and 4 materials (wood, stone, glass, "candy" pastel). Tap to place, or tap with the
 eraser to remove. A see-through ghost shows where a block will go.
 
-**Objects (27, in 6 picture categories).** Every one does something when tapped:
+**Objects (30, in 6 picture categories).** Every one does something when tapped:
 
 | Category | Objects and what a tap does |
 | --- | --- |
 | Loodus (nature) | tree (shakes, an apple falls) · flower (opens) · bush (a bird flies out) · rock (rolls a little) · mushroom (bounces) |
 | Talu (farm) | fence (its gate swings open) · carrot bed (plant → water → harvest) · chicken coop (a chicken pops out) · hay bale (rolls) · well (water splashes) |
 | Mänguväljak (playground) | slide (the avatar slides down) · swing (the avatar swings) · trampoline (big bounce) · carousel (spins) · sandbox (a sandcastle appears) |
-| Sõidukid (vehicles) | car (drive with tap-to-move) · boat (floats, sails on the lake) · balloon (rises and comes back) · rocket (launches, confetti, lands) · train wagon (rolls along a track) |
+| Sõidukid (vehicles) | car (drive it with tap-to-move or the keys, with a friend beside) · boat (the same, on the lake and the sea) · balloon (rises and comes back) · rocket (launches, confetti, lands) · train wagon (rolls along a track) · ramp (the car jumps off it) · cone (falls when the car hits it, and stands up again) · puddle (splashes) |
 | Maja (house) | door (opens) · window (lights up at night) · stairs (walkable) · lamp (on/off) · bed (the avatar naps → it becomes morning) |
 | Lõbus (fun) | flag (waves, recolourable) · pool (splash) |
 
@@ -85,7 +85,7 @@ Before a build, a see-through preview appears. Then a ✔ or ✖ button, and the
 ✋ **Stopp** halts a robot, and ↶ **Tagasi** removes a whole build in one step.
 
 **Ready-made structures (no AI needed).** house, treehouse, tower, bridge, pool, slide tower, fence
-ring, animal pen, castle, path. Each takes parameters (size, colour, floors).
+ring, animal pen, castle, path, and for the car a ramp, a row of cones and a puddle. Each takes parameters (size, colour, floors).
 
 **AI building (M3).** Free requests such as "Ehita mulle suur puumaja, kus on bassein ja kolm liumäge"
 become a plan made from those structures and objects (04). When something isn't possible, the robot

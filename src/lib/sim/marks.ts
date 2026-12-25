@@ -1,3 +1,4 @@
+import { fits } from './collide.ts';
 import {
 	AIR,
 	blockAt,
@@ -71,7 +72,9 @@ export function restore(world: World, { by, changes }: UndoEntry): Change[] {
 		} else {
 			const obj = world.objects.get(c.id) ?? null;
 			if (!(theirs && !obj && c.obj)) back.push({ id: c.id, obj, ...left });
-			setObject(world, c.id, c.obj);
+			// A car that has been driven since stays where it is, unless its old place is free and nobody sits in it.
+			const stays = obj && c.obj && (world.trips.some((t) => t.id === c.id) || !fits(world, c.obj));
+			setObject(world, c.id, stays ? { ...c.obj!, at: obj.at, rot: obj.rot } : c.obj);
 		}
 		if (c.was) world.marks.set(where, c.was);
 		else world.marks.delete(where);

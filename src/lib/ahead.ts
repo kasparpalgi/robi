@@ -23,10 +23,10 @@ export function createAhead(world: World) {
 	let lag = 0; // how many ticks the last command was on its way
 	let given: Given[] = [];
 
-	/** Null when there is nothing to work out: it stands still, or rides. */
+	/** Null when there is nothing to work out: it stands still, or rides (a car goes where the driver steers it, and that is not known here). */
 	function look(): Player | null {
 		const p = myPlayer(world);
-		if (p.ride || pausedBy(world)) return null; // in football too: the ball does not run ahead, and the feet have to be where it is hit
+		if (p.ride || p.seat || pausedBy(world)) return null; // in football too: the ball does not run ahead, and the feet have to be where it is hit
 		if (!given.length && !p.path.length && !p.steer.x && !p.steer.z && p.onGround) return null;
 		const ticks = Math.min(MOST, Math.max(lag, given.length ? now - given[0].at : 0));
 		const drawn: Player = { ...p, path: [...p.path], steer: { ...p.steer }, away: false };

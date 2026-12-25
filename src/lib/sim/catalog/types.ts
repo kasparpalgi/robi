@@ -61,6 +61,8 @@ export interface ObjectDef {
 	footprint: V; // whole blocks before rotation: x, height, z
 	boxes?: readonly Box6[]; // what is solid, if less than the whole footprint
 	shut?: readonly Box6[]; // solid too while state.on is not set: a closed door
+	seats?: readonly [V, V]; // of a car or a boat: the driver's and the one beside it (sim/drive/)
+	floats?: boolean; // goes on water
 	seat?: V; // where the avatar sits, stands or lies for a ride
 	exit?: V; // where a slide ends
 	burst?: readonly number[]; // colours of what flies out when tapped

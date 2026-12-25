@@ -4,11 +4,12 @@ import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { laid } from './aside.ts';
 import { blocked, fits } from './collide.ts';
+import { driveOver } from './drive/tricks.ts';
+import { getIn, getOut, onFoot, rideable, ridersOf, wayTo } from './drive/seats.ts';
 import { endFind, putThings, startFind, tapThing } from './find.ts';
 import { join, part } from './company.ts';
 import { laneBox } from './course.ts';
 import { letterBlock } from './letters.ts';
-import { cellOf, findPath, landing } from './path.ts';
 import { endRide } from './ride.ts';
 import { grass } from './match/field.ts';
 import { endMatch, leaveMatch, startKick, startMatch, stopKick } from './match/match.ts';
@@ -50,6 +51,8 @@ export type Command =
 	  }
 	| { t: 'removeObject'; id: string }
 	| { t: 'tapObject'; id: string }
+	| { t: 'sit'; id: string } // beside the one who drives. (`tapObject` takes the wheel, if it is free)
+	| { t: 'getOut' }
 	| { t: 'walkTo'; at: Vec3 }
 	| { t: 'steer'; x: number; z: number; jump: boolean }
 	| { t: 'assignTask'; robot: string; task: Task } // a job for a robot (sim/robots/)
@@ -124,6 +127,9 @@ export type Reason =
 	| 'notPlaying'
 	| 'clean' // there is no jam on it
 	| 'jammed' // first the jam has to come off the player itself
+	| 'full' // both places in the car are taken
+	| 'riding' // sits in a car, or somebody sits in it
+	| 'notRiding'
 	| 'notYours' // who began it is still there
 	| 'asking' // another one's from today: they are asked first
 	| 'notAsked'
@@ -181,6 +187,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const old = world.objects.get(cmd.id);
 			if (!old) return 'unknownObject';
 			if (isFixed(old)) return 'fixed';
+			const moves = cmd.patch.at || cmd.patch.rot !== undefined;
+			if (moves && ridersOf(world, cmd.id).length) return 'riding';
 			const { at = old.at, rot = old.rot, size = old.size, colors = old.colors } = cmd.patch;
 			const obj = { ...old, at, rot, size, colors };
 			const reason = checkObject(world, obj);
@@ -192,6 +200,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const old = world.objects.get(cmd.id);
 			if (!old) return 'unknownObject';
 			if (isFixed(old)) return 'fixed';
+			if (ridersOf(world, cmd.id).length) return 'riding';
 			edit.object(cmd.id, null);
 			return null;
 		}
@@ -200,10 +209,24 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const obj = world.objects.get(cmd.id);
 			const def = obj && defOf(obj.defId);
 			if (!obj || !def) return 'unknownObject';
+			if (rideable(world, obj)) return getIn(world, p, obj, true);
+			if (obj.defId === 'ramp' && p.seat?.wheel) {
+				driveOver(world, p, obj);
+				return null;
+			}
 			return runTap(world, p, obj, def) ? null : 'tooFar';
 		}
+		case 'sit': {
+			const obj = world.objects.get(cmd.id);
+			return obj && rideable(world, obj) ? getIn(world, p, obj, false) : 'unknownObject';
+		}
+		case 'getOut':
+			if (!p.seat) return 'notRiding';
+			getOut(world, p);
+			return null;
 		case 'walkTo': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
+			if (!p.seat?.wheel && !onFoot(world, p)) return 'riding';
 			p.wash = null;
 			stopKick(world, by);
 			stopChase(world, by);
@@ -295,11 +318,10 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 /** Around what is in the way, to the spot or to the closest one that can be reached. */
 export function walkTo(world: World, p: Player, at: Vec3) {
 	endRide(p); // a tap to walk gets off, at the end of the ride
-	const from = cellOf(p.pos);
 	const { race } = world;
 	const field = laid(world);
 	const within = race ? laneBox(race, 0) : field ? grass(field.at) : undefined;
-	p.path = findPath(world, p.onGround ? from : landing(world, from), at, within);
+	p.path = wayTo(world, p, at, within);
 	if (race) p.path = upToStep(p, p.path);
 	p.target = p.path.at(-1) ?? null;
 }

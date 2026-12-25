@@ -99,6 +99,7 @@ export const view = $state({
 	album: { friends: [] as FriendKind[], stars: 0, hat: 0 },
 	prize: null as { friends: FriendKind[]; hats: number[] } | null,
 	hats: false, // the hats are open
+	riding: false, // in a car or a boat: 🚪 is there (input/rideTool.ts)
 	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
 	door: 'shut' as Door, // and play on the child's island, when it is 'in' (input/doorTool.ts)
 	knock: null as Knock | null, // a guest asks to come in
@@ -290,6 +291,7 @@ export function syncView(world: World) {
 	if (JSON.stringify(album) !== JSON.stringify(view.album)) view.album = structuredClone(album);
 	const ask = askScreen(world);
 	if (JSON.stringify(ask) !== JSON.stringify(view.ask)) view.ask = ask;
+	view.riding = Boolean(myPlayer(world).seat);
 	const { row } = world;
 	const running = row && { robot: row.robot, cards: row.cards, at: row.at };
 	if (JSON.stringify(running) !== JSON.stringify(view.running)) view.running = running;

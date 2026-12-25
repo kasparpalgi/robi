@@ -1,12 +1,15 @@
 import { laid, pausedBy } from './aside.ts';
 import { tickAsk } from './ask.ts';
 import { moveBody } from './collide.ts';
+import { onFoot } from './drive/seats.ts';
+import { tickTrips } from './drive/trip.ts';
 import { endRide, rideAt } from './ride.ts';
 import { tickRobots } from './robots/brain.ts';
 import { tickAnimals } from './animals.ts';
 import { newDay, nightFall } from './day.ts';
 import { tickMatch } from './match/match.ts';
 import { tickIntro } from './onboarding.ts';
+import { alongPath } from './path.ts';
 import { playerOf } from './players.ts';
 import { tickQuest } from './quest/quest.ts';
 import { keepInLane, tickRace } from './race.ts';
@@ -14,7 +17,6 @@ import { spins } from './races/boat.ts';
 import { tickRow } from './robots/row.ts';
 import { tickTag } from './tag/tag.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
-import { hypot } from './hypot.ts';
 
 // The fixed 20 Hz step. Real seconds go in, whole ticks come out, so the same commands always
 // give the same world. One game day is 10 real minutes.
@@ -59,6 +61,7 @@ export function tick(world: World) {
 	if (world.intro) tickIntro(world);
 	else clock(world); // the sun waits for the intro
 	for (const p of world.players.values()) walk(world, p);
+	tickTrips(world);
 	tickQuest(world);
 	tickRow(world);
 	tickRobots(world);
@@ -77,6 +80,7 @@ const STILL: Player['steer'] = { x: 0, z: 0, jump: false };
 /** A player walks along the path from walkTo, or where the keys and the stick point. One who is away goes on later. */
 export function walk(world: World, p: Player) {
 	const { x: sx, z: sz, jump } = p.away ? STILL : p.steer;
+	if (p.seat && !((sx || sz) && onFoot(world, p))) return; // in a car or a boat (drive/)
 	if (sx || sz) endRide(p); // steering gets off, at the end of the ride
 	if (p.ride) {
 		p.pos = rideAt(p.ride);
@@ -94,28 +98,11 @@ export function walk(world: World, p: Player) {
 		p.path = []; // steering takes over from a tap
 		vx = sx * speed;
 		vz = sz * speed;
-	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed);
+	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
 	const [x, , z] = p.pos;
 	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
 	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
 	if (!p.path.length) p.target = null;
-}
-
-/** The velocity for one tick along the path: a step of walking, round any corners it reaches. */
-function alongPath(p: Player, speed: number): [number, number] {
-	let left = speed * TICK_SECONDS;
-	let [cx, cz] = [p.pos[0], p.pos[2]];
-	let [dx, dz] = [0, 0];
-	while (left > 1e-9 && p.path.length) {
-		const ex = p.path[0][0] + 0.5 - cx;
-		const ez = p.path[0][2] + 0.5 - cz;
-		const d = hypot(ex, ez);
-		const k = d <= left + 1e-9 ? 1 : left / d;
-		[dx, dz, cx, cz] = [dx + ex * k, dz + ez * k, cx + ex * k, cz + ez * k];
-		left -= d * k;
-		if (k === 1) p.path.shift();
-	}
-	return [dx / TICK_SECONDS, dz / TICK_SECONDS];
 }

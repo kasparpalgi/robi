@@ -32,6 +32,7 @@ interface Robi {
 			picked: string | null;
 			slip?: { word: string; at: number; wrong: string };
 		} | null;
+		riding: boolean;
 		ring: { x: number; y: number } | null;
 		find: { n: number; word: string | null; over: string[] | null } | null;
 		match: { step: string; runs: boolean; goals: number[] } | null;
@@ -67,6 +68,7 @@ interface Robi {
 		album: { friends: string[]; stars: number; rounds: number };
 		time: number;
 		row: { at: number } | null;
+		trips: { id: string; pos: number[]; v: number[] }[];
 		challenge: Record<string, { won: number; losses: number }>;
 		race: {
 			kind: string;
@@ -96,6 +98,7 @@ interface Robi {
 				pos: number[];
 				target: number[] | null;
 				ride: { kind: string } | null;
+				seat: { in: string; wheel: boolean } | null;
 				avatar: { look: number; color: number };
 				away: boolean;
 				hat: number;

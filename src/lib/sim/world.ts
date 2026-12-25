@@ -14,6 +14,7 @@ import {
 } from '#lib/shared/save.ts';
 import type { Intro } from './onboarding.ts';
 import type { Ask } from './ask.ts';
+import type { Seat, Trip } from './drive/seats.ts';
 import type { Find } from './find.ts';
 import type { Mark, Where } from './marks.ts';
 import type { Match } from './match/match.ts';
@@ -75,6 +76,13 @@ export type GameEvent =
 	| { t: 'caught'; id: string; by: string; at: [number, number, number] }
 	| { t: 'tagWon'; won: string[] }
 	| { t: 'tagOver' }
+	// A car over a ramp, through a puddle, against a cone, or past three of them (drive/tricks.ts)
+	| {
+			t: 'trick';
+			trick: 'jump' | 'splash' | 'cone' | 'slalom';
+			id: string;
+			at: [number, number, number];
+	  }
 	| { t: 'buildRow'; robot: RobotId } // a robot starts a new row of a build
 	| { t: 'built'; min: Vec3; max: Vec3; asked: boolean }; // a robot has finished a build: its box, and whether the child asked for it
 
@@ -97,6 +105,7 @@ export interface Player {
 	path: Vec3[]; // the cells left to walk through, the next first (path.ts)
 	steer: { x: number; z: number; jump: boolean }; // held keys or stick: a direction, 0..1 long (a steer command)
 	ride: Ride | null; // on a slide, a swing or a bed: not walking (ride.ts). Not saved
+	seat: Seat | null; // in a car or a boat (drive/seats.ts). Not saved
 	away: boolean; // its computer is silent, or busy with a race: it stands still and yawns. Not saved
 	avatar: { look: number; color: number };
 	hat: number; // 0: none (quest/hats.ts)
@@ -141,6 +150,7 @@ export interface World {
 	row: Row | null; // the row of cards a robot is doing (robots/row.ts). Not saved: a reload ends it after the card it is at
 	halted: Halted[]; // the build that ✋ left half done (robots/help.ts)
 	treasures: Treasure[];
+	trips: Trip[]; // the cars and boats that somebody sits in (drive/). Not saved: they stand where they are
 	animals: Animal[];
 	ai: AiState; // what the robots remember. Saved on its own, as ai.json
 	living: boolean; // the robots follow their day and animals wander (life.ts turns it on)
@@ -230,6 +240,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		row: null,
 		halted: [],
 		treasures: [],
+		trips: [],
 		animals: [],
 		ai: aiStateOf({}),
 		living: false,

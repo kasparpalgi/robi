@@ -67,6 +67,8 @@ export const kopp: Lines = {
 	// The race (sim/race.ts).
 	raceGoal: ['🏃🧱🗼', 'Kes ehitab torni enne valmis? Jookse, võta klots ja hüppa üle tõkke!'],
 	invited: ['🧑‍🤝‍🧑🏆❓', 'Sõber kutsub sind võistlema! Kas lähed?'],
+	// The car (sim/drive/).
+	slalom: ['🚗🎉', 'Vau, kui osav sõit! Ükski koonus ei kukkunud.'],
 	// "Loe ja leia" (input/findTool.ts).
 	// Football (sim/match/).
 	ballHow: ['⚽👇🥅', 'Kes lööb enne kolm väravat? Vajuta pallile, siis jooksed ja lööd!'],
