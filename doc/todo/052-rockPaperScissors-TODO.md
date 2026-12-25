@@ -1,4 +1,13 @@
 > Run with: Opus 5.6 / medium
+> Machine: dell
+
+# ✊ Kivi, paber, käärid
+
+## Original Requirement
+
+[NEVER REMOVE]
+
+> Run with: Opus 5.6 / medium
 
 # ✊ Kivi, paber, käärid
 
@@ -6,10 +15,9 @@ Follow-up of #46.
 
 ## Original Requirement
 
-[NEVER REMOVE]
+\[NEVER REMOVE\]
 
-From #46 "Plan and build more cool stuff": "Like my son plays now with friend. But not the same - rather cooler stuff into existing game."
-In *Super Bear Adventure* two friends play "Rock, Paper, Scissors".
+From #46 "Plan and build more cool stuff": "Like my son plays now with friend. But not the same - rather cooler stuff into existing game." In *Super Bear Adventure* two friends play "Rock, Paper, Scissors".
 
 The plan for all of it: `doc/plan/12-adventures.md`.
 
@@ -26,5 +34,9 @@ The plan for all of it: `doc/plan/12-adventures.md`.
 - [ ] It works against a robot without a network.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+*GitHub issue #52 — end the commit subject with* `(#52)`*.*
+
+_From Kanban card `09527c92-d079-4416-aa94-979cfffc38d7`, moved to the agent list._
 
 _GitHub issue #52 — end the commit subject with `(#52)`._
