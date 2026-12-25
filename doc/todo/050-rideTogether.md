@@ -29,3 +29,5 @@ The car, the boat, the balloon and the rocket are ridden alone (`Player.ride`, `
 - [ ] A driver who leaves the game does not take the other along, or leave them stuck.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #50 — end the commit subject with `(#50)`._
