@@ -32,6 +32,10 @@ const VISIT = new Set([
 export const guestMay = (method: string, path: string) =>
 	path.startsWith('/_app/') || VISIT.has(`${method === 'HEAD' ? 'GET' : method} ${path}`);
 
-/** The links to hand out, for the parent to copy. Null without a gate. */
-export const linksOf = ({ FAMILY_KEY, GUEST_KEY }: NodeJS.ProcessEnv = env) =>
-	FAMILY_KEY ? { family: `/tere/${FAMILY_KEY}`, guest: GUEST_KEY && `/tere/${GUEST_KEY}` } : null;
+/** The links to hand out, for the parent to copy: to this game, or (without a gate) to the one that .env says is on the internet. */
+export function linksOf(keys: NodeJS.ProcessEnv = env) {
+	const { FAMILY_KEY, GUEST_KEY, FAMILY_LINK, GUEST_LINK } = keys;
+	if (FAMILY_KEY)
+		return { family: `/tere/${FAMILY_KEY}`, guest: GUEST_KEY && `/tere/${GUEST_KEY}` };
+	return FAMILY_LINK ? { family: FAMILY_LINK, guest: GUEST_LINK } : null;
+}

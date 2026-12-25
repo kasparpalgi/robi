@@ -2,6 +2,8 @@
 	// The secret links that let another device in (server/gate.ts).
 	let { links }: { links: { family: string; guest?: string } } = $props();
 
+	// The game on the internet, when this one is only on this computer (FAMILY_LINK in .env).
+	const there = $derived(URL.canParse(links.family) ? new URL(links.family).host : '');
 	let copied = $state('');
 	async function copy(path: string) {
 		await navigator.clipboard.writeText(new URL(path, location.href).href);
@@ -10,7 +12,16 @@
 </script>
 
 <h2>Kutsu mängima</h2>
-<p>Ava link teises seadmes üks kord, edasi jääb seade meelde.</p>
+{#if there}
+	<p>
+		Siin on mäng ainult selles arvutis. Internetis on see aadressil <strong>{there}</strong>, oma
+		saare ja oma mängijatega. <a href={links.family}>Ava see siin arvutis</a>
+	</p>
+{/if}
+<p>
+	Saada link teise seadmesse ja ava seal üks kord. Edasi jääb seade meelde: parooli ei ole ja laps
+	puudutab lihtsalt oma nägu.
+</p>
 <ul>
 	{#if links.guest}
 		<li>

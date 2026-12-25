@@ -8,7 +8,7 @@ export const init: ServerInit = async () => {
 };
 
 const CLOSED = `<!doctype html><html lang="et"><meta name="viewport" content="width=device-width"><title>ROBI MÄNGUD</title>
-<body style="font:24px system-ui;display:grid;place-content:center;text-align:center;min-height:90vh"><p style="font-size:96px;margin:0">🤖🔑</p><p>Siia saab kutse lingiga.</p>`;
+<body style="font:24px system-ui;display:grid;place-content:center;text-align:center;min-height:90vh"><p style="font-size:96px;margin:0">🤖🔑</p><p>Siia saab kutse lingiga.</p><p style="font-size:18px">Vanem leiab lingi seadmest, kus mäng juba avaneb: Vanema ala › Kutsu mängima.</p>`;
 
 // Who may come in at all (server/gate.ts), and `/api/parent/*` is for the parent only: no valid session
 // cookie, no answer. (The CSP header is set by SvelteKit from `csp` in vite.config.ts.)

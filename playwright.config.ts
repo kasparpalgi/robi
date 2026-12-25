@@ -39,7 +39,9 @@ export default defineConfig({
 			PORT: '4173',
 			PATH: `${join(import.meta.dirname, 'tests/fixtures/bin')}${delimiter}${process.env.PATH}`,
 			DATA_DIR: process.env.ROBI_E2E_DIR,
-			UTHPC_BASE_URL: 'http://127.0.0.1:4174/v1'
+			UTHPC_BASE_URL: 'http://127.0.0.1:4174/v1',
+			FAMILY_LINK: 'https://there.test/tere/f',
+			GUEST_LINK: 'https://there.test/tere/g'
 		},
 		url: 'http://localhost:4173'
 	},

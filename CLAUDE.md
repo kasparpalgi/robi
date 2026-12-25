@@ -68,7 +68,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   Whatever changes the world has to be a command, also in `shared/orders.ts`, or the two islands differ (then the joined page gets the whole world again within 10 seconds: `sim/whole.ts`).
   In `sim/`, use `hypot()` and no other `Math` that may differ between browsers. A race runs only on the page of its runner. The own avatar is drawn ahead of the answer (`lib/ahead.ts`, `meDrawn`).
 - **Who gets in** (`server/gate.ts`): with `FAMILY_KEY` in `.env` (on Karel, which is on the open internet), only a device that has opened `/tere/<key>`. A guest
-  reaches only what `guestMay` lists: a new route is closed to guests until it is there.
+  reaches only what `guestMay` lists: a new route is closed to guests until it is there. The links are at `/vanem` › Kutsu mängima, also on the MateBook
+  (`FAMILY_LINK`, `GUEST_LINK` in its `.env`). The island on Karel is the one to play on: the MateBook's is a copy of its own, and they do not merge.
 - **Wishes**: free words go to `input/wish.ts` → `/api/ai/plan` (a build) or `/api/ai/talk` (a line) → the preview (`view.wish`)
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
   The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only

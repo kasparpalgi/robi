@@ -19,6 +19,15 @@ describe('the gate', () => {
 		expect(roleOf('1234', { FAMILY_KEY: '1234', GUEST_KEY: '1234' })).toBeNull();
 	});
 
+	it('gives the parent the links to this game, or to the one on the internet', () => {
+		const there = { FAMILY_LINK: 'https://there/tere/f', GUEST_LINK: 'https://there/tere/g' };
+		expect(linksOf({ ...keys, ...there })).toEqual({
+			family: `/tere/${keys.FAMILY_KEY}`,
+			guest: `/tere/${keys.GUEST_KEY}`
+		});
+		expect(linksOf(there)).toEqual({ family: there.FAMILY_LINK, guest: there.GUEST_LINK });
+	});
+
 	it('a guest sees the island and races, and nothing else', () => {
 		for (const [method, path] of [
 			['GET', '/'],

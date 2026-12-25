@@ -105,6 +105,30 @@ test('the parent turns learning to read on, and the game knows', async ({ page }
 	expect(await reading()).toBe(false);
 });
 
+test('the parent finds the links to the game on the internet, and what the child can say', async ({
+	page,
+	context
+}) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await login(page);
+	await expect(page.getByRole('link', { name: 'Ava see siin' })).toHaveAttribute(
+		'href',
+		'https://there.test/tere/f'
+	);
+	for (const [name, link] of [
+		['Kopeeri oma pere link', 'https://there.test/tere/f'],
+		['Kopeeri külalise link', 'https://there.test/tere/g']
+	]) {
+		await page.getByRole('button', { name }).click();
+		await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+	}
+	await page.getByText('Mida laps öelda saab').click();
+	await expect(page.getByText('See auto oskab ka ujuda')).toBeVisible();
+	await page.setViewportSize({ width: 800, height: 1500 });
+	await page.getByRole('heading', { name: 'Kutsu mängima' }).evaluate((h) => h.scrollIntoView());
+	await page.screenshot({ path: 'test-results/vanem-links.png' });
+});
+
 test('the parent lets one child change the game itself, and off again', async ({ page }) => {
 	await login(page);
 	const maker = async () => (await (await page.request.get('/api/play')).json()).children[0].maker;

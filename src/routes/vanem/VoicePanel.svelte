@@ -12,6 +12,18 @@
 		ready
 	}: { voice: Settings['voice']; keys: Record<SttId, string[]>; ready: SttId[] } = $props();
 
+	// Behind 🛠️ Kopp makes a task of the first ones, and only answers the others (server/ai/prompts/maker.ts).
+	const CHANGES = [
+		'Lisa võistlus, kus auto sõidab teisele saarele. See auto oskab ka ujuda ja natuke lennata!',
+		'Pane kanadele kiivrid pähe!',
+		'Tee nii, et Kopp tantsib, kui torn saab valmis!'
+	];
+	const QUESTIONS = [
+		'Miks Piilu kogu aeg ära eksib?',
+		'Kumb võidaks jooksuvõistluse, sina või Jassu?',
+		'Mida sa öösel teed, kui mina magan?'
+	];
+
 	const ids = Object.keys(SERVICES) as SttId[];
 	let mic = $state(true);
 	$effect(() => void (mic = canListen()));
@@ -76,6 +88,19 @@
 	</p>
 	<ul>
 		{#each Object.values(et.wishes) as wish (wish)}<li>{wish}</li>{/each}
+	</ul>
+	<h3>Suurem laps: nupp 🛠️</h3>
+	<p>
+		Nupp on lapsel, kellel on siin üleval linnuke „Võib muuta mängu ennast“. Räägi või kirjuta. Kopp
+		pakub muudatuse välja, ja kui laps vajutab ✔, tehakse see mängu päriselt, tavaliselt tunni või
+		paariga:
+	</p>
+	<ul>
+		{#each CHANGES as line (line)}<li>{line}</li>{/each}
+	</ul>
+	<p>Kõigele muule vastab Kopp lihtsalt naljaga:</p>
+	<ul>
+		{#each QUESTIONS as line (line)}<li>{line}</li>{/each}
 	</ul>
 </details>
 

@@ -49,7 +49,8 @@ Stop it: `systemctl --user disable --now robotisaar-update.timer`.
 
 **Who gets in.** The address is on the open internet, so that a friend without Tailscale can race. A device has to open a
 secret link once (`src/lib/server/gate.ts`): the family's opens the whole game, a guest's only looking and racing, with no AI, no
-building and no `/vanem`. Both are at `/vanem` › Kutsu mängima. The first one is made on Karel:
+building and no `/vanem`. Both are at `/vanem` › Kutsu mängima, on Karel and on a computer that has `FAMILY_LINK` and `GUEST_LINK` in
+its `.env` (the MateBook). The keys are made on Karel:
 
 ```sh
 cd ~/Documents/GitHub/robi && (umask 077; echo "FAMILY_KEY=$(openssl rand -hex 24)"; echo "GUEST_KEY=$(openssl rand -hex 24)") >> .env
@@ -57,7 +58,7 @@ systemctl --user restart robotisaar
 echo "https://sentry.swordfish-trench.ts.net:10000/tere/$(grep ^FAMILY_KEY .env | cut -d= -f2)"
 ```
 
-To shut everybody out, change the keys and restart.
+To shut everybody out, change the keys and restart, and mend the links on the MateBook.
 
 **Put https in front of it, once.** Karel's Tailscale is shared: it is the machine `sentry` (tag `tag:sentry`), and it also
 serves Sentry on port 8443. Port 443 is no good for the game: Docker sends it to LiveKit before Tailscale sees it.
