@@ -28,3 +28,5 @@ The plan for all of it: `doc/plan/12-adventures.md`.
 - [ ] After it the island is as it was.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #48 — end the commit subject with `(#48)`._
