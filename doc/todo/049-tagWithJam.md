@@ -26,3 +26,5 @@ The plan for all of it: `doc/plan/12-adventures.md`.
 - [ ] Two pages agree on who is caught (the same hash).
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #49 — end the commit subject with `(#49)`._
