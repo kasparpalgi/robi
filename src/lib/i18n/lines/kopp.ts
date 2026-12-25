@@ -78,6 +78,12 @@ export const kopp: Lines = {
 	rowStart: ['🃏👍', 'Teen täpselt nii, nagu kaardid ütlevad!'],
 	rowDone: ['🃏✅', 'Kõik kaardid on tehtud!'],
 	skip: ['🤔🃏', 'Praegu ei ole nii. Jätan selle kaardi vahele.'],
+	// 🛠️: an older child changes the game itself (input/makerTool.ts).
+	maker: ['🛠️🤖', 'Räägi, mida selles mängus muudame! Mu poldid juba värisevad.'],
+	makerSent: ['🛠️🚀', 'Läks töösse! Kui valmis saab, laeb mäng end ise uuesti.'],
+	makerFull: ['🛠️😅', 'Tänaseks on tööd küll. Homme mõtleme uusi asju välja!'],
+	makerNo: ['🛠️🗑️', 'Selge, viskan selle mõtte prügikasti. Mis järgmiseks?'],
+	newGame: ['🛠️✨', 'Mäng sai uue versiooni! Laen selle kohe.'],
 	// When it does not work.
 	cannot: ['🤷🚀❓', 'Seda ma veel ei oska. Kas ehitan sulle hoopis raketi?'],
 	cannotPlant: ['🌱🤖', 'Istutada ma ei oska. Küsi Tilgalt!'],

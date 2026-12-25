@@ -129,6 +129,7 @@ export const actions: Actions = {
 			p.session.perDayMinutes = perDay;
 			p.raceLevel = level.data;
 			p.reading = form.has('reading');
+			p.maker = form.has('maker');
 		});
 		if (!known) return fail(400, NOBODY);
 	}),

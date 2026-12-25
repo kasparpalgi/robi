@@ -63,7 +63,7 @@ its island again.
 | restores a snapshot if a world is ruined | asks for new things by voice (if on) or by the 💡 idea cards |
 | gives "+5 min" on a special day | finds treasures, helps the robots, watches the farm grow |
 | reviews the follow-up tasks on the Kanban | undoes anything with ↶ and stops robots with ✋ |
-| updates the game (`git pull && npm run build`) | comes back to the same world the next day |
+| nothing for updates: the game fetches them itself (`scripts/README.md`) | comes back to the same world the next day |
 
 The child never sees a terminal, a settings screen, an error message with code, or a text box.
 

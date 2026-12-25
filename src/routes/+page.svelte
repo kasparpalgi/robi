@@ -18,6 +18,8 @@
 	import FindHud from '#lib/ui/FindHud.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
+	import MakerCard from '#lib/ui/MakerCard.svelte';
+	import Newer from '#lib/ui/Newer.svelte';
 	import LetterCard from '#lib/ui/LetterCard.svelte';
 	import IdeaCards from '#lib/ui/IdeaCards.svelte';
 	import PreviewControls from '#lib/ui/PreviewControls.svelte';
@@ -69,7 +71,10 @@
 		think={game.orders.think}
 		race={game.race.open}
 		write={game.writing.open}
+		make={game.making.open}
 	/>
+	{#if view.making}<MakerCard tool={game.making} />{/if}
+	<Newer save={game.save} />
 	{#if view.challenge}<ChallengeCard choose={game.race.choose} start={game.race.start} />{/if}
 	{#if view.race}<RaceHud
 			where={game.where}

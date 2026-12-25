@@ -73,6 +73,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   → ✔ → one build job, one ↶. Layout: `sim/robots/planToJobs.ts`, place: `findPlanSite`. A parent can type one at `/vanem`.
   The AI answers through `claude -p` (provider `claude-code`, the default) or an API key. A `?test` page has the AI on only
   with `ai` in the address; e2e uses the fake `claude` in `tests/fixtures/bin/`.
+- **🛠️ Changing the game** (`input/makerTool.ts`, `ui/MakerCard.svelte` → `/api/maker` → `server/maker.ts`): an older child (`Profile.maker`, ticked at `/vanem`) talks with
+  Kopp (`ai/prompts/maker.ts`), and ✔ makes the offered task an issue and a `doc/todo/NNN-slug-TODO.md` on `main` (`server/github.ts`, `MAKER_REPO` in `.env`). On Karel
+  `scripts/update.sh` brings `main` to the game every two minutes, and `ui/Newer.svelte` reloads that child's page. On a `?test` page: `maker` in the address.
 - **Learning to read** (`doc/plan/09-reading.md`): `view.reading`, the parent's switch (a `?test` page: `reading` in the address). `ui/Reader.svelte` makes
   text big capitals and spells out the word under the mouse: `data-read`, or `data-say` when a button has no `data-read`. Letter sounds are cut out of
   syllables in `i18n/letters.ts`; every letter of a short word needs one.

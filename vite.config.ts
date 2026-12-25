@@ -11,6 +11,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// An open page asks every minute whether there is a newer game (ui/Newer.svelte).
+			version: { pollInterval: 60_000 },
 			// adapter-node assumes https without an ORIGIN, so on the home network (plain http, any
 			// hostname) the origin check rejects every form. The parent's cookie is SameSite=Strict,
 			// which is what protects /vanem from other sites.

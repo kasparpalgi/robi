@@ -1,0 +1,10 @@
+# systemd user unit: one look for a newer game (scripts/update.sh). robotisaar-update.timer starts it.
+[Unit]
+Description=Bring the newest Robotisaar to this server
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/Documents/GitHub/robi/scripts/update.sh
+TimeoutStartSec=15min

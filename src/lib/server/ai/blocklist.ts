@@ -39,3 +39,12 @@ export const WORDS = [
 	'die', 'dies', 'died', 'ass', 'hell', 'stab', 'war', 'fat', 'gun', 'guns', 'beer', 'cock', 'kiss',
 	'hang', 'weed'
 ];
+
+// What Kopp may say all the same to the older child behind 🛠️ (prompts/maker.ts): "Loll pole, mul on paar kruvi lahti."
+// The second opinion still stops a line that mocks the child.
+// prettier-ignore
+export const FINE_FOR_OLDER = [
+	'loll', 'tola', 'tobu', 'nõme', 'mõttetu', 'vastik', 'paks', 'kole', 'zombi', 'õuduk', 'relv',
+	'lööma', 'löön', 'löö', 'lööb', 'kuul', 'kuuli', 'internet', 'veebi',
+	'zombie', 'scary', 'stupid', 'dumb', 'ugly', 'fight', 'punch'
+];

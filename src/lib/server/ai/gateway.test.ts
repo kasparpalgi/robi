@@ -155,4 +155,49 @@ describe('the AI gateway', () => {
 		const key = { ...ref, provider: 'anthropic' as const };
 		expect(defaultProvider(key, { ANTHROPIC_API_KEY: 'k' }, true)?.id).toBe('anthropic');
 	});
+
+	describe('🛠️', () => {
+		const said = (text: string) => [{ by: 'child' as const, text }];
+		const task = { title: 'Turbonupp', what: 'A turbo button in the boat race.' };
+		const reply = (say: string[], t: object | null = null) => JSON.stringify({ say, task: t });
+
+		it('answers the older child, with a task or without', async () => {
+			const t = setup([reply(['Vrumm!'], task), reply(['Tere!'])]);
+			expect(await t.gateway.maker(said('Pane paadile turbo!'))).toEqual({ say: ['Vrumm!'], task });
+			expect(await t.gateway.maker(said('Tere'))).toEqual({ say: ['Tere!'], task: null });
+			expect(t.log.filter((e) => e.kind === 'maker').map((e) => e.input)).toEqual([
+				'Pane paadile turbo!',
+				'Tere'
+			]);
+		});
+
+		it('never says or writes down what is not fit for it', async () => {
+			for (const bad of [
+				reply(['Mine perse!']),
+				reply(['Sa oled loll!']), // the second opinion's
+				reply(['Olgu!'], { ...task, title: 'Püss igale robotile' }),
+				reply(['Olgu!'], { ...task, what: 'Send the score to mari@example.com every day.' })
+			])
+				expect(await setup([bad]).gateway.maker(said('Tee midagi'))).toEqual({
+					line: 'kopp.notThat'
+				});
+		});
+
+		it('may joke with words that the small ones never hear', async () => {
+			const say = 'Zombid? Päris relvi ei saa, veekahuri saad.';
+			const older = setup([reply([say])]);
+			expect(await older.gateway.maker(said('Tee zombid'))).toMatchObject({ say: [say] });
+			const small = setup([JSON.stringify({ say, wish: false })], TALKER);
+			expect(await small.gateway.talk('Tere')).toEqual({ blocked: true, line: 'kopp.notThat' });
+		});
+
+		it('says that it rests when there is no AI or no good answer', async () => {
+			const off = setup([], { mode: 'off' });
+			expect(await off.gateway.maker(said('Tere'))).toEqual({ line: 'kopp.aiOff' });
+			const long = reply(['a'.repeat(200)]);
+			expect(await setup([long, long]).gateway.maker(said('Tere'))).toEqual({
+				line: 'kopp.aiOff'
+			});
+		});
+	});
 });

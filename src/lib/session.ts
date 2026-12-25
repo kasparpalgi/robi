@@ -94,6 +94,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		if (child && child.left <= 0) return ui.photos([]);
 		view.raceLevel = child?.raceLevel ?? 0;
 		view.reading = child?.reading ?? params.has('reading');
+		view.maker = child ? child.maker && play!.maker : test && params.has('maker');
 		// A letter that can't be heard is not asked, and the fixed world of the tests forgets the answers.
 		const letters = view.reading && play?.tts !== false;
 		view.learning = letters && fixed ? {} : null;
@@ -113,7 +114,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 				: undefined;
 		const role = together?.role();
 		view.visitor = role === 'visitor';
-		if (view.visitor) [view.ai, view.mic] = [false, false];
+		if (view.visitor) view.ai = view.mic = view.maker = false;
 		// Where nobody has chosen a face, the child is the first player, and anybody else has no letters, stars or time limit.
 		const own = !view.visitor && (several || (together?.me ?? P1) === P1);
 		const who = own ? (child?.id ?? FIRST) : undefined;

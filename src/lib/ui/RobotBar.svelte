@@ -7,21 +7,24 @@
 
 	// The robots' faces open the command builder. 💡 has three ideas. They make room for a panel, and for a build being placed.
 	// ⌨️ is for a word of the child's own, once it knows the letters.
+	// 🛠️ is for an older child, who may change the game itself.
 	// 🏆 has the races against them. It waits until the first five minutes are over.
 	let {
 		open,
 		think,
 		race,
-		write
+		write,
+		make
 	}: {
 		open: (robot: RobotId) => void;
 		think: () => void;
 		race: () => void;
 		write: () => void;
+		make: () => void;
 	} = $props();
 </script>
 
-{#if !view.placing && !view.order && !view.row && !view.wish && !view.writing && !view.catalog && (shown('robots') || shown('race'))}
+{#if !view.placing && !view.order && !view.row && !view.wish && !view.writing && !view.making && !view.catalog && (shown('robots') || shown('race'))}
 	<div class="bar">
 		{#each view.visitor ? [] : ROBOT_IDS as r (r)}
 			<button
@@ -69,6 +72,17 @@
 				onclick={race}
 			>
 				🏆
+			</button>
+		{/if}
+		{#if view.maker && shown('race') && !view.thinking && !view.menu}
+			<button
+				data-testid="maker-button"
+				data-say="ui.maker"
+				aria-label={et.ui.maker}
+				title={et.ui.maker}
+				onclick={make}
+			>
+				🛠️
 			</button>
 		{/if}
 	</div>

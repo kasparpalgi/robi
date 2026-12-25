@@ -1,5 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { aiOn } from '#lib/server/ai/index.ts';
+import { maker } from '#lib/server/maker.ts';
 import { canHear } from '#lib/server/speech/stt.ts';
 import { profileStore } from '#lib/server/store/profiles.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
@@ -17,7 +18,8 @@ export const GET: RequestHandler = async ({ locals }) => {
 		quality: s.quality,
 		tts: s.voice.tts,
 		stt: canHear(s),
-		ai: aiOn(s)
+		ai: aiOn(s),
+		maker: maker.on && aiOn(s)
 	});
 };
 

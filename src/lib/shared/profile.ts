@@ -28,6 +28,7 @@ export const Profile = z.object({
 		.object({ date: z.string().default(''), seconds: z.number().min(0).default(0) })
 		.prefault({}),
 	reading: z.boolean().default(false), // learning to read: big capitals, and a word is spelled out under the mouse
+	maker: z.boolean().default(false), // 🛠️: may ask for changes to the game itself (server/maker.ts). For an older child
 	raceLevel: RaceLevel.default(0),
 	challenge: Challenge.prefault({}) // the stars and losses of the races
 });
@@ -41,8 +42,8 @@ export function secondsLeft(p: Pick<Profile, 'session' | 'usage'>, playedThisSes
 
 /** What the game needs to know about a child. */
 export const childOf = (p: Profile) => {
-	const { id, look, color, reading, raceLevel, challenge } = p;
-	return { id, look, color, reading, raceLevel, challenge, left: secondsLeft(p) };
+	const { id, look, color, reading, maker, raceLevel, challenge } = p;
+	return { id, look, color, reading, maker, raceLevel, challenge, left: secondsLeft(p) };
 };
 export type Child = ReturnType<typeof childOf>;
 

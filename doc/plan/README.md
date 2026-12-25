@@ -16,6 +16,7 @@ Plan for task #1 (`doc/todo/001-robiAiGameAnd-DONE.md`, which holds the original
 | [08-parent-and-costs.md](08-parent-and-costs.md) | **E** parent checklist, **G** parent vs child, **I** costs (11, 12) |
 | [09-reading.md](09-reading.md) | learning to read and write, and to work with AI robots (#22) |
 | [10-together.md](10-together.md) | playing together in the family (#22) |
+| [11-robot.md](11-robot.md) | a real robot on wheels, up to $200, with the same AI (#43) |
 
 ## A. Vision in one paragraph
 

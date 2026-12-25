@@ -30,12 +30,10 @@
 	const usd = (n: number) => `$${n.toFixed(n < 0.01 ? 4 : 2)}`;
 	const said = (e: AiLogEntry) => {
 		const o = e.output as
-			{ say?: string; suitable?: boolean; reason?: string } | string | undefined;
+			{ say?: string | string[]; suitable?: boolean; reason?: string } | string | undefined;
 		if (typeof o === 'string') return o;
-		return (
-			o?.say ??
-			(o?.suitable !== undefined ? `${o.suitable ? 'sobib' : 'ei sobi'}: ${o.reason}` : '')
-		);
+		if (o?.say) return [o.say].flat().join(' ');
+		return o?.suitable !== undefined ? `${o.suitable ? 'sobib' : 'ei sobi'}: ${o.reason}` : '';
 	};
 </script>
 

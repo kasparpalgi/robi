@@ -5,6 +5,7 @@ import { letterId } from '#lib/i18n/letters.ts';
 import { createFindTool } from '#lib/input/findTool.ts';
 import { createKeys } from '#lib/input/keys.ts';
 import { createLetterTool } from '#lib/input/letterTool.ts';
+import { createMakerTool } from '#lib/input/makerTool.ts';
 import { placeCommand } from '#lib/input/objects.ts';
 import { createObjectTool } from '#lib/input/objectTool.ts';
 import { createOrderTool } from '#lib/input/orderTool.ts';
@@ -46,7 +47,7 @@ export function startGame(
 	who?: string // the child whose letters and stars these are. None: nothing is written down
 ) {
 	const { saver, island } = open ?? {};
-	const keys = createKeys(() => Boolean(view.writing));
+	const keys = createKeys(() => Boolean(view.writing || view.making));
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
 	let steering = false;
@@ -133,6 +134,14 @@ export function startGame(
 		place: orders.place,
 		fetch: (...args) => fetch(...args)
 	});
+	const making = createMakerTool({
+		who: who ?? '',
+		say(...lines) {
+			voice.hush();
+			for (const line of lines) voice.say(line);
+		},
+		fetch: (...args) => fetch(...args)
+	});
 	const stopPointer = createPointer(canvas, createTaps(world, renderer, tool, orders, diary, find));
 	if (params.has('test')) exposeRobi(world, renderer, tool, wishes, letters, tapped, saver);
 	const where = createMarks(world, renderer); // where the intro's pointing hand goes
@@ -156,7 +165,9 @@ export function startGame(
 		find,
 		letters,
 		writing,
+		making,
 		where,
+		save: async () => saver?.flush(),
 		press: tool.press,
 		undo() {
 			act(world, { t: 'undo' }, ({ ok }) => ok && sfx.rewind());

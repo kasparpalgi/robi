@@ -35,6 +35,11 @@
 
 Every call, blocked or not, is written to the AI log with its cost.
 
+**🛠️ (04) is for an older child**, so its limits are its own: off until the parent turns it on for that child, and closed to guests.
+The blocklist is shorter (`FINE_FOR_OLDER`), and the second opinion asks about a 13-year-old. The prompt refuses tasks about the parent's area, play
+time, who gets in, these safety rules, keys and other programs, and the task file repeats that to the coding agent, above the wish
+(`server/github.ts`). What a wish changes in the game reaches the six-year-old too: the parent sees each one as an issue on GitHub and in the AI log.
+
 ## The parent area (`/vanem`)
 
 - **Getting in:** a 4–6 digit PIN, set on the first visit (scrypt hash in `settings.json`). Five wrong tries

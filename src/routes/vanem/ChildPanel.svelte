@@ -107,6 +107,10 @@
 		<input name="reading" type="checkbox" checked={child.reading} /> Lugema õppimine (suured trükitähed,
 		hiire all loetakse sõna tähthaaval ette, Kopp küsib vahel tähte)
 	</label>
+	<label>
+		<input name="maker" type="checkbox" checked={child.maker} /> Võib muuta mängu ennast 🛠️ (suuremale
+		lapsele: ta ütleb Kopale, mida tahab, ja tema ✔ paneb programmeeriva tehisaru tööle)
+	</label>
 	<button>Salvesta</button>
 </form>
 <p>Täna jäänud: <strong data-testid="left">{left}</strong> min.</p>

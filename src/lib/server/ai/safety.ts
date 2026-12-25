@@ -28,10 +28,12 @@ const BONDING = [
 
 const words = (text: string) => text.toLocaleLowerCase('et').match(/[\p{L}\d]+/gu) ?? [];
 
-/** The first blocklisted word in the text, or null. */
-export function badWord(text: string): string | null {
+/** The first blocklisted word in the text, or null. `fine`: entries of the list that are allowed here. */
+export function badWord(text: string, fine: string[] = []): string | null {
+	const bad = (list: string[]) => list.filter((s) => !fine.includes(s));
+	const [whole, stems] = [bad(WORDS), bad(STEMS)];
 	for (const w of words(text))
-		if (WORDS.includes(w) || STEMS.some((s) => w.startsWith(s))) return w;
+		if (whole.includes(w) || stems.some((s) => w.startsWith(s))) return w;
 	return null;
 }
 
@@ -57,8 +59,9 @@ export function checkInput(raw: string): Checked {
 	return { text, blocked: !text || badWord(text) !== null, scrubbed: text !== before };
 }
 
+export const hasContact = (text: string) =>
+	CONTACT.some((re) => new RegExp(re.source, re.flags.replace('g', '')).test(text));
+
 /** Layer 4, the first half: true when a robot may say this. The second opinion comes after. */
-export const safeOutput = (say: string) =>
-	badWord(say) === null &&
-	!BONDING.some((re) => re.test(say)) &&
-	CONTACT.every((re) => !new RegExp(re.source, re.flags.replace('g', '')).test(say));
+export const safeOutput = (say: string, fine?: string[]) =>
+	badWord(say, fine) === null && !BONDING.some((re) => re.test(say)) && !hasContact(say);

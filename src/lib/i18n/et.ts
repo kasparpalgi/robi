@@ -26,6 +26,8 @@ export const et = {
 		race: 'Võistlus',
 		find: 'Loe ja leia',
 		again: 'Uuesti',
+		maker: 'Muuda mängu',
+		typeIt: 'Kirjuta siia',
 		robot: 'Roboti vastu',
 		friend: 'Sõbra vastu'
 	},

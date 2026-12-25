@@ -9,19 +9,20 @@ export interface Talk {
 	fetch: typeof fetch;
 }
 
+/** A recording → its words, "" when there were none. */
+export async function transcribe(wav: Blob, fetch: Talk['fetch']): Promise<string> {
+	const res = await fetch('/api/stt', {
+		method: 'POST',
+		body: wav,
+		headers: { 'content-type': 'audio/wav' },
+		signal: AbortSignal.timeout(30_000)
+	});
+	if (!res.ok) throw new Error(`/api/stt: ${res.status}`);
+	return ((await res.json()) as { text: string }).text;
+}
+
 export function createTalk({ ask, say, pictures, fetch }: Talk) {
 	let misses = 0;
-
-	async function transcribe(wav: Blob): Promise<string> {
-		const res = await fetch('/api/stt', {
-			method: 'POST',
-			body: wav,
-			headers: { 'content-type': 'audio/wav' },
-			signal: AbortSignal.timeout(30_000)
-		});
-		if (!res.ok) throw new Error(`/api/stt: ${res.status}`);
-		return ((await res.json()) as { text: string }).text;
-	}
 
 	function miss(line: string) {
 		if (++misses < 2) return say(line);
@@ -34,7 +35,7 @@ export function createTalk({ ask, say, pictures, fetch }: Talk) {
 		if (!wav) return say('kopp.holdToTalk');
 		let text: string;
 		try {
-			text = await transcribe(wav);
+			text = await transcribe(wav, fetch);
 		} catch {
 			return miss('kopp.failed');
 		}

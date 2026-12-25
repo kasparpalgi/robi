@@ -1,19 +1,22 @@
 import type { z } from 'zod';
 import type { RobotId } from '#lib/shared/save.ts';
 import type { ModelRef, Settings } from '#lib/shared/settings.ts';
+import { MakerAnswer, REMEMBERS, type Said } from '#lib/shared/maker.ts';
 import { Plan, Talk } from '#lib/shared/plan.ts';
 import { offlineMatch } from '#lib/sim/robots/offlineMatch.ts';
 import type { AiLog, AiLogEntry } from '../store/log.ts';
 import { charge, refusal } from './budget.ts';
 import { CHECKER_SYSTEM, Verdict, checkMessage } from './check.ts';
 import { costOf } from './prices.ts';
+import { MAKER_CHECKER_SYSTEM, MAKER_SYSTEM } from './prompts/maker.ts';
 import { PLANNER_SYSTEM } from './prompts/system.ts';
 import { TALKER_SYSTEM } from './prompts/talk.ts';
 import { anthropicProvider } from './providers/anthropic.ts';
 import { claudeCodeProvider, hasClaude } from './providers/claude-code.ts';
 import { openAiCompatibleProvider } from './providers/openai-compatible.ts';
 import { ProviderError, type LlmProvider, type Usage } from './providers/types.ts';
-import { checkInput, safeOutput } from './safety.ts';
+import { FINE_FOR_OLDER } from './blocklist.ts';
+import { checkInput, hasContact, safeOutput } from './safety.ts';
 
 // The AI gateway (doc/plan/04-ai-agents.md, 06-safety.md): input check → offline matcher → budget →
 // provider → schema → output check → log → reply. The same for every provider. Anything that goes
@@ -141,13 +144,13 @@ export function createGateway({
 	}
 
 	/** Layer 4: the blocklist, then (if the parent has it on) a small model's second opinion. */
-	async function suitable(line: string, robot: RobotId): Promise<boolean> {
-		if (!safeOutput(line)) return false;
+	async function suitable(line: string, robot: RobotId, older = false) {
+		if (!safeOutput(line, older ? FINE_FOR_OLDER : [])) return false;
 		if (!(await settings.load()).ai.check) return true;
 		const r = await call({
 			kind: 'check',
 			model: (s) => s.ai.checker,
-			system: CHECKER_SYSTEM,
+			system: older ? MAKER_CHECKER_SYSTEM : CHECKER_SYSTEM,
 			user: checkMessage(line),
 			schema: Verdict,
 			maxTokens: 300,
@@ -221,5 +224,35 @@ export function createGateway({
 		return { offline: true, line: `${robot}.aiOff` };
 	}
 
-	return { plan, talk };
+	/**
+	 * Kopp's answer to the older child behind 🛠️, with a task for the programmers when there is one. Contact details are
+	 * cut out, but the blocklist stops only what Kopp says, and less of it than for a six-year-old. `asked`: what is made already.
+	 */
+	async function maker(said: Said, asked = ''): Promise<MakerAnswer | { line: string }> {
+		const lines = said.slice(-REMEMBERS).map(({ by, text }) => ({ by, ...checkInput(text) }));
+		const input = lines.at(-1)?.text;
+		if (!input) return { line: 'kopp.notUnderstood' };
+		const talk = lines.map(({ by, text }) => `${by === 'child' ? 'He' : 'You'}: ${text}`);
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const r = await call({
+				kind: 'maker',
+				model: (s) => s.ai.planner,
+				system: MAKER_SYSTEM,
+				user: `Tasks already asked for:\n${asked || '(none)'}\n\nThe talk so far:\n${talk.join('\n')}`,
+				schema: MakerAnswer,
+				maxTokens: 2000,
+				robot: 'kopp',
+				input,
+				verify: async ({ say, task }) =>
+					(!task || (safeOutput(task.title, FINE_FOR_OLDER) && !hasContact(task.what))) &&
+					(await suitable(say.join(' '), 'kopp', true))
+			});
+			if (r.ok) return r.data;
+			if (r.why === 'output') return { line: 'kopp.notThat' };
+			if (r.why !== 'invalid') break;
+		}
+		return { line: 'kopp.aiOff' };
+	}
+
+	return { plan, talk, maker };
 }

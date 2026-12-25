@@ -61,7 +61,7 @@ test('a 3-second press on the gear opens the parent area', async ({ page }) => {
 	expect(page.url()).not.toContain('vanem');
 	await page.mouse.move(box.x + 20, box.y + 20);
 	await page.mouse.down();
-	await page.waitForURL('**/vanem', { timeout: 6000 });
+	await page.waitForURL('**/vanem', { timeout: 20_000 }); // 3 seconds, and a slow machine's page load
 });
 
 test('the parent chooses how hard the races are, and the next one is', async ({ page }) => {
@@ -103,6 +103,19 @@ test('the parent turns learning to read on, and the game knows', async ({ page }
 	await page.getByLabel('Lugema õppimine').uncheck();
 	await save(page, 'save');
 	expect(await reading()).toBe(false);
+});
+
+test('the parent lets one child change the game itself, and off again', async ({ page }) => {
+	await login(page);
+	const maker = async () => (await (await page.request.get('/api/play')).json()).children[0].maker;
+	expect(await maker()).toBe(false); // nobody has it before
+	const box = page.getByLabel('Võib muuta mängu ennast');
+	await box.check();
+	await save(page, 'save');
+	expect(await maker()).toBe(true);
+	await box.uncheck();
+	await save(page, 'save');
+	expect(await maker()).toBe(false);
 });
 
 test('a 1-minute session ends with a sunset, a save and pictures of what was built', async ({

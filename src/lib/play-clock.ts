@@ -11,6 +11,7 @@ export interface PlayInfo {
 	tts: boolean; // the parent's switch for the voices
 	stt: boolean; // 🎤 is on, and the server can turn speech into text
 	ai: boolean; // the child may ask for anything: the ✨ card is there
+	maker: boolean; // 🛠️ works here, for a child who may use it (server/maker.ts)
 	calm: boolean; // the robots work, but do not interrupt
 }
 

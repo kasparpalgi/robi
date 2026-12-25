@@ -1,5 +1,6 @@
 import type { Robot } from '#lib/i18n/bank.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
+import type { Asked, Said } from '#lib/shared/maker.ts';
 import type { Slip } from '#lib/shared/slip.ts';
 import type { Writing } from '#lib/shared/writing.ts';
 import type { Game, Runner } from '#lib/shared/together.ts';
@@ -94,6 +95,14 @@ export const view = $state({
 	letter: null as
 		(Question & { slip?: Slip; picked: string | null; fly: [number, number] | null }) | null,
 	writing: null as Writing | null, // ⌨️, or a word that Kopp asks for: the keys write now, and nobody walks
+	maker: false, // this child may ask for changes to the game itself: 🛠️ is there
+	// The 🛠️ card (input/makerTool.ts): the talk with Kopp, the task that waits for ✔, and what has been asked for before.
+	making: null as {
+		said: Said;
+		offer: { id: string; title: string } | null;
+		asked: Asked[];
+		busy: boolean;
+	} | null,
 	mic: false, // the parent has turned 🎤 on, and this browser can record
 	hearing: false, // 🎤 is on right now
 	ending: false // the session is over: the robots go home, and the buttons are gone
@@ -118,7 +127,7 @@ export function closePanels() {
 		view.race =
 		view.find =
 			null;
-	view.letter = view.writing = view.row = null;
+	view.letter = view.writing = view.row = view.making = null;
 	view.tool = 'walk';
 	view.defId = null;
 }
@@ -128,7 +137,8 @@ export const nothingOpen = () =>
 	view.tool === 'walk' &&
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
 	!(view.race || view.find || view.ending || view.hearing || view.thinking || view.row) &&
-	!(view.waiting || view.invite || view.challenge || view.selected || view.letter || view.writing);
+	!(view.waiting || view.invite || view.challenge || view.selected) &&
+	!(view.letter || view.writing || view.making);
 
 /** What the screen needs to know about a race. */
 const raceScreen = (race: Race) => {

@@ -22,7 +22,7 @@ The game runs on Karel (`ssh karel`, `~/Documents/GitHub/robi`) as the service a
 `~/.local/share/node`. `HOST=127.0.0.1` in `.env` there means that only Karel itself and Tailscale can reach it.
 The address is `https://sentry.swordfish-trench.ts.net:10000`.
 
-**Update it:**
+**Update it by hand:**
 
 ```sh
 ssh karel
@@ -32,6 +32,20 @@ cd ~/Documents/GitHub/robi && git pull && npm ci && npm run build && systemctl -
 
 If `scripts/robotisaar.service` changed, copy it again and run `systemctl --user daemon-reload` before the restart.
 Logs there: `journalctl _SYSTEMD_USER_UNIT=robotisaar.service -f` (`journalctl --user` shows nothing on Karel).
+
+**It updates itself.** `scripts/update.sh` looks at `main` every two minutes, builds a new game beside the running one, swaps it in (about 5 seconds
+of silence) and puts the old one back if the new one doesn't answer. Changes in `doc/` and `*.md` only are skipped. Set up once:
+
+```sh
+cp scripts/robotisaar-update.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now robotisaar-update.timer
+```
+
+Look: `cat data/deployed` (the commit that is running), `journalctl _SYSTEMD_USER_UNIT=robotisaar-update.service`. A build that failed is tried again in an hour.
+Stop it: `systemctl --user disable --now robotisaar-update.timer`.
+
+**🛠️ (an older child changes the game)** needs `MAKER_REPO=kasparpalgi/robi` in `.env`, `gh` signed in, and Claude signed in
+(`claude auth login`), all as the user who runs the game. Then the parent ticks it for the child at `/vanem`.
 
 **Who gets in.** The address is on the open internet, so that a friend without Tailscale can race. A device has to open a
 secret link once (`src/lib/server/gate.ts`): the family's opens the whole game, a guest's only looking and racing, with no AI, no

@@ -8,7 +8,7 @@ export const KEEP_DAYS = 30;
 
 export interface AiLogEntry {
 	t: string; // ISO time
-	kind: 'plan' | 'talk' | 'check' | 'stt';
+	kind: 'plan' | 'talk' | 'maker' | 'check' | 'stt';
 	robot?: string;
 	input: string; // what the child said, after the input check
 	output?: unknown;

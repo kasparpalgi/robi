@@ -14,6 +14,7 @@ interface Robi {
 		tool: string;
 		locked: string[];
 		moving: boolean;
+		mic: boolean;
 		placing: {
 			thing: string;
 			params: object;

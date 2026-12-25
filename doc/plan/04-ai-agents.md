@@ -106,6 +106,15 @@ works. Simple requests still work. Complex ones get "Mu mõttemootor puhkab tän
   `/api/ai/talk`. The talker answers `{ wish: true }` when it was a wish after all, and the game asks for a plan.
 - The child speaks (🎤), or a parent types the wish at `/vanem` ("Kirjuta lapse soov robotile").
 
+## 🛠️: an older child changes the game itself (#43)
+
+- For a child whose parent has ticked it at `/vanem`. The child talks with Kopp (🎤 or typing) on a card of its own, and Kopp is funny
+  there, for a 13-year-old (`prompts/maker.ts`). It answers `{ say: 1–3 lines, task: null | { title, what } }`: only talk, or a change to make.
+- **Nothing is made before ✔.** Then `server/maker.ts` puts the task in the queue on GitHub (an issue and
+  `doc/todo/NNN-slug-TODO.md` on `main`, through `gh`). The coding agent of the kanban runner makes it, `scripts/update.sh` brings it to the
+  server, and the page opens the new game at a quiet moment (`ui/Newer.svelte`). The card shows ⏳, ✅ or 🙋 (a grown-up has to help).
+- The repository is public, so only the model's own text goes there, never the child's words. At most 5 tasks a day.
+
 ## Memory: what robots remember
 
 - Memory is **made from game events, not from the conversation**. For example:
