@@ -27,3 +27,5 @@ The plan for all of it: `doc/plan/12-adventures.md`.
 - [ ] The second island needs no reading, and has nothing to lose.
 
 Every new Estonian string needs `npm run voices`. Nobody is hurt, and nothing is for sale (`doc/plan/06-safety.md`).
+
+_GitHub issue #51 — end the commit subject with `(#51)`._
