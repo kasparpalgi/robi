@@ -28,7 +28,7 @@ function blip(
 
 let motor: { low: OscillatorNode; high: OscillatorNode; amp: GainNode } | undefined;
 
-/** The motor of a speedboat, higher the faster it goes (0..1). Null turns it off. */
+/** The motor of a speedboat or a rally car, higher the faster it goes (0..1). Null turns it off. */
 function hum(power: number | null) {
 	try {
 		if (power === null) {
@@ -90,6 +90,10 @@ export const sfx = {
 	squirt: () => blip(1500 + Math.random() * 500, 500, 0.09, 'triangle', 0.05),
 	star: () => [880, 1320, 1760].forEach((f, i) => setTimeout(() => blip(f, f, 0.16), i * 70)),
 	splat: () => (blip(170, 45, 0.35, 'square', 0.08), blip(700, 90, 0.3, 'triangle', 0.12)),
+	// The rally: the arrows, the mud and the hump.
+	push: () => blip(260, 1500, 0.45, 'sawtooth', 0.05),
+	mud: () => blip(220, 60, 0.3, 'square', 0.06),
+	jump: () => blip(280, 760, 0.4, 'triangle', 0.14),
 	// Football: a kick, and the ball against a wall.
 	kick: () => blip(190, 60, 0.13, 'triangle', 0.3),
 	thud: () => blip(130, 70, 0.08, 'sine', 0.12),

@@ -9,6 +9,7 @@ import type { Game, Hear } from '#lib/shared/together.ts';
 import { laid } from '#lib/sim/aside.ts';
 import { LEVELS } from '#lib/sim/challenge.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
+import { rideOf } from '#lib/sim/races/types.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import type { Together } from '#lib/together.ts';
 
@@ -36,7 +37,7 @@ export function createRaceTool(
 	let telling = false;
 	let since = 0;
 	let hums = false; // the motor is on
-	let pace = 0; // of the boat, 0..1
+	let pace = 0; // of the boat or the car, 0..1
 	let was = [0, 0]; // where it was
 
 	/** The card is about one of the races, and its robot says what to do there. */
@@ -53,17 +54,18 @@ export function createRaceTool(
 		voice.say(`${lines}Goal`, rival, true);
 	}
 
-	/** The motor of the child's own boat. */
+	/** The motor of the child's own boat or car. */
 	function hum(dt: number) {
 		const { race } = world;
-		if (!race?.game.boat || race.step === 'over') {
+		const top = race && rideOf(race.game);
+		if (!top || race.step === 'over') {
 			if (hums) sfx.motor(null);
 			hums = false;
 			return;
 		}
 		const [x, , z] = myPlayer(world).pos;
 		if (hums && dt) {
-			const speed = Math.min(1, Math.hypot(x - was[0], z - was[1]) / dt / race.game.boat);
+			const speed = Math.min(1, Math.hypot(x - was[0], z - was[1]) / dt / top);
 			pace += (speed - pace) * (1 - Math.exp(-dt * 6)); // the world ticks more slowly than the screen
 			sfx.motor(pace);
 		}
@@ -137,7 +139,14 @@ export function createRaceTool(
 			closePanels();
 			if (open) return;
 			deselect();
-			const won = { tower: 0, carrots: 0, chest: 0, boat: 0, tag: world.challenge.tag.won };
+			const won = {
+				tower: 0,
+				carrots: 0,
+				chest: 0,
+				boat: 0,
+				rally: 0,
+				tag: world.challenge.tag.won
+			};
 			for (const k of KINDS) won[k] = world.challenge[k].won;
 			const kind = KINDS.reduce((a, b) => (won[b] < won[a] ? b : a));
 			view.challenge = { kind, won };
@@ -187,10 +196,14 @@ export function createRaceTool(
 				void tell(who, { raced: { kind, level, won } });
 			}
 			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
-			if (e.t === 'racePlace' && e.lane === 0) sfx.plop();
+			if (e.t === 'racePlace' && e.lane === 0) {
+				if (world.race?.game.car) sfx.star();
+				else sfx.plop();
+			}
+			if (e.t === 'raceTrick' && e.lane === 0) sfx[e.trick]();
 			if (e.t === 'raceBump' && e.by === 'jassu') sfx.bark(); // also when he plays with the robot
 			if (e.t === 'raceBump' && e.lane === 0) sfx.splash();
-			if (e.t === 'robotSays' && /\.(race|boat)(Won|Cheer)$/.test(e.line)) sfx.win();
+			if (e.t === 'robotSays' && /\.(race|boat|rally)(Won|Cheer)$/.test(e.line)) sfx.win();
 		}
 	};
 }

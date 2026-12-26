@@ -151,6 +151,14 @@ test('on a phone everything fits, and a tap on the ship sails home', async ({ pa
 		await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
 	await page.evaluate(() => window.robi.apply({ t: 'walkTo', at: [38, 3, 54] }));
 	await page.waitForTimeout(2500);
+	// The camera turns after the walk, and the first point found is on the ship's edge: a click has to wait until it rests.
+	const way = () =>
+		page.evaluate(() => window.robi.renderer.camera.forward().map((v) => Math.round(v * 100)));
+	await expect(async () => {
+		const was = await way();
+		await page.waitForTimeout(500);
+		expect(await way()).toEqual(was);
+	}).toPass({ timeout: LATER });
 	const ship = await page.evaluate(() => {
 		const { renderer } = window.robi;
 		for (let x = 10; x < innerWidth; x += 12)

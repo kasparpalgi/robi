@@ -57,12 +57,14 @@ export function pickCell(world: World, origin: V, dir: V): Vec3 | null {
 /**
  * The cell a boat should go to for a tap along this ray: where it meets the surface of the sea, or the nearest
  * water in the boat's own lane. So every tap in the speedboat race goes somewhere, also one on an island or the sky.
+ * And in the rally to the road in the car's own lane.
  */
 export function pickSea(world: World, race: Race, [ox, oy, oz]: V, [dx, dy, dz]: V): Vec3 {
 	const { min, max } = laneBox(race, 0);
 	const y = race.at[1];
 	const far = 100 / (Math.hypot(dx, dy, dz) || 1);
-	const t = dy < 0 ? Math.min(far, Math.max(0, (y + SURFACE - oy) / dy)) : far;
+	const surface = race.game.car ? 0 : SURFACE; // a road is on the ground
+	const t = dy < 0 ? Math.min(far, Math.max(0, (y + surface - oy) / dy)) : far;
 	const into = (v: number, i: 0 | 2) => Math.min(max[i] - 1, Math.max(min[i], Math.floor(v)));
 	const [x, z] = [into(ox + dx * t, 0), into(oz + dz * t, 2)];
 	const middle = race.at[2] + race.game.depth / 2;

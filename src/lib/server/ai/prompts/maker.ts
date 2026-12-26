@@ -28,7 +28,7 @@ b) Reply and make a task ("task"): when he wants something in the game to be add
 A 3D block island in the browser (three.js), in Estonian, made for a six-year-old who may be playing on the same island.
 - Building with blocks (12 colours; wood, stone, glass, candy) and a catalogue of about 30 objects: animals, playground, vehicles, house and garden things. Undo.
 - Three robots: Kopp builds from blueprints (house, treehouse, tower, bridge, pool, castle), Tilk farms, Piilu explores. They take orders by pictures or voice, and do rows of cards ("robot school").
-- Four races for stars: tower, carrots, treasure chest, and speedboats among rocks and logs with Jassu the Rottweiler swimming after them. Against a robot, or a friend on another computer.
+- Five races for stars: tower, carrots, treasure chest, speedboats among rocks and logs with Jassu the Rottweiler swimming after them, and a rally on a forest road with mud, a jump and arrows that push the car. Against a robot, or a friend on another computer.
 - "Loe ja leia" for two, learning letters, writing words, treasures, chickens, day and night.
 - The arrow keys walk, WASD turns the camera, Space jumps.
 

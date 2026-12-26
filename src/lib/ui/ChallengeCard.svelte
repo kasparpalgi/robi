@@ -36,7 +36,8 @@
 		tower: '🧱➜🦘➜🗼',
 		carrots: '🏃➜🥕➜🥕',
 		chest: '🚦➜🪙➜🏠',
-		boat: '🚤➜📦➜🐕'
+		boat: '🚤➜📦➜🐕',
+		rally: '🏎️➜💨➜🏁'
 	};
 	const has = (friend: FriendKind) => view.album.friends.includes(friend);
 </script>

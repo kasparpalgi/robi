@@ -21,6 +21,7 @@ import { introScreen, type Control } from '#lib/sim/onboarding.ts';
 import { stillLeads } from '#lib/sim/players.ts';
 import { mayLeave } from '#lib/sim/quest/quest.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
+import { rideOf } from '#lib/sim/races/types.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
@@ -209,7 +210,7 @@ const raceScreen = (race: Race) => {
 		level,
 		goals: sides.map((s) => s.goal),
 		friend: friend && { look: friend.look, color: friend.color },
-		close: !game.boat && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a boat's camera turns)
+		close: !rideOf(game) && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a camera that rides along turns)
 		done: sides.map((s) => s.done),
 		won: winner === 0
 	};

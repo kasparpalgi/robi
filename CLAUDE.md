@@ -50,12 +50,14 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   (`sim/robots/row.ts`, `world.row`, not saved). `tickRow` turns each card into a job when its turn comes. A new "kui" card goes in `CONDITIONS`.
   Every fourth letter question is Piilu's mistake (`shared/slip.ts`, only learnt letters). On a `?test` page `robi.askLetter(true)` asks it at once.
 - **Races**: 🏆 (`input/raceTool.ts`) shows a card with every race and its stars. Each is a `RaceGame` in `sim/races/` (tower: jumping,
-  against Kopp; carrots: steering, Tilk; chest: timing, Piilu; boat: dodging, Piilu). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
+  against Kopp; carrots: steering, Tilk; chest: timing, Piilu; boat: dodging, Piilu; rally: driving, Kopp). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and
   `endRace` puts it back. The parent sets the stars for each child at `/vanem` (`raceLevel`). What they mean, and how it gets easier after losses: `sim/challenge.ts`.
-  A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, a picture (`render/racePicture.ts`) and the robot's four lines (`RaceGame.lines`).
+  A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, `won` in `raceTool.ts`, `HOW` in `ChallengeCard.svelte`, a picture (`render/racePicture.ts`) and the robot's four lines (`RaceGame.lines`).
   In the boat race (`races/boat.ts`, `render/boat.ts`) the runners sit in speedboats (`RaceGame.boat`), and Jassu, the family's Rottweiler, swims after them (`race.dog`).
   Its sea, islands, wakes, fireworks and riding camera are only drawn (`render/sea/`): meanwhile the island is hidden (`chunks.only`), and a tap goes to water in the child's lane (`pickSea`).
+  The rally (`races/rally.ts`, against Kopp) is the same with cars (`RaceGame.car`): six gates are a lap, mud slows, arrows push, and the hump throws a car up (`pace`, event `raceTrick`).
+  Its road and forest are only drawn (`render/rally/`, from the numbers in `rally.ts`). What a runner sits in is `render/vehicle.ts`. `rideOf(game)` asks for either: no island is drawn, and the camera rides along (`sea/ride.ts`).
 - **🫐 Moosiseiklus** (`sim/quest/`, `doc/plan/12-adventures.md`): on the 🏆 card. An adventure on the living, shared island: wash the animals that are in jam (`wash`, 💦 or a tap),
   then the Jam King, and pick up stars that open hats (`wear`, 🎩). It is not "aside": the rest of the island goes on, and `world.quest` is run by every page. It is not saved, only
   `world.album` (friends, stars, rounds) and `Player.hat`. Nobody loses and there is no clock. The page: `input/questTool.ts`, `ui/QuestHud.svelte`, `render/quest/`. A race pauses it.

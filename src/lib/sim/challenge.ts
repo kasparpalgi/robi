@@ -5,7 +5,7 @@ import type { World } from './world.ts';
 // easier by itself for a child who keeps losing it, and nobody says so. How it has gone is the child's own (shared/profile.ts).
 
 interface Level {
-	goal: number; // blocks in the tower, carrots to pick, gold or crates to bring
+	goal: number; // blocks in the tower, carrots to pick, gold or crates to bring, gates to drive through
 	speed: number; // the robot's, in blocks a second. The child runs 4
 	rest: number; // how many ticks the robot rests each time it has taken or brought something
 	gate?: number; // ticks until the gates change
@@ -32,6 +32,12 @@ export const LEVELS: Record<RaceKind, readonly [Level, Level, Level]> = {
 		{ goal: 2, speed: 1.4, rest: 40, swim: 1 },
 		{ goal: 3, speed: 3.1, rest: 10, swim: 1.8 },
 		{ goal: 5, speed: 4.2, rest: 2, swim: 2.6 }
+	],
+	// Six gates are a lap.
+	rally: [
+		{ goal: 6, speed: 2.8, rest: 20 },
+		{ goal: 12, speed: 5.2, rest: 6 },
+		{ goal: 18, speed: 6.6, rest: 2 }
 	]
 };
 /** How fast the robots run in tag (tag/), for each number of stars: a little slower than the child, who runs 4. */

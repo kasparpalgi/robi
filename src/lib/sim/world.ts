@@ -68,6 +68,7 @@ export type GameEvent =
 	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go! Also before football
 	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'raceBump'; lane: number; by: 'log' | 'jassu' } // a boat spins
+	| { t: 'raceTrick'; lane: number; trick: 'push' | 'mud' | 'jump' } // a rally car on the arrows, in the mud, off the hump
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
 	// The adventure (quest/): its next step, water on something, something clean, a star, and the king's landing
 	| { t: 'questStep'; step: Quest['step'] }

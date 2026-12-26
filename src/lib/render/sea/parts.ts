@@ -8,7 +8,7 @@ import {
 	type Object3D
 } from 'three';
 
-// Small helpers for what the speedboat race (sim/races/boat.ts) and the adventure (render/quest/) draw.
+// Small helpers for what the speedboat race (sim/races/boat.ts), the rally and the adventure (render/quest/) draw.
 
 export type V = [number, number, number];
 export const SURFACE = 0.8; // the sea's surface, above the corner of the course
@@ -25,6 +25,14 @@ export function add(to: Object3D, g: BufferGeometry, m: Material, at: V, scale: 
 	mesh.castShadow = true;
 	to.add(mesh);
 	return mesh;
+}
+
+/** Goes to its goal like something on springs, or a boat on water: past it and back, a few times. */
+export const spring = () => ({ at: 0, v: 0 });
+export function sway(s: ReturnType<typeof spring>, to: number, dt: number) {
+	const step = Math.min(dt, 0.05); // a slow frame must not throw it over
+	s.v += ((to - s.at) * 60 - s.v * 4) * step;
+	s.at += s.v * step;
 }
 
 /** How much of the way to a goal is gone in `dt` seconds. */

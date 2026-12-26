@@ -48,7 +48,7 @@ export const et = {
 	hands: { rock: 'Kivi', paper: 'Paber', scissors: 'Käärid', tie: 'Viik!' },
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
-	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat' },
+	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat', rally: 'Ralli' },
 	// The adventure (sim/quest/): its animals, and the hats in the order of HATS.
 	friends: {
 		cat: 'Kass',

@@ -91,9 +91,10 @@ export function walk(world: World, p: Player) {
 		if (++p.ride.t > p.ride.ticks) p.ride = null;
 		return;
 	}
-	const boat = world.race?.game.boat;
+	const { race } = world;
+	const rides = race && (race.game.pace?.(race, 0, p.pos) ?? race.game.boat);
 	const sticky = p.jam > 0 && !pausedBy(world);
-	const speed = boat ?? (sticky ? IN_JAM : WALK_SPEED);
+	const speed = rides ?? (sticky ? IN_JAM : WALK_SPEED);
 	const climbs = !world.race && !onField(world);
 	// Off a high edge (down.ts): straight down first, and then on. More than a jump is high.
 	const drops = climbs && !p.onGround && p.path.length > 0 && p.pos[1] > p.path[0][1] + 1.5;
@@ -106,7 +107,7 @@ export function walk(world: World, p: Player) {
 	} else if (p.path.length && !p.away && !drops) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
 	const [x, , z] = p.pos;
 	const stood = p.onGround;
-	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself
+	moveBody(world, p, vx, vz, jump && !rides && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
 	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump or a fall, not yet).
 	const stopped = stood && p.onGround && p.pos[0] === x && p.pos[2] === z;

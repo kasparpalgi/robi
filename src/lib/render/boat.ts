@@ -4,7 +4,7 @@ import type { Side } from '#lib/sim/race.ts';
 import { spins } from '#lib/sim/races/boat.ts';
 import type { World } from '#lib/sim/world.ts';
 import { palette } from './palette.ts';
-import { add, ball, box, ease, mat, turnBy } from './sea/parts.ts';
+import { add, ball, box, ease, mat, spring, sway, turnBy } from './sea/parts.ts';
 
 // The speedboats that the runners sit in (sim/races/boat.ts). Reads the world; never changes it.
 
@@ -31,14 +31,6 @@ export function boatBody(lane = 0) {
 		add(boat, ball(0.2), foam, [x, 0.2, -1.2 - 0.2 * Math.abs(x)], [1, 0.6, 1.6])
 	);
 	return { boat, paint, churn };
-}
-
-/** Goes to its goal like a boat on water: past it and back, a few times. */
-const spring = () => ({ at: 0, v: 0 });
-function sway(s: ReturnType<typeof spring>, to: number, dt: number) {
-	const step = Math.min(dt, 0.05); // a slow frame must not throw it over
-	s.v += ((to - s.at) * 60 - s.v * 4) * step;
-	s.at += s.v * step;
 }
 
 /** A runner's boat, hidden until it is in the race. Call `show` once the runner has been put in its place. */

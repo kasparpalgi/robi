@@ -32,6 +32,9 @@ export interface Side {
 	rest: number; // ticks until a robot goes on
 	bump: number; // ticks until its boat can be bumped again (races/boat.ts)
 	swim: number; // how fast Jassu swims, in blocks a second
+	push?: number; // ticks that its car goes faster yet (races/rally.ts), and whether it is in the mud or on the hump
+	wet?: boolean;
+	high?: boolean;
 }
 
 /** A runner on another computer. The number of stars is its own, so a grown-up can have it harder than a child. */

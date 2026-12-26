@@ -13,6 +13,7 @@ export interface RaceGame {
 	rival: RobotId;
 	lines: string; // what its lines begin with: Goal, Cheer, Won and Lost
 	boat?: number; // the runners sit in speedboats this fast (blocks a second), and cannot jump
+	car?: number; // or in rally cars. Where such a race is, the island is not drawn, and the camera rides along
 	lane: number; // cells from one lane to the next: the lane itself and a wall
 	depth: number;
 	start: number; // z of the runners at the start
@@ -23,6 +24,8 @@ export interface RaceGame {
 	furnish?(world: World, race: Race): void;
 	/** Something that moves by itself, every tick of the run. */
 	tick?(world: World, race: Race): void;
+	/** How fast the runner of a lane goes just now, where that changes. */
+	pace?(race: Race, lane: number, pos: Point): number;
 	/** What the runner in a lane goes to next, where a tap always finds it. */
 	goalOf(race: Race, lane: number): Point;
 	/** A runner at `pos` takes or brings what it is close enough to. True if it did. */
@@ -32,6 +35,9 @@ export interface RaceGame {
 	/** Where the winner's flag goes. */
 	flag(race: Race, lane: number): Vec3;
 }
+
+/** How fast its runners go when they ride in something. */
+export const rideOf = ({ boat, car }: RaceGame) => boat ?? car;
 
 export const near = ([x, , z]: Point, [gx, , gz]: Point, reach: number) =>
 	hypot(x - gx, z - gz) < reach;

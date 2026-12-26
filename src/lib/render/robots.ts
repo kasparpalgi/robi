@@ -15,7 +15,7 @@ import { siteOf } from '#lib/sim/robots/site.ts';
 import { laid } from '#lib/sim/aside.ts';
 import { inJam } from '#lib/sim/tag/tag.ts';
 import type { GameEvent, Robot, World } from '#lib/sim/world.ts';
-import { createBoat } from './boat.ts';
+import { createVehicle } from './vehicle.ts';
 import { palette } from './palette.ts';
 import { jamCoat } from './quest/jam.ts';
 import { carriedBlock, showCarried } from './race.ts';
@@ -132,8 +132,11 @@ export function createRobots(world: World) {
 			const jam = jamCoat(1.42); // in tag
 			m.body.add(jam.coat);
 			group.add(root);
-			const boat = createBoat(root);
-			return [r.id, { ...m, block, jam, boat, root, pos: [...r.pos], yaw: 0, wave: 0, shrug: 0 }];
+			const vehicle = createVehicle(root);
+			return [
+				r.id,
+				{ ...m, block, jam, vehicle, root, pos: [...r.pos], yaw: 0, wave: 0, shrug: 0 }
+			];
 		})
 	);
 
@@ -172,7 +175,7 @@ export function createRobots(world: World) {
 		if (r.id === 'kopp') look.tool.rotation.x = 0.2 + swing * 0.6 - waving * 1.4;
 		if (r.id === 'tilk') look.tool.rotation.x = working * (0.45 + swing * 0.15);
 		if (r.id === 'piilu') look.tool.rotation.y = Math.sin(t * (working ? 6 : 1.2)) * 1.2;
-		look.boat.show(world, r.id, dt);
+		look.vehicle.show(world, r.id, dt);
 		showCarried(look.block, world, r.id);
 		look.jam.cover(inJam(world, r.id) ? 0.6 : 0);
 		if (world.race || laid(world)) return; // its job waits

@@ -11,11 +11,13 @@ export const WHOLE = 8 * 1024 * 1024; // characters
 const look = z.int().min(0).max(5);
 const color = z.int().min(0).max(7);
 const count = z.int().min(0).max(10);
+const goals = z.int().min(0).max(20); // a rally of three laps has 18 gates
+const along = z.number().min(-2).max(64); // as long as an island
 const Runner = z.object({
 	look,
 	color,
 	level: z.int().min(0).max(2),
-	goal: count.min(1),
+	goal: goals.min(1),
 	reads: z.string().max(30).nullable() // the letters it can read, for "Loe ja leia" (find.ts). Null: a grown-up
 });
 export type Runner = z.infer<typeof Runner>;
@@ -24,12 +26,8 @@ export const Game = RaceKind.or(z.enum(['find', 'hands']));
 export type Game = z.infer<typeof Game>;
 
 /** A place in the runner's own lane, from the corner of the course: the islands of the two differ. */
-const at = z.tuple([
-	z.number().min(-2).max(20),
-	z.number().min(-2).max(20),
-	z.number().min(-2).max(20)
-]);
-const At = z.object({ t: z.literal('at'), at, has: z.boolean(), done: count });
+const at = z.tuple([along, along, along]);
+const At = z.object({ t: z.literal('at'), at, has: z.boolean(), done: goals });
 
 /** From a page to the server. */
 export const Say = z.discriminatedUnion('t', [

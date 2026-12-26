@@ -32,7 +32,7 @@ export function createSeaRace(world: World) {
 	const group = new Group();
 	const land = new Group(); // moves to the corner of the course
 	const [water, islets, shore] = [createWater(), createIslets(), createShore()];
-	const [drops, rings, ride] = [createDrops(), createRings(), createRide(world)];
+	const [drops, rings, ride] = [createDrops(), createRings(), createRide(world, 'boat')];
 	const jassu = createJassu(drops);
 	const logs = [log(), log()];
 	const boats = [0, 1].map(() => ({ wake: createWake(), pos: [0, 0, 0] as V, yaw: 0, speed: 0 }));
@@ -163,6 +163,7 @@ export function createSeaRace(world: World) {
 		},
 		/** Where the camera rides, once the race has begun. */
 		view: ride.view,
+		rush: () => 0,
 		/** How far the sky is towards the sunset. */
 		evening: () => (dusk > 0.01 ? dusk : 0),
 		/** The world's events from this frame: bumps splash. */

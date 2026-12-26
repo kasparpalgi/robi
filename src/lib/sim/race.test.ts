@@ -105,7 +105,9 @@ describe('a race against a robot', () => {
 		['carrots', 'only taps', taps(10)],
 		['chest', 'the keys', keys(0)],
 		['chest', 'only taps', taps(10)],
-		['boat', 'only taps', taps(10)]
+		['boat', 'only taps', taps(10)],
+		['rally', 'the keys', keys(0)],
+		['rally', 'only taps', taps(10)]
 	])('%s is won with %s, and the island is as it was', (kind, _, player) => {
 		const w = island();
 		const before = saved(w);
@@ -274,6 +276,104 @@ describe('the speedboats', () => {
 		p1(w).pos = [x + 0.5, y, z + 0.5];
 		for (let i = 0; i < 60; i++) step(w, TICK_SECONDS);
 		expect(bumps(w)[0]).toEqual({ t: 'raceBump', lane: 0, by: 'log' });
+	});
+});
+
+describe('the rally', () => {
+	const out = () => {
+		const w = island();
+		start(w, 'rally');
+		while (w.race!.step === 'count') step(w, TICK_SECONDS);
+		w.race!.speed = 0;
+		drainEvents(w);
+		return w;
+	};
+	/** Puts the child's car on the road, `off` its middle and `dz` from the far end. */
+	const put = (w: World, off: number, dz: number) => {
+		const [x, y, z] = cellIn(w.race!, 0, off, 0);
+		p1(w).pos = [x + 0.5, y, z + dz];
+	};
+	/** Drives towards the far end (or home). Returns how far it got, and what happened on the way. */
+	const drive = (w: World, ticks: number, z = -1) => {
+		const from = p1(w).pos[2];
+		for (let i = 0; i < ticks; i++) {
+			apply(w, { t: 'steer', x: 0, z, jump: false });
+			step(w, TICK_SECONDS);
+		}
+		const tricks = drainEvents(w).flatMap((e) => (e.t === 'raceTrick' ? [e.trick] : []));
+		return { blocks: Math.abs(p1(w).pos[2] - from), tricks };
+	};
+
+	it('the mud makes a car slow, and the arrows beside it push', () => {
+		const w = out();
+		put(w, 0, 36);
+		expect(drive(w, 10)).toEqual({ blocks: expect.closeTo(3.5, 3), tricks: [] });
+		put(w, 0, 27.9);
+		const mud = drive(w, 10);
+		expect(mud).toEqual({ blocks: expect.closeTo(1.75, 3), tricks: ['mud'] });
+		put(w, -3, 26.9);
+		const push = drive(w, 10);
+		expect(push.tricks).toEqual(['push']);
+		expect(push.blocks).toBeGreaterThan(4.5);
+		put(w, 0, 36);
+		w.race!.sides[0].push = 0;
+		expect(drive(w, 10).blocks).toBeCloseTo(3.5, 3); // and then it goes as before
+	});
+
+	it.each([-1, 1])('the hump throws a car up, and it lands on the road (%d)', (way) => {
+		const w = out();
+		put(w, 0, 12.5 - way * 2);
+		const ground = w.race!.at[1];
+		let high = 0;
+		const tricks: string[] = [];
+		for (let i = 0; i < 30; i++) {
+			tricks.push(...drive(w, 1, way).tricks);
+			high = Math.max(high, p1(w).pos[1] - ground);
+		}
+		expect(tricks).toEqual(['jump']);
+		expect(high).toBeGreaterThan(1.2);
+		expect(p1(w).pos[1]).toBe(ground);
+	});
+
+	it('a car that stands on the hump stays there, and a tap in the air is heard', () => {
+		const w = out();
+		put(w, 0, 12.5);
+		for (let i = 0; i < 20; i++) step(w, TICK_SECONDS);
+		expect(p1(w).pos[1]).toBe(w.race!.at[1]);
+		put(w, 0, 14);
+		drive(w, 8);
+		apply(w, { t: 'steer', x: 0, z: 0, jump: false });
+		expect(p1(w).pos[1]).toBeGreaterThan(w.race!.at[1]);
+		const to = cellIn(w.race!, 0, 0, 4);
+		apply(w, { t: 'walkTo', at: to });
+		for (let i = 0; i < 60; i++) step(w, TICK_SECONDS);
+		expect(cellOf(p1(w).pos)).toEqual(to);
+	});
+
+	it('only the next gate counts, and the last one of a lap is the finish', () => {
+		const w = out();
+		const side = w.race!.sides[0];
+		const at = (dz: number) => (put(w, 0, dz + 0.5), step(w, TICK_SECONDS), side.done);
+		expect([18, 4, 46].map(at)).toEqual([0, 0, 0]);
+		expect([32, 18, 4, 18, 32].map(at)).toEqual([1, 2, 3, 4, 5]);
+		expect(w.race!.step).toBe('run');
+		expect(at(46)).toBe(6);
+		expect(w.race).toMatchObject({ step: 'over', winner: 0 });
+	});
+
+	it('Kopp flies over the hump too, and drives through the same mud', () => {
+		const w = out();
+		w.race!.speed = 5;
+		const kopp = w.robots.find((r) => r.id === 'kopp')!;
+		const heights = new Set<number>();
+		const tricks: string[] = [];
+		for (let i = 0; i < 300; i++) {
+			step(w, TICK_SECONDS);
+			heights.add(Math.round((kopp.pos[1] - w.race!.at[1]) * 10) / 10);
+			for (const e of drainEvents(w)) if (e.t === 'raceTrick' && e.lane === 1) tricks.push(e.trick);
+		}
+		expect(Math.max(...heights)).toBeCloseTo(1.8, 1);
+		expect(tricks).toEqual(['mud', 'jump', 'jump']);
 	});
 });
 

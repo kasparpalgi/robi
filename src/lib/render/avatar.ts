@@ -17,9 +17,10 @@ import { me, meDrawn } from '#lib/me.ts';
 import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
+import { rideOf } from '#lib/sim/races/types.ts';
 import { inJam } from '#lib/sim/tag/tag.ts';
 import type { Player, World } from '#lib/sim/world.ts';
-import { createBoat } from './boat.ts';
+import { createVehicle } from './vehicle.ts';
 import { palette } from './palette.ts';
 import { createGear } from './quest/gear.ts';
 import { hatBody } from './quest/hats.ts';
@@ -99,7 +100,7 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 	const gear = createGear(body);
 	const load = carriedBlock(1.95);
 	body.add(load);
-	const boat = createBoat(group);
+	const vehicle = createVehicle(group);
 	const sledge = createSledge(SITS);
 	group.add(sledge);
 	const figure = {
@@ -108,7 +109,7 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 		hat,
 		gear,
 		group,
-		boat,
+		vehicle,
 		sledge,
 		load,
 		pos: [...at] as [number, number, number],
@@ -180,7 +181,7 @@ export function createFriend(world: World) {
 			}
 			if (!now || !figure) return;
 			figure.walk(dt, now.pos);
-			figure.boat.show(world, 'friend', dt);
+			figure.vehicle.show(world, 'friend', dt);
 			showCarried(figure.load, world, 'friend');
 		}
 	};
@@ -230,8 +231,8 @@ export function createAvatars(world: World, rides: Rides) {
 				else figure.walk(dt, player.pos, player.away, dirty?.pos, onDeck);
 				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
 				const who = id === world.race?.by ? 'child' : null;
-				figure.boat.show(world, who, dt);
-				figure.group.visible = !world.race?.game.boat || who !== null; // the others stay on the island
+				figure.vehicle.show(world, who, dt);
+				figure.group.visible = !world.race || !rideOf(world.race.game) || who !== null; // the others stay on the island
 				showCarried(figure.load, world, who);
 			}
 			const { target } = meDrawn(world);

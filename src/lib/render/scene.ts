@@ -15,7 +15,9 @@ import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { laid } from '#lib/sim/aside.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
 import { sledding } from '#lib/sim/voyage/sled.ts';
-import type { GameEvent, World } from '#lib/sim/world.ts';
+import type { Race } from '#lib/sim/race.ts';
+import { rideOf } from '#lib/sim/races/types.ts';
+import { SIZE, type GameEvent, type World } from '#lib/sim/world.ts';
 import { createAvatars, createFriend } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
@@ -31,7 +33,8 @@ import {
 	type Hit
 } from './picking.ts';
 import { createPlanPreview, viewOf } from './preview.ts';
-import { createChunks, createSea } from './chunks.ts';
+import { createChunks, type Drawn } from './chunks.ts';
+import { createClouds } from './clouds.ts';
 import { createGhost, createPuffs } from './ghost.ts';
 import { createAnimals } from './animals.ts';
 import { createQuestView } from './quest/index.ts';
@@ -42,11 +45,19 @@ import { createRides } from './rides.ts';
 import { createRobots } from './robots.ts';
 import { createSky } from './sky.ts';
 import { courseView } from './race.ts';
+import { createRally } from './rally/index.ts';
 import { createSeaRace } from './sea/index.ts';
+import { createWater } from './sea/water.ts';
 import { createSparkles } from './sparkles.ts';
 
 const ADMIRE = 4; // seconds
+const VIEW = 50; // degrees
+const SEA_LEVEL = 1.55; // the sea floor's top is at 1 and the beach's at 2
 const RIDE_VIEW = 12; // blocks: the camera steps back from a car
+
+/** Do they sit in boats or cars in this race? */
+const rides = (race: World['race']): race is Race =>
+	race !== null && rideOf(race.game) !== undefined;
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -108,27 +119,29 @@ export function createRenderer(
 	scene.fog = sky.fog;
 	scene.add(sky.group);
 	const chunks = createChunks(world);
-	const rides = createRides(world); // the cars and boats that somebody sits in
-	const objects = createObjects(world, rides);
+	const seats = createRides(world); // the cars and boats that somebody sits in
+	const objects = createObjects(world, seats);
 	const ghost = createGhost();
 	const puffs = createPuffs();
 	const planned = createPlanPreview();
-	const sea = createSea();
-	scene.add(chunks.group, sea, ghost.mesh, objects.group, planned.group);
-	const avatars = createAvatars(world, rides);
+	const sea = createWater();
+	sea.mesh.position.set(SIZE[0] / 2, SEA_LEVEL, SIZE[2] / 2);
+	const clouds = createClouds();
+	scene.add(chunks.group, sea.mesh, clouds.mesh, ghost.mesh, objects.group, planned.group);
+	const avatars = createAvatars(world, seats);
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
-	const seaRace = createSeaRace(world); // the speedboats' own sea and islands
+	const stages = [createSeaRace(world), createRally(world)]; // the speedboats' own sea and islands, and the rally's forest
 	const sparkles = createSparkles(world);
 	const quest = createQuestView(world);
-	scene.add(avatars.group, friend.group, robots.group, animals.group, seaRace.group, sparkles.mesh);
+	scene.add(avatars.group, friend.group, robots.group, animals.group, sparkles.mesh);
 	const football = createMatchView(world);
 	const tag = createTagView(world);
 	const voyage = createVoyageView(world);
-	scene.add(quest.group, football.group, tag.group, voyage.group);
+	scene.add(...stages.map((s) => s.group), quest.group, football.group, tag.group, voyage.group);
 
-	const camera = new PerspectiveCamera(50, 1, 0.5, 1500);
+	const camera = new PerspectiveCamera(VIEW, 1, 0.5, 1500);
 	const rig = createCameraRig(camera, world);
 	const raycaster = new Raycaster();
 	const fly = createFlyIn();
@@ -140,11 +153,19 @@ export function createRenderer(
 	let evening = -1; // -1: the clock's own sky; then up to 1 over 20 seconds
 	const shots: { boxes: Box[]; done: (pictures: string[]) => void }[] = [];
 
-	/** In the speedboat race there is only the sea: the island is not drawn. */
-	function island(drawn: ReturnType<typeof seaRace.drawn>) {
+	/** In the speedboat race there is only the sea, and in the rally only the forest: the island is not drawn. */
+	function island(drawn: Drawn | null) {
 		chunks.only(drawn);
 		objects.only(drawn && ['race-flag']);
-		sea.visible = animals.group.visible = !drawn;
+		sea.mesh.visible = animals.group.visible = !drawn;
+	}
+
+	/** The picture gets wider while a car is pushed: it looks even faster. */
+	function lens(dt: number, rush: number[]) {
+		const wide = VIEW + 16 * Math.max(...rush);
+		if (Math.abs(wide - camera.fov) < 0.05) return;
+		camera.fov += (wide - camera.fov) * (1 - Math.exp(-dt * 5));
+		camera.updateProjectionMatrix();
 	}
 
 	let width = 0;
@@ -158,14 +179,15 @@ export function createRenderer(
 		const steering = pressed && !sleds; // the keys do nothing on a sledge
 		if (world.race !== race) {
 			if (world.race) rig.straight();
-			if (world.race?.game.boat || race?.game.boat) island(seaRace.drawn());
+			if (rides(world.race) || rides(race))
+				island(stages.map((s) => s.drawn()).find(Boolean) ?? null);
 			race = world.race;
 		}
 		if (laid(world) && !over) rig.straight(); // every page sees it from the same side
 		over = laid(world) !== null;
 		chunks.flush();
 		puffs.update(dt);
-		rides.update(dt);
+		seats.update(dt);
 		objects.update(dt);
 		avatars.update(dt);
 		friend.update(dt);
@@ -181,13 +203,19 @@ export function createRenderer(
 			rig.face(obj ? obj.at.map((v) => v + 1) : null);
 		}
 		const avatar = avatars.mine();
-		seaRace.update(dt, avatar.pos);
+		for (const stage of stages) stage.update(dt, avatar.pos);
+		sea.update(time / 1000);
+		clouds.update(time / 1000);
 		quest.update(dt, avatar.pos);
 		football.update(dt);
 		tag.update(dt);
 		voyage.update(dt, avatar.pos);
-		sky.update(Math.max(evening, seaRace.evening()));
-		const ride = seaRace.view();
+		sky.update(Math.max(evening, ...stages.map((s) => s.evening())));
+		const ride = stages.map((s) => s.view()).find(Boolean);
+		lens(
+			dt,
+			stages.map((s) => s.rush())
+		);
 		const field = football.look(camera.aspect) ?? tag.look(camera.aspect) ?? voyage.look();
 		const look = courseView(world) ?? field ?? planned.look() ?? admired;
 		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
@@ -247,7 +275,7 @@ export function createRenderer(
 		camera: rig,
 		pick(clientX, clientY) {
 			const [o, d] = ray(clientX, clientY);
-			return world.race?.game.boat ? pickSea(world, world.race, o, d) : pickCell(world, o, d);
+			return rides(world.race) ? pickSea(world, world.race, o, d) : pickCell(world, o, d);
 		},
 		aim(clientX, clientY) {
 			const [o, d] = ray(clientX, clientY);
@@ -287,10 +315,10 @@ export function createRenderer(
 		plan: planned.show,
 		changed(events) {
 			chunks.changed(events);
-			rides.update(0); // who has just got in
+			seats.update(0); // who has just got in
 			objects.apply(events);
 			robots.changed(events);
-			seaRace.changed(events);
+			for (const stage of stages) stage.changed(events);
 			quest.changed(events);
 			football.changed(events);
 			tag.changed(events);

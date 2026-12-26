@@ -80,7 +80,7 @@ it('takes a tap anywhere, also on an island or the sky, to water in the lane of 
 it('rides with the boat, and looks out to the crates and home with one', () => {
 	const { world, race: now } = race();
 	const [x0, y0, z0] = now.at;
-	const ride = createRide(world);
+	const ride = createRide(world, 'boat');
 	const still = { at: [0, 0, 0], away: 23 };
 	const pass = (feet: number[]) => {
 		for (let i = 0; i < 80; i++) ride.update(0.05, still, feet, 5);

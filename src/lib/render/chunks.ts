@@ -4,10 +4,8 @@ import {
 	Group,
 	InstancedMesh,
 	Matrix4,
-	Mesh,
 	MeshPhysicalMaterial,
 	MeshStandardMaterial,
-	PlaneGeometry,
 	type BufferGeometry,
 	type Material
 } from 'three';
@@ -33,7 +31,6 @@ import { palette } from './palette.ts';
 
 const CHUNK = 16;
 const PER_SIDE = SIZE[0] / CHUNK;
-const SEA_LEVEL = 1.55; // the sea floor's top is at 1 and the beach's at 2
 const shades: Record<number, readonly number[]> = {
 	[GRASS]: palette.grass,
 	[SAND]: palette.sand,
@@ -48,8 +45,9 @@ const shades: Record<number, readonly number[]> = {
 const hash = (x: number, y: number, z: number) =>
 	((x * 73856093) ^ (y * 83492791) ^ (z * 19349663)) >>> 0;
 
+// One round step at the edges is enough: with two, an island had three times the triangles and half the pictures a second.
 // One mesh per chunk and look: the island's own blocks, wood, stone, glass, candy, and the lake.
-const rounded = (r: number) => new RoundedBoxGeometry(1, 1, 1, 2, r);
+const rounded = (r: number) => new RoundedBoxGeometry(1, 1, 1, 1, r);
 const looks: { geometry: BufferGeometry; material: Material; dy: number; shadow: boolean }[] = [
 	{
 		geometry: rounded(0.08),
@@ -193,15 +191,4 @@ export function createChunks(world: World) {
 			dirty.clear();
 		}
 	};
-}
-
-export function createSea(): Mesh {
-	const sea = new Mesh(
-		new PlaneGeometry(1200, 1200),
-		new MeshStandardMaterial({ color: palette.water, roughness: 0.35 })
-	);
-	sea.rotation.x = -Math.PI / 2;
-	sea.position.set(SIZE[0] / 2, SEA_LEVEL, SIZE[2] / 2);
-	sea.receiveShadow = true;
-	return sea;
 }

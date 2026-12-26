@@ -5,6 +5,7 @@
 	import type { RaceKind } from '#lib/shared/save.ts';
 	import { SIDE_COLORS } from '#lib/sim/course.ts';
 	import { GAMES } from '#lib/sim/races/index.ts';
+	import { rideOf } from '#lib/sim/races/types.ts';
 	import Face from './Face.svelte';
 	import Hand from './Hand.svelte';
 
@@ -51,7 +52,7 @@
 		<Hand marks={['race']} {where} up={race.close} />
 	{:else}
 		<div
-			class={{ end: true, aside: GAMES[race.kind].boat }}
+			class={{ end: true, aside: rideOf(GAMES[race.kind]) }}
 			data-testid={race.won ? 'race-won' : 'race-lost'}
 		>
 			{#if race.won}
@@ -160,7 +161,7 @@
 		gap: 10px;
 		z-index: 2;
 	}
-	/* Jassu and the winner are in the middle (render/sea/ride.ts). */
+	/* The winner is in the middle (render/sea/ride.ts). */
 	.aside {
 		left: 36%;
 	}
