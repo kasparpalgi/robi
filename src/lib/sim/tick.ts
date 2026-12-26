@@ -95,17 +95,21 @@ export function walk(world: World, p: Player) {
 	const sticky = p.jam > 0 && !pausedBy(world);
 	const speed = boat ?? (sticky ? IN_JAM : WALK_SPEED);
 	const climbs = !world.race && !onField(world);
+	// Off a high edge (down.ts): straight down first, and then on. More than a jump is high.
+	const drops = climbs && !p.onGround && p.path.length > 0 && p.pos[1] > p.path[0][1] + 1.5;
 	let vx = 0;
 	let vz = 0;
 	if (sx || sz) {
 		p.path = []; // steering takes over from a tap
 		vx = sx * speed;
 		vz = sz * speed;
-	} else if (p.path.length && !p.away) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
+	} else if (p.path.length && !p.away && !drops) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
 	const [x, , z] = p.pos;
+	const stood = p.onGround;
 	moveBody(world, p, vx, vz, jump && !boat && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself
 	p.steer.jump = false; // held keys send it again next frame
-	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump, not yet).
-	if (!p.away && p.onGround && p.path.length && p.pos[0] === x && p.pos[2] === z) p.path = [];
+	// Done when the path is walked, or when something in the way has stopped the avatar (in a jump or a fall, not yet).
+	const stopped = stood && p.onGround && p.pos[0] === x && p.pos[2] === z;
+	if (!p.away && stopped) p.path = [];
 	if (!p.path.length) p.target = null;
 }

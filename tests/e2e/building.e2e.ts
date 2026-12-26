@@ -71,6 +71,32 @@ test('a child builds with all 12 colours and 4 materials, erases, and undoes it 
 	expect(errors).toEqual([]);
 });
 
+test('a tap on the ground gets the child down from a tower of 6 blocks', async ({ page }) => {
+	const errors = await open(page);
+	const feet = () => page.evaluate(() => [...window.robi.world.players.get('p1')!.pos]);
+	const [x, y, z] = (await feet()).map(Math.floor);
+	await page.evaluate(
+		([x, y, z]) => {
+			for (let i = 0; i < 6; i++)
+				window.robi.apply({ t: 'placeBlock', at: [x, y + i, z], block: 1 + i });
+		},
+		[x, y, z]
+	);
+	await expect.poll(async () => (await feet())[1]).toBe(y + 6);
+	await page.waitForTimeout(1500); // the camera comes up too
+	await page.screenshot({ path: 'test-results/tower-up.png' });
+
+	const ground = [x - 3, y, z - 4]; // in view from up there
+	const [px, py] = (await page.evaluate(
+		([x, y, z]) => window.robi.renderer.screenAt([x + 0.5, y, z + 0.5]),
+		ground
+	))!;
+	await page.mouse.click(px, py);
+	await expect.poll(async () => (await feet()).map(Math.floor)).toEqual(ground);
+	await page.screenshot({ path: 'test-results/tower-down.png' });
+	expect(errors).toEqual([]);
+});
+
 test('the HUD buttons are big enough for small fingers', async ({ page }) => {
 	await open(page);
 	await page.getByTestId('build-button').click();

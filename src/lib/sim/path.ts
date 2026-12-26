@@ -37,13 +37,18 @@ export function landing(world: World, [x, y, z]: Vec3): Vec3 {
 	return [x, y, z];
 }
 
+type Search = Parameters<typeof search>;
+
 /**
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
  * It stays `within` a box, if there is one, and goes through the objects that `skip` names (the car it is for).
  * With `falls` it also goes over edges, however deep it is there. It never stands in a cell that is `shut` (water, for a car).
  */
-export function findPath(
+export const findPath = (...asked: Search): Vec3[] => search(...asked).path;
+
+/** The path, whether it gets there, and in how many cells it has looked: when it does not get there, all that can be reached. */
+export function search(
 	world: World,
 	from: Vec3,
 	to: Vec3,
@@ -51,7 +56,7 @@ export function findPath(
 	skip?: Parameters<typeof blocked>[2],
 	falls = false,
 	shut?: (x: number, y: number, z: number) => boolean
-): Vec3[] {
+) {
 	const free = new Map<number, boolean>();
 	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
 	const taken = new Set<number>();
@@ -149,7 +154,7 @@ export function findPath(
 
 	const path: Vec3[] = [];
 	for (let node = goal ?? closest; node.from; node = node.from) path.push([node.x, node.y, node.z]);
-	return path.reverse();
+	return { path: path.reverse(), there: goal !== null, room: done.size };
 }
 
 /** The velocity for one tick (of so many `seconds`) along the path of a body: a step of its way, round any corners it reaches. */

@@ -84,7 +84,7 @@ robi/
 │  │  │  ├─ world.ts           block grid (Uint8Array), entities, bounds
 │  │  │  ├─ commands.ts        command types, apply, undo stack
 │  │  │  ├─ tick.ts  rng.ts    fixed 20 Hz step, seeded random numbers
-│  │  │  ├─ collide.ts path.ts box collision, grid A* for tap-to-walk
+│  │  │  ├─ collide.ts path.ts box collision, grid A* for tap-to-walk (`down.ts`: off an edge)
 │  │  │  ├─ catalog/           object definitions as data (parts, colours, tap actions)
 │  │  │  ├─ blueprints/        structures with parameters: house(w, d, floors)…
 │  │  │  └─ robots/            schedule, state machine, plan → commands, validation

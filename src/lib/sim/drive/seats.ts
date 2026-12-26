@@ -1,6 +1,7 @@
 import type { ObjectInstance, Rot, Vec3 } from '#lib/shared/save.ts';
 import { defOf } from '../catalog/index.ts';
 import { blocked, objectBox, reaches, type Body } from '../collide.ts';
+import { wayDown } from '../down.ts';
 import { cellOf, findPath, landing } from '../path.ts';
 import { endRide } from '../ride.ts';
 import { hypot } from '../hypot.ts';
@@ -153,7 +154,8 @@ export const hasCompany = (world: World, p: Player) =>
 	Boolean(p.seat?.wheel) && ridersOf(world, p.seat!.in).some((q) => q !== p && !q.away);
 
 /**
- * The cells to go through to a place: on foot, or with the car or the boat that this player drives. A boat goes straight.
+ * The cells to go through to a place: on foot (off an edge when there is no other way, but not in a race or on the field), or with
+ * the car or the boat that this player drives. A boat goes straight.
  * A car goes round the water and round people and robots at work: it stops for them (trip.ts), and would stand there for good.
  */
 export function wayTo(world: World, p: Player, to: Vec3, within?: Parameters<typeof findPath>[3]) {
@@ -171,13 +173,7 @@ export function wayTo(world: World, p: Player, to: Vec3, within?: Parameters<typ
 			// One that is too near already may still drive away.
 			return gap < ROOM && gap < hypot(pos[0] - ox, pos[2] - oz) && Math.abs(y - oy) < 1.6;
 		});
-	return findPath(
-		world,
-		onGround ? from : landing(world, from),
-		to,
-		within,
-		own,
-		false,
-		trip && shut
-	);
+	const start = onGround ? from : landing(world, from);
+	if (!trip && !within) return wayDown(world, start, to);
+	return findPath(world, start, to, within, own, false, trip && shut);
 }
