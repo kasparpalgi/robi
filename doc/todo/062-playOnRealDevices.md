@@ -23,3 +23,5 @@ Points 3 and 4 need a person.
 
 - [ ] A table of pictures a second for each device and place
 - [ ] What was mended, and a card for what was not
+
+_GitHub issue #62 — end the commit subject with `(#62)`._
