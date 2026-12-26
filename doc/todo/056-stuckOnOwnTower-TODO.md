@@ -1,6 +1,17 @@
-> Run with: Sonnet 5.6 / medium
+> Run with: Opus 5.6 / high
+> Machine: karel
 
 # 🗼 A tap on the ground does nothing when the child stands on its own tower
+
+## Original Requirement
+
+[NEVER REMOVE]
+
+> 
+
+# 🗼 A tap on the ground does nothing when the child stands on its own tower
+
+Note: see also 058 as maybe point to do 2 in this session but maybe do only this one if context goes too high.
 
 Found while verifying #54. It was there before: `main` at `22636ab` does the same.
 
@@ -19,5 +30,9 @@ A block put where the avatar stands lifts it up, so a child who taps near its fe
 
 - [ ] From a tower of 6 blocks, a tap on the ground walks there.
 - [ ] 24 of 24 repeats of "a child builds with all 12 colours" pass.
+
+*GitHub issue #56 — end the commit subject with* `(#56)`*.*
+
+_From Kanban card `a6ffa6d7-dbb8-4de3-8ca6-cd700dbc87a3`, moved to the agent list._
 
 _GitHub issue #56 — end the commit subject with `(#56)`._
