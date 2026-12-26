@@ -22,3 +22,5 @@ From #59 "Final finetune": "What to make better? What could be fixed better? Wha
 - [ ] A child who only taps still wins ⭐ on every road, and the difficulty test in `race.test.ts` covers each
 - [ ] Against a friend both see the car the other one chose
 - [ ] The island is exactly as it was afterwards
+
+_GitHub issue #60 — end the commit subject with `(#60)`._
