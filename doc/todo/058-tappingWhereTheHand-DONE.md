@@ -35,3 +35,18 @@ The fix of #55 changes nothing for somebody on foot. Whether the test failed bef
 _From Kanban card `575c2744-3674-48c8-a6eb-bf2a73ed898e`, moved to the agent list._
 
 _GitHub issue #58 — end the commit subject with `(#58)`._
+
+## Results
+
+**Summary** — Already complete in `962fe8c` (0.44.3), before this run began. This file is the same card and the same issue, queued a second time. The cause, the fix and the measurements are in `archive/058-questHandTapFlaky-DONE.md`. Nothing was left to build.
+
+**Files changed** — only this file. No code, so no new version.
+
+**Verification** — `962fe8c` is on `origin/main`, and nothing outside `doc/` has changed since. `src/lib/render/marks.test.ts` run again now: 6 of 6 pass. The browser test was not run again, because the code is the same as in the 20 of 20 below.
+
+**Acceptance criteria**
+
+- [x] The test passes 20 times in a row: 20 of 20 on this code, measured in the run that made `962fe8c`, not again here.
+- [x] Following only the hand always gets the child to an animal: `marks.test.ts` (25 islands from four sides), passed again now.
+
+**Deviations** — None.
