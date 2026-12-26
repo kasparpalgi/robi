@@ -8,7 +8,7 @@ import type { Robot, World } from '../world.ts';
 import { DOORS, PLACES, SECRETS, type Secret } from './isle.ts';
 import type { Voyage } from './voyage.ts';
 
-// Piilu on the second island: it goes along with a child who looks round by itself, and after a while without a find it
+// Piilu on the second island: it goes along with a child who looks round by itself, and after a while without a find, a block or a ride it
 // runs ahead to the nearest secret place, waits for the child on the way, and stops where one can look in.
 
 export interface Guide {

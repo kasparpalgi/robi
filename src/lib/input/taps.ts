@@ -3,7 +3,9 @@ import { shown, view } from '#lib/game.svelte.ts';
 import { act } from '#lib/me.ts';
 import { palette } from '#lib/render/palette.ts';
 import type { Renderer } from '#lib/render/scene.ts';
+import { cellBox } from '#lib/sim/collide.ts';
 import type { createDiary } from '#lib/sim/diary.ts';
+import { kept } from '#lib/sim/voyage/ways.ts';
 import type { World } from '#lib/sim/world.ts';
 import { buildCommand, inReach, targetCell } from './build.ts';
 import type { createFindTool } from './findTool.ts';
@@ -14,7 +16,7 @@ import type { PointerHandlers } from './pointer.ts';
 import type { createQuestTool } from './questTool.ts';
 import type { createRideTool } from './rideTool.ts';
 import type { createTagTool } from './tagTool.ts';
-import type { createVoyageTool } from './voyageTool.ts';
+import { tellKept, type createVoyageTool } from './voyageTool.ts';
 
 /** What a tap on the island does: it depends on the tool in the child's hand and on what was hit. */
 export function createTaps(
@@ -53,7 +55,7 @@ export function createTaps(
 			if (world.race) return walk(x, y);
 			if (world.match) return match.tap(renderer.pick(x, y));
 			if (world.tag) return tag.tap(renderer.pick(x, y));
-			if (world.voyage) return void (voyage.tap(x, y) || walk(x, y));
+			if (world.voyage && voyage.tap(x, y)) return;
 			if (view.placing) return order.move(x, y);
 			if (view.moving) return tool.place(x, y);
 			const animal = renderer.pickAnimal(x, y); // with any tool in hand, as a chest
@@ -71,9 +73,9 @@ export function createTaps(
 			const cell = aimed(x, y, erase);
 			if (!cell) return;
 			if (!inReach(world, cell)) return walk(x, y); // too far: walk closer first
-			act(world, buildCommand(cell, erase, view.color, view.material), ({ ok }) => {
-				if (!ok) return;
-				if (!erase) diary.placed(cell);
+			act(world, buildCommand(cell, erase, view.color, view.material), (result) => {
+				if (!result.ok) return tellKept(result);
+				if (!erase && !world.voyage) diary.placed(cell); // the pictures are of home
 				renderer.puff(cell);
 				if (erase) sfx.pop();
 				else sfx.plop();
@@ -84,7 +86,8 @@ export function createTaps(
 			if (view.moving || view.tool === 'object') return tool.hover(x, y);
 			const erase = view.tool === 'erase';
 			const cell = view.tool === 'walk' ? null : aimed(x, y, erase);
-			renderer.ghost(cell, erase ? 0xff5050 : palette.blocks[view.color]);
+			const no = erase || (cell && kept(world, cellBox(cell)));
+			renderer.ghost(cell, no ? 0xff5050 : palette.blocks[view.color]);
 		},
 		drags: (mouse) => !mouse || view.look,
 		drag: (dx, dy) => renderer.camera.orbit(dx, dy)

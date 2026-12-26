@@ -100,7 +100,7 @@ interface Robi {
 			{
 				pos: number[];
 				target: number[] | null;
-				ride: { kind: string } | null;
+				ride: { kind: string; t: number } | null;
 				seat: { in: string; wheel: boolean } | null;
 				avatar: { look: number; color: number };
 				away: boolean;

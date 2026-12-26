@@ -50,7 +50,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 	let arrived: { at: number; whole: Whole; turns: Turn[] } | null = null;
 	let entered: (() => void) | null = null;
 
-	let again: Command[] = []; // built while the server was away
+	let again: { cmd: Command; there: boolean }[] = []; // built while the server was away, at home or on the second island
 	let was: Player | null = null; // this player on the shared island, during a race
 	const ahead = createAhead(world);
 	const asks = createAsks(
@@ -119,7 +119,8 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		ahead.forget();
 		asks.fresh();
 		while (queue.length && !world.players.has(me)) run(1);
-		for (const cmd of again.splice(0)) give(cmd, () => {});
+		for (const { cmd, there } of again.splice(0))
+			if (there === (world.voyage !== null)) give(cmd, () => {});
 		entered?.();
 		entered = null;
 	}
@@ -128,7 +129,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		if (PRIVATE.has(cmd.t)) return race(cmd, done);
 		if (aside(world) || mode === 'alone') return mine(cmd, done);
 		if (mode === 'lost') {
-			if (BUILDS.has(cmd.t)) again.push(cmd);
+			if (BUILDS.has(cmd.t)) again.push({ cmd, there: world.voyage !== null });
 			return mine(cmd, done);
 		}
 		const n = asks.add(cmd, done);

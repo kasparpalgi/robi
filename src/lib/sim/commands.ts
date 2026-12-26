@@ -9,6 +9,7 @@ import { inFind } from './find.ts';
 import { inRace } from './race.ts';
 import { inTag } from './tag/tag.ts';
 import { inVoyage } from './voyage/voyage.ts';
+import { waysOpen } from './voyage/ways.ts';
 import { perform, type Command, type Edit, type Reason, type WorldCommand } from './rules.ts';
 
 // Commands are the only way to change the world (doc/plan/03-architecture.md). `apply` runs one
@@ -35,6 +36,40 @@ export function apply(world: World, cmd: Command, group?: string | null, by = P1
 		(world.tag && !inTag(cmd)) ||
 		(world.voyage && !inVoyage(world.voyage, cmd));
 	if (waits) return { ok: false, reason: 'playing' };
+	if (world.voyage && BUILDS.has(cmd.t))
+		return unlessShut(world, () => carryOut(world, cmd, group, by));
+	return carryOut(world, cmd, group, by);
+}
+
+/** What changes the blocks and objects. */
+const BUILDS = new Set<Command['t']>([
+	...(['placeBlock', 'removeBlock', 'placeObject', 'editObject', 'removeObject'] as const),
+	...(['undo', 'redo', 'answer'] as const)
+]);
+
+/** On the second island: what shuts the last way to a secret place is taken back at once, as if it had not been. */
+function unlessShut(world: World, go: () => Result): Result {
+	const { objects, marks, undo, redo, ask, nextId } = world;
+	const blocks = world.blocks.slice();
+	const told = world.events.length;
+	world.objects = new Map(objects);
+	world.marks = new Map(marks);
+	[world.undo, world.redo] = [[...undo], [...redo]];
+	const result = go();
+	if (result.ok) world.voyage!.wait = 0; // busy: Piilu does not call it away
+	if (!result.ok || waysOpen(world)) return result;
+	world.blocks.set(blocks);
+	world.events.length = told;
+	Object.assign(world, { objects, marks, undo, redo, ask, nextId });
+	return { ok: false, reason: 'kept' };
+}
+
+function carryOut(
+	world: World,
+	cmd: Command,
+	group: string | null | undefined,
+	by: string
+): Result {
 	if (cmd.t === 'undo' || cmd.t === 'redo') return travel(world, cmd.t, by);
 	if (cmd.t === 'answer') return answer(world, cmd.yes, by);
 	const ask = isRemoval(cmd) ? question(world, cmd, by) : null;
@@ -60,7 +95,8 @@ function run(
 	const reason = perform(world, cmd, edit, by);
 	if (reason) return { ok: false, reason };
 	if (before.length && group !== null) remember(world, before, group, by);
-	if (cmd.t === 'placeObject' && group === undefined) react(world, cmd.def, cmd.at);
+	if (cmd.t === 'placeObject' && group === undefined && !world.voyage)
+		react(world, cmd.def, cmd.at);
 	return { ok: true, undo: before };
 }
 

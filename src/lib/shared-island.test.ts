@@ -11,9 +11,10 @@ import { playerOf } from '#lib/sim/players.ts';
 import { createRng } from '#lib/sim/rng.ts';
 import { findSite, planAt } from '#lib/sim/robots/site.ts';
 import { groundAt } from '#lib/sim/robots/walk.ts';
+import { toSave } from '#lib/sim/serialize.ts';
 import { SECRETS } from '#lib/sim/voyage/isle.ts';
 import { hashWhole } from '#lib/sim/whole.ts';
-import { blockAt, drainEvents, emptyWorld, type World } from '#lib/sim/world.ts';
+import { blockAt, buildingBlock, drainEvents, emptyWorld, type World } from '#lib/sim/world.ts';
 import { createSharedIsland, type SharedIsland } from './shared-island.ts';
 
 // Whole pages without a screen: each with its own world, on a network that takes its time, through the real hub.
@@ -790,5 +791,61 @@ describe('when a computer is silent', () => {
 			expect(hashWhole(p.world)).toBe(hashWhole(a.world));
 		}
 		expect(all.flatMap((p) => p.hears).filter((t) => t === 'whole').length).toBe(before); // nobody had to get the island again
+	});
+
+	it('two build on the second island, a guest only goes sledging, and it is there the next time', async () => {
+		const { first, second, guest, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		const g = await guest();
+		const all = [a, b, g];
+		a.give({ t: 'startVoyage' });
+		await pass(9);
+		const red = buildingBlock(0, 0);
+		a.give({ t: 'placeBlock', at: [22, 3, 44], block: red });
+		b.give({ t: 'placeBlock', at: [22, 3, 46], block: red });
+		const no = g.give({ t: 'placeBlock', at: [22, 3, 48], block: red });
+		const shut = b.give({ t: 'placeBlock', at: SECRETS.tree, block: red });
+		g.give({ t: 'sled' });
+		await pass(18);
+		expect(no.is?.ok).not.toBe(true);
+		expect(shut.is).toEqual({ ok: false, reason: 'kept' });
+		expect(b.world.players.get(g.me)!.ride?.kind).toBe('sled');
+		await pass(8);
+		await settle();
+		for (const p of all) expect(hashWhole(p.world)).toBe(hashWhole(a.world));
+		a.give({ t: 'leaveVoyage' });
+		await pass(6);
+		b.give({ t: 'startVoyage' });
+		await pass(9);
+		await settle();
+		for (const p of all) {
+			expect([44, 46, 48].map((z) => blockAt(p.world, 22, 3, z))).toEqual([red, red, 0]);
+			expect(hashWhole(p.world)).toBe(hashWhole(a.world));
+		}
+	});
+
+	it('what was built on the second island while the server was away is not built at home', async () => {
+		const { first, second, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		a.give({ t: 'startVoyage' });
+		await pass(9);
+		const was = toSave(a.world, '').blocks;
+		b.offline = true;
+		await pass(5); // it goes on by itself
+		const red = buildingBlock(0, 0);
+		const at: Vec3 = [22, 3, 46];
+		b.give({ t: 'placeBlock', at, block: red });
+		expect(blockAt(b.world, ...at)).toBe(red);
+		a.give({ t: 'leaveVoyage' }); // the others sail home meanwhile
+		await pass(6);
+		b.offline = false;
+		b.connect('joined');
+		await pass(3);
+		await settle();
+		expect(b.world.voyage).toBeNull();
+		expect(toSave(b.world, '').blocks).toBe(was);
+		expect(hashWhole(b.world)).toBe(hashWhole(a.world));
 	});
 });

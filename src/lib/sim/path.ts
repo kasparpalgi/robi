@@ -41,13 +41,15 @@ export function landing(world: World, [x, y, z]: Vec3): Vec3 {
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
  * It stays `within` a box, if there is one, and goes through the objects that `skip` names (the car it is for).
+ * With `falls` it also goes over edges, however deep it is there.
  */
 export function findPath(
 	world: World,
 	from: Vec3,
 	to: Vec3,
 	within?: Box,
-	skip?: Parameters<typeof blocked>[2]
+	skip?: Parameters<typeof blocked>[2],
+	falls = false
 ): Vec3[] {
 	const free = new Map<number, boolean>();
 	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
@@ -127,8 +129,13 @@ export function findPath(
 		for (const [dx, dz] of SIDE) {
 			const [x, z] = [cur.x + dx, cur.z + dz];
 			if (stands(x, cur.y, z)) go(x, cur.y, z, 1);
-			else if (stands(x, cur.y + 1, z)) go(x, cur.y + 1, z, 2);
+			else if (stands(x, cur.y + 1, z) && isFree(cur.x, cur.y + 1, cur.z))
+				go(x, cur.y + 1, z, 2); // with room over the head
 			else if (isFree(x, cur.y, z) && stands(x, cur.y - 1, z)) go(x, cur.y - 1, z, 2);
+			else if (falls && isFree(x, cur.y, z)) {
+				const [, y] = landing(world, [x, cur.y, z]);
+				if (stands(x, y, z)) go(x, y, z, 1 + cur.y - y);
+			}
 		}
 		for (const [dx, dz] of DIAGONAL) {
 			// Only across flat ground with both sides open, so the body never clips a corner.

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { decodeBlocks, encodeBlocks } from './blocks.ts';
 import { apply } from './commands.ts';
 import { createWorld } from './island.ts';
-import { decodeBlocks, encodeBlocks, hashWorld, load, toSave } from './serialize.ts';
+import { hashWorld, load, toSave } from './serialize.ts';
 import { GRASS, SAND, blockAt, buildingBlock, setObject } from './world.ts';
 import { p1 } from './testing.ts';
 
@@ -69,10 +70,14 @@ describe('save and load', () => {
 		expect(w.nextId).toBe(3);
 		expect(p1(w).pos).toEqual([4.5, 2, 4.5]);
 		expect(p1(w).avatar).toEqual({ look: 2, color: 5 });
-		const { robots, treasures, intro, builds, halted, album, ...rest } = toSave(w, json.savedAt);
+		const { robots, treasures, intro, builds, halted, album, isle, ...rest } = toSave(
+			w,
+			json.savedAt
+		);
 		const { player, ...same } = json;
 		expect(rest).toEqual({ ...same, version: 2, players: [{ id: 'p1', ...player, hat: 0 }] });
 		expect(album).toEqual({ friends: [], stars: 0, rounds: 0, things: [] }); // no adventure yet (quest/)
+		expect(isle).toBeNull(); // nothing is built on the second island (voyage/)
 		expect(treasures).toEqual([]); // hidden when the island wakes (life.ts)
 		expect(builds).toEqual([]);
 		expect(halted).toEqual([]);

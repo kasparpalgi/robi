@@ -16,6 +16,7 @@ import { keepInLane, tickRace } from './race.ts';
 import { spins } from './races/boat.ts';
 import { tickRow } from './robots/row.ts';
 import { tickTag } from './tag/tag.ts';
+import { sledding } from './voyage/sled.ts';
 import { tickVoyage } from './voyage/voyage.ts';
 import { DAWN, DUSK, TICKS_PER_DAY, TICKS_PER_HOUR, type Player, type World } from './world.ts';
 
@@ -83,7 +84,7 @@ const STILL: Player['steer'] = { x: 0, z: 0, jump: false };
 export function walk(world: World, p: Player) {
 	const { x: sx, z: sz, jump } = p.away ? STILL : p.steer;
 	if (p.seat && !((sx || sz) && onFoot(world, p))) return; // in a car or a boat (drive/)
-	if (sx || sz) endRide(p); // steering gets off, at the end of the ride
+	if ((sx || sz) && !sledding(p)) endRide(p); // steering gets off, at the end of the ride
 	if (p.ride) {
 		p.pos = rideAt(p.ride);
 		p.vy = 0;

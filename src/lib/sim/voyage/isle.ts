@@ -15,9 +15,11 @@ import {
 	buildingBlock,
 	index
 } from '../world.ts';
+import { RUN, STREAM, fromLine } from './line.ts';
 
 // The second island (voyage.ts): snow, with a waterfall, a very big tree and a bridge. It is the same one for everybody and every time, made
-// here from numbers, so every page of a shared island has the same. In each of the three is a secret place.
+// here from numbers, so every page of a shared island has the same. In each of the three is a secret place. What the players
+// build there is kept apart (built.ts).
 
 export const PLACES = ['fall', 'tree', 'bridge'] as const;
 export type Secret = (typeof PLACES)[number];
@@ -47,6 +49,9 @@ export const OPEN_STARS = [
 
 /** The ship at the beach. */
 export const SHIP: ObjectInstance = thing('ship', 'ship', [31, 1, 58], 2);
+/** The sledge at the top of the mountain, and the ramp on its way down (run.ts). */
+export const SLED = thing('sled', 'sled', [32, 15, 15], 3);
+export const RAMP = thing('far-ramp', 'ramp', [54, LAND, 32], 2, [6, 10]);
 /** Everybody's first step on the snow. */
 export const LANDING: Vec3 = [32, LAND, 54];
 
@@ -56,31 +61,21 @@ function thing(id: string, defId: string, at: Vec3, rot: Rot = 0, colors: number
 
 /** What is hidden in the cave: it stands beside the chest when that is open. */
 export const GIFT = thing('far-gift', 'snowman', [34, LAND, 13]);
+/** What belongs to the island, and is the same on every voyage: nobody moves it. All the rest is the players' own. */
+export const OWN = new Set([SHIP.id, SLED.id, RAMP.id, CHEST, GIFT.id]);
 
 const [SX, , SZ] = SIZE;
 const TOP = 13; // blocks: the mountain, above the snow
 const [WIDE, CLIFF] = [14, 20]; // how wide it is, and the last row before the cliff
 const FALL = [31, 33]; // the waterfall's columns
-const STREAM = [[36, 25], [45, 30], [45, 43]] as const; // prettier-ignore
 const HALF = 2.2; // of the stream's width
+const TRACK = 1.4; // and of the sledge run's
 const DECK = LAND + 2; // the bridge's own blocks
 
 const inside = (x: number, z: number, [cx, cz, rx, rz]: readonly number[]) =>
 	hypot((x - cx) / rx, (z - cz) / rz) < 1;
 const POOL = [32, 25, 6, 4.5];
 const LAKE = [45, 48, 8, 5.5]; // frozen
-
-/** From a point to the nearest one of the stream. */
-function fromStream(x: number, z: number) {
-	let near = Infinity;
-	for (let i = 1; i < STREAM.length; i++) {
-		const [[ax, az], [bx, bz]] = [STREAM[i - 1], STREAM[i]];
-		const [dx, dz] = [bx - ax, bz - az];
-		const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-		near = Math.min(near, hypot(x - ax - dx * k, z - az - dz * k));
-	}
-	return near;
-}
 
 /** The ground of a column: how high, what is on its top, and whether water stands on it. */
 function ground(x: number, z: number): { h: number; top: number; wet?: boolean } {
@@ -90,16 +85,19 @@ function ground(x: number, z: number): { h: number; top: number; wet?: boolean }
 	const out = Math.sqrt(hypot(dx * dx, dz * dz)) - 0.03 * wave;
 	const harbour = z >= SHIP.at[2] - 1 && Math.abs(x - SHIP.at[0] - 1) < 4;
 	if (out > 0.88 || harbour) return { h: 1, top: SAND };
+	const track = fromLine(x + 0.5, z + 0.5, RUN) < TRACK ? ICE : SNOW;
 	const near = hypot(x - 32, z - 16) / WIDE;
 	if (near < 1 && z <= CLIFF) {
 		const h = LAND + Math.round(TOP * (1 - near));
-		if (h > LAND) return { h, top: SNOW };
+		if (h > LAND) return { h, top: track };
 	}
 	if (out > 0.82) return { h: 2, top: SNOW };
 	if (inside(x, z, LAKE)) return { h: LAND, top: ICE };
-	if (inside(x, z, POOL) || fromStream(x, z) < HALF) return { h: LAND - 1, top: SAND, wet: true };
-	return { h: LAND, top: SNOW };
+	if (inside(x, z, POOL) || fromLine(x, z, STREAM) < HALF)
+		return { h: LAND - 1, top: SAND, wet: true };
+	return { h: LAND, top: track };
 }
+export const heightAt = (x: number, z: number) => ground(x, z).h;
 
 const EDGE = ground(FALL[0], CLIFF).h - 1; // where the brook falls
 /** The water in the air: only drawn (render/voyage/), one walks through it. */
@@ -111,8 +109,15 @@ export const FALLS = {
 	high: EDGE + 0.85
 };
 
-/** The cells of the island, and what stands on it. */
-export function buildIsle(): { blocks: Uint8Array; objects: ObjectInstance[] } {
+interface Isle {
+	blocks: Uint8Array;
+	objects: ObjectInstance[];
+}
+let made: Isle | null = null;
+/** The cells of the island and what stands on it, before anybody has built there. Not to be changed. */
+export const theIsle = () => (made ??= makeIsle());
+
+function makeIsle(): Isle {
 	const blocks = new Uint8Array(SIZE[0] * SIZE[1] * SIZE[2]);
 	const rng = createRng(51);
 	const at = (x: number, y: number, z: number) => blocks[index(x, y, z)];
@@ -161,6 +166,8 @@ export function buildIsle(): { blocks: Uint8Array; objects: ObjectInstance[] } {
 
 	const objects: ObjectInstance[] = [
 		SHIP,
+		SLED,
+		RAMP,
 		thing(CHEST, 'chest', [32, LAND, 11]),
 		thing('far-man-1', 'snowman', [27, LAND, 50], 0, [0, 1]),
 		thing('far-man-2', 'snowman', [38, LAND, 48], 0, [8, 2]),
@@ -176,6 +183,7 @@ export function buildIsle(): { blocks: Uint8Array; objects: ObjectInstance[] } {
 			const size = rng.pick(['S', 'M', 'L'] as const);
 			if (!rng.chance(0.6) || at(x, LAND - 1, z) !== SNOW || at(x, LAND, z) !== AIR) continue;
 			if (clear.some((c) => hypot(c[0] - x, c[2] - z) < 6) || Math.abs(x - bx) < 8) continue;
+			if (fromLine(x + 0.5, z + 0.5, RUN) < 3) continue;
 			objects.push({ ...thing(`far-tree-${x}-${z}`, 'tree', [x, LAND, z], 0, [color]), size });
 		}
 	return { blocks, objects };

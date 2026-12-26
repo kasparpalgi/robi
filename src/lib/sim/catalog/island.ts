@@ -83,5 +83,25 @@ export const island = [
 			cylinder([2.2, 2.95, 0.9], [0.08, 1.8, 0.08], HEX.wood),
 			box([2.2, 3.55, 0.5], [0.05, 0.5, 0.75], 1)
 		]
+	}),
+	// At the top of the mountain there (sim/voyage/sled.ts). It is drawn under whoever rides on it, too.
+	def({
+		id: 'sled',
+		nameEt: 'Kelk',
+		category: 'sõidukid',
+		hidden: true,
+		footprint: [1, 1, 2],
+		colors: [0, 2],
+		tap: 'bounce',
+		boxes: boxes([0.15, 0, 0, 0.85, 0.35, 2]),
+		parts: [
+			...[0.2, 0.8].flatMap((x) => [
+				box([x, 0.05, 0.9], [0.08, 0.08, 1.7], HEX.dark),
+				box([x, 0.16, 1.82], [0.08, 0.08, 0.36], HEX.dark, { rot: [-0.7, 0, 0] }), // bent up in front
+				...[0.4, 1.3].map((z) => box([x, 0.17, z], [0.07, 0.2, 0.1], HEX.darkWood))
+			]),
+			box([0.5, 0.29, 0.85], [0.8, 0.07, 1.6], 0),
+			...[0.3, 0.7].map((x) => box([x, 0.335, 0.85], [0.1, 0.02, 1.6], 1))
+		]
 	})
 ];

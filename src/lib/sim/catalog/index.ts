@@ -6,6 +6,7 @@ import { island } from './island.ts';
 import { nature } from './nature.ts';
 import { playground } from './playground.ts';
 import { vehicles } from './vehicles.ts';
+import { OWN } from '../voyage/isle.ts';
 import { CATEGORIES, type Category, type ObjectDef } from './types.ts';
 
 // The object catalogue: the 31 things a child can place and the ones it cannot (island.ts), each drawn from primitive parts
@@ -29,6 +30,6 @@ export const defOf = (id: string): ObjectDef | undefined =>
 export const inCategory = (category: Category): ObjectDef[] =>
 	Object.values(catalog).filter((d) => d.category === category && !d.hidden);
 
-/** The child cannot move, change or remove it: the charging station, or a chest that is still shut. */
+/** The child cannot move, change or remove it: the charging station, a chest that is still shut, or what belongs to the second island. */
 export const isFixed = (obj: ObjectInstance): boolean =>
-	Boolean(defOf(obj.defId)?.hidden) && !obj.state?.on;
+	OWN.has(obj.id) || (Boolean(defOf(obj.defId)?.hidden) && !obj.state?.on);

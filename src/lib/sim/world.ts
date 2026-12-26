@@ -5,6 +5,7 @@ import {
 	P1,
 	type FriendKind,
 	type Halted,
+	type Isle,
 	type Job,
 	type ObjectInstance,
 	type RaceKind,
@@ -86,6 +87,7 @@ export type GameEvent =
 	| { t: 'voyageStep'; step: Voyage['step'] }
 	| { t: 'secret'; place: Secret; by: string; at: [number, number, number] }
 	| { t: 'voyageOver' }
+	| { t: 'sled'; by: string; hop: boolean } // off it goes down the mountain, or flies off the ramp (voyage/sled.ts)
 	// A car over a ramp, through a puddle, against a cone, or past three of them (drive/tricks.ts)
 	| {
 			t: 'trick';
@@ -175,6 +177,7 @@ export interface World {
 	tag: Tag | null; // tag with jam, in the same way (tag/tag.ts)
 	voyage: Voyage | null; // on the second island, in the same way (voyage/voyage.ts)
 	quest: Quest | null; // the adventure with the animals in jam, while it lasts (quest/quest.ts). Not saved
+	isle: Isle | null; // what has been built on the second island, for the next voyage (voyage/built.ts)
 	album: Album; // the friends and stars from it, and from the second island
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
 	events: GameEvent[];
@@ -274,6 +277,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		tag: null,
 		voyage: null,
 		quest: null,
+		isle: null,
 		album: Album.parse({}),
 		challenge: Challenge.parse({}),
 		events: [],

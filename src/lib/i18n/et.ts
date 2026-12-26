@@ -40,6 +40,7 @@ export const et = {
 		hats: 'Mütsid',
 		voyage: 'Saladuste saar',
 		sailHome: 'Sõidame koju',
+		sled: 'Kelguta',
 		getOut: 'Tule välja', // of a car or a boat
 		visit: 'Lähme sõbra saarele' // a guest's button
 	},

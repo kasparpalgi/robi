@@ -25,6 +25,7 @@ import { createGear } from './quest/gear.ts';
 import { hatBody } from './quest/hats.ts';
 import { carriedBlock, showCarried } from './race.ts';
 import type { Pose, Rides } from './rides.ts';
+import { createSledge, sledPose } from './voyage/sledge.ts';
 
 // The players' avatars: each a round, friendly low-poly character built from primitives. 6 looks (what is
 // on its head) × 8 colours, chosen in ui/AvatarPicker.svelte.
@@ -99,6 +100,8 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 	const load = carriedBlock(1.95);
 	body.add(load);
 	const boat = createBoat(group);
+	const sledge = createSledge(SITS);
+	group.add(sledge);
 	const figure = {
 		look,
 		color,
@@ -106,6 +109,7 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 		gear,
 		group,
 		boat,
+		sledge,
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
@@ -219,7 +223,10 @@ export function createAvatars(world: World, rides: Rides) {
 				const washes = quest && one.wash?.on ? one.wash.id : null;
 				const dirty = washes ? dirtyFor(world, id).find((d) => d.id === washes) : undefined;
 				const seat = one.seat && rides.seat(one.seat);
-				if (seat) figure.sit(dt, seat, dirty?.pos);
+				const sleds = player.ride?.kind === 'sled' ? player.ride.t : null; // down the mountain of the second island
+				figure.sledge.visible = sleds !== null;
+				if (sleds !== null) figure.sit(dt, sledPose(sleds, figure.pos, dt));
+				else if (seat) figure.sit(dt, seat, dirty?.pos);
 				else figure.walk(dt, player.pos, player.away, dirty?.pos, onDeck);
 				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
 				const who = id === world.race?.by ? 'child' : null;

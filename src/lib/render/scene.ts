@@ -14,6 +14,7 @@ import type { Plan } from '#lib/sim/blueprints/index.ts';
 import type { ObjectDef } from '#lib/sim/catalog/index.ts';
 import { laid } from '#lib/sim/aside.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
+import { sledding } from '#lib/sim/voyage/sled.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import { createAvatars, createFriend } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
@@ -152,7 +153,9 @@ export function createRenderer(
 	function frame(time: number) {
 		const dt = last ? (time - last) / 1000 : 0;
 		last = time;
-		const steering = onFrame(dt);
+		const pressed = onFrame(dt);
+		const sleds = sledding(myPlayer(world));
+		const steering = pressed && !sleds; // the keys do nothing on a sledge
 		if (world.race !== race) {
 			if (world.race) rig.straight();
 			if (world.race?.game.boat || race?.game.boat) island(seaRace.drawn());
@@ -195,7 +198,7 @@ export function createRenderer(
 				avatar.pos,
 				avatar.yaw,
 				steering,
-				quest.away() ?? (myPlayer(world).seat ? RIDE_VIEW : undefined),
+				quest.away() ?? (myPlayer(world).seat || sleds ? RIDE_VIEW : undefined),
 				0,
 				voyage.tilt()
 			);

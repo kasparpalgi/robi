@@ -3,7 +3,7 @@ import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
 import { defOf, isFixed } from './catalog/index.ts';
 import { onField } from './aside.ts';
-import { blocked, fits } from './collide.ts';
+import { blocked, cellBox, fits, objectBox } from './collide.ts';
 import { driveOver } from './drive/tricks.ts';
 import { getIn, getOut, onFoot, rideable, ridersOf, wayTo } from './drive/seats.ts';
 import { endFind, putThings, startFind, tapThing } from './find.ts';
@@ -25,7 +25,9 @@ import { startRow, type Card } from './robots/row.ts';
 import type { Task } from './robots/validate.ts';
 import { endTag, leaveTag, startChase, startTag, stopChase } from './tag/tag.ts';
 import { locked } from './treasure.ts';
+import { sledding, startSled, stopSled } from './voyage/sled.ts';
 import { endVoyage, leaveVoyage, startVoyage } from './voyage/voyage.ts';
+import { kept } from './voyage/ways.ts';
 import { AIR, COLORS, blockAt, inBounds, isBlock, type Player, type World } from './world.ts';
 import { hypot } from './hypot.ts';
 
@@ -81,6 +83,7 @@ export type Command =
 	// By ship to the second island (voyage/), with everybody:
 	| { t: 'startVoyage' }
 	| { t: 'leaveVoyage' }
+	| { t: 'sled' } // up to the sledge there, and down the mountain
 	// "Loe ja leia" with somebody on another computer (find.ts):
 	| { t: 'startFind' }
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
@@ -107,6 +110,7 @@ export type Reason =
 	| 'tooFar'
 	| 'locked' // still in a treasure chest, or a hat that needs more stars
 	| 'fixed' // part of the island
+	| 'kept' // on the second island: a way to a secret place, or one of the places that stay as they are
 	| 'badSteer'
 	| 'badLetter'
 	| 'badAvatar'
@@ -155,14 +159,15 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'placeBlock': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			if (!isBlock(cmd.block)) return 'badBlock';
-			const [x, y, z] = cmd.at;
-			if (blocked(world, { min: [x, y, z], max: [x + 1, y + 1, z + 1] })) return 'occupied';
+			if (kept(world, cellBox(cmd.at))) return 'kept';
+			if (blocked(world, cellBox(cmd.at))) return 'occupied';
 			edit.block(cmd.at, cmd.block);
 			return null;
 		}
 		case 'removeBlock': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
 			if (blockAt(world, ...cmd.at) === AIR) return 'noBlock';
+			if (kept(world, cellBox(cmd.at))) return 'kept';
 			edit.block(cmd.at, AIR);
 			return null;
 		}
@@ -172,7 +177,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			if (buildId) obj.buildId = buildId;
 			if (defOf(def)?.hidden) return 'unknownDef';
 			// A robot may build what is still in a chest: only the child's own catalogue waits for it.
-			const reason = !buildId && locked(world, def) ? 'locked' : checkObject(world, obj);
+			const reason = !buildId && locked(world, def) ? 'locked' : checkObject(world, obj, true);
 			if (reason) return reason;
 			world.nextId++;
 			edit.object(obj.id, obj);
@@ -181,7 +186,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'dropLetter': {
 			if (!LETTERS.includes(cmd.letter)) return 'badLetter';
 			const obj = letterBlock(`o${world.nextId}`, cmd.letter, cmd.at, cmd.color);
-			const reason = checkObject(world, obj);
+			const reason = checkObject(world, obj, true);
 			if (reason) return reason;
 			world.nextId++;
 			edit.object(obj.id, obj);
@@ -191,11 +196,11 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const old = world.objects.get(cmd.id);
 			if (!old) return 'unknownObject';
 			if (isFixed(old)) return 'fixed';
-			const moves = cmd.patch.at || cmd.patch.rot !== undefined;
+			const moves = Boolean(cmd.patch.at) || cmd.patch.rot !== undefined;
 			if (moves && ridersOf(world, cmd.id).length) return 'riding';
 			const { at = old.at, rot = old.rot, size = old.size, colors = old.colors } = cmd.patch;
 			const obj = { ...old, at, rot, size, colors };
-			const reason = checkObject(world, obj);
+			const reason = checkObject(world, obj, moves);
 			if (reason) return reason;
 			edit.object(obj.id, obj);
 			return null;
@@ -213,6 +218,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			const obj = world.objects.get(cmd.id);
 			const def = obj && defOf(obj.defId);
 			if (!obj || !def) return 'unknownObject';
+			if (sledding(p)) return 'riding';
 			if (rideable(world, obj)) return getIn(world, p, obj, true);
 			if (obj.defId === 'ramp' && p.seat?.wheel) {
 				driveOver(world, p, obj);
@@ -222,6 +228,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		}
 		case 'sit': {
 			const obj = world.objects.get(cmd.id);
+			if (sledding(p)) return 'riding';
 			return obj && rideable(world, obj) ? getIn(world, p, obj, false) : 'unknownObject';
 		}
 		case 'getOut':
@@ -230,10 +237,11 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return null;
 		case 'walkTo': {
 			if (!inBounds(cmd.at)) return 'outOfBounds';
-			if (!p.seat?.wheel && !onFoot(world, p)) return 'riding';
+			if ((!p.seat?.wheel && !onFoot(world, p)) || sledding(p)) return 'riding';
 			p.wash = null;
 			stopKick(world, by);
 			stopChase(world, by);
+			stopSled(world, by);
 			walkTo(world, p, cmd.at);
 			return null;
 		}
@@ -294,6 +302,8 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 			return startVoyage(world, by);
 		case 'leaveVoyage':
 			return leaveVoyage(world, by);
+		case 'sled':
+			return startSled(world, by);
 		case 'startFind':
 			return startFind(world, by);
 		case 'findThings':
@@ -335,7 +345,8 @@ export function walkTo(world: World, p: Player, at: Vec3) {
 	p.target = p.path.at(-1) ?? null;
 }
 
-function checkObject(world: World, obj: ObjectInstance): Reason | null {
+/** `comes`: it was not there before. */
+function checkObject(world: World, obj: ObjectInstance, comes: boolean): Reason | null {
 	if (!inBounds(obj.at)) return 'outOfBounds';
 	const def = defOf(obj.defId);
 	if (!def) return 'unknownDef';
@@ -345,5 +356,6 @@ function checkObject(world: World, obj: ObjectInstance): Reason | null {
 		obj.colors.every((c) => Number.isInteger(c) && c >= 0 && c < COLORS);
 	if (![0, 1, 2, 3].includes(obj.rot) || !def.sizes.includes(obj.size) || !colorsOk)
 		return 'badObject';
+	if (comes && kept(world, objectBox(obj))) return 'kept';
 	return fits(world, obj) ? null : 'doesNotFit';
 }

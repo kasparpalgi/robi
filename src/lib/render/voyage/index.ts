@@ -6,7 +6,10 @@ import {
 	OctahedronGeometry,
 	Vector3
 } from 'three';
-import { DOORS, PLACES } from '#lib/sim/voyage/isle.ts';
+import { myPlayer } from '#lib/me.ts';
+import { DOORS, PLACES, heightAt } from '#lib/sim/voyage/isle.ts';
+import { sledAt } from '#lib/sim/voyage/run.ts';
+import { sledding } from '#lib/sim/voyage/sled.ts';
 import { blockAt, isSolid, type GameEvent, type World } from '#lib/sim/world.ts';
 import { createStars } from '../quest/stars.ts';
 import { createDrops } from '../sea/drops.ts';
@@ -21,6 +24,8 @@ const LIGHTS = [0xffd23f, 0xff6b9d, 0x5ad1ff, 0x9be15d];
 const ROUND = 7; // sparkles at each place
 const PARTY = 6; // seconds of fireworks when all are found
 const LOW = -0.38; // radians: under a roof the camera comes down, and looks in by the way the child came
+const HIGH = 0.45; // and on a sledge it goes up, or the mountain behind would be in the way
+const SLOPE = 5; // the height of the feet where that ends
 
 export function createVoyageView(world: World) {
 	const group = new Group();
@@ -41,7 +46,7 @@ export function createVoyageView(world: World) {
 	const [matrix, scale] = [new Matrix4(), new Vector3()];
 	group.add(ship.group, falls.group, snow.points, floes.group, stars.group, sparkles, drops.mesh);
 	let party = 0;
-	let low = 0;
+	let tilt = 0;
 	let rocket = 0; // seconds until the next one
 	const any = (spread: number) => (Math.random() - 0.5) * 2 * spread;
 
@@ -61,11 +66,19 @@ export function createVoyageView(world: World) {
 		sparkles.instanceMatrix.needsUpdate = true;
 	}
 
+	/** Snow flies up behind a sledge, but not from the air. */
+	function snowUp(t: number, dt: number) {
+		const [at, next] = [sledAt(t), sledAt(t + 1)];
+		const quick = Math.hypot(next[0] - at[0], next[2] - at[2]);
+		const flies = at[1] > heightAt(Math.floor(at[0]), Math.floor(at[2])) + 0.8;
+		if (!flies && Math.random() < dt * 90 * quick) drops.spray(at, 3, 1.2, 2.2);
+	}
+
 	return {
 		group,
 		look: ship.look,
 		/** How much higher the camera stands than the child has set it. */
-		tilt: () => low,
+		tilt: () => tilt,
 		changed(events: GameEvent[]) {
 			for (const e of events) {
 				if (e.t !== 'secret') continue;
@@ -77,7 +90,7 @@ export function createVoyageView(world: World) {
 			const { voyage } = world;
 			group.visible = voyage !== null;
 			if (!voyage) {
-				party = low = 0;
+				party = tilt = 0;
 				drops.clear();
 				return ship.update(dt, null);
 			}
@@ -90,7 +103,9 @@ export function createVoyageView(world: World) {
 			stars.update(dt, voyage.stars);
 			const [x, y, z] = feet.map((v) => Math.floor(v + 0.01));
 			const roof = [2, 3, 4, 5].some((up) => isSolid(blockAt(world, x, y + up, z)));
-			low += ((roof ? LOW : 0) - low) * (1 - Math.exp(-dt * 4));
+			const slope = sledding(myPlayer(world)) && y >= SLOPE;
+			tilt += ((slope ? HIGH : roof ? LOW : 0) - tilt) * (1 - Math.exp(-dt * 4));
+			for (const p of world.players.values()) if (sledding(p)) snowUp(p.ride!.t, dt);
 			sparkle(voyage.found);
 			party -= dt;
 			if (party > 0 && (rocket -= dt) < 0) {

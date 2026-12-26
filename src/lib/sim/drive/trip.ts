@@ -1,8 +1,10 @@
 import type { ObjectInstance, Rot, Vec3 } from '#lib/shared/save.ts';
+import { animalsHere } from '../animals.ts';
 import { defOf } from '../catalog/index.ts';
 import { blocked, fits, moveBody, objectBox } from '../collide.ts';
 import { hypot } from '../hypot.ts';
 import { alongPath } from '../path.ts';
+import { kept } from '../voyage/ways.ts';
 import { inBounds, setObject, type Player, type World } from '../world.ts';
 import { getOut, ridersOf, type Trip } from './seats.ts';
 import { doTricks } from './tricks.ts';
@@ -116,7 +118,7 @@ function float(world: World, trip: Trip, vx: number, vz: number) {
 
 /** Animals, and robots with nothing to do, hop out of the way, to the side. */
 function shoo(world: World, { pos: [x, y, z], dir: [dx, dz] }: Trip) {
-	const all = [...world.animals, ...(world.quest?.animals ?? []), ...world.robots.filter(idle)];
+	const all = [...animalsHere(world), ...world.robots.filter(idle)];
 	for (const a of all) {
 		const [ax, az] = [a.pos[0] - x, a.pos[2] - z];
 		if (hypot(ax, az) > 1.4 || Math.abs(a.pos[1] - y) > 1.5) continue;
@@ -144,6 +146,7 @@ function park(world: World, trip: Trip, obj: ObjectInstance) {
 	if (rot === obj.rot && at.every((v, i) => v === obj.at[i])) return;
 	const next = { ...obj, at, rot };
 	const { min, max } = objectBox(next);
+	if (kept(world, { min, max })) return; // it does not stay in the way there
 	const on = ({ pos }: { pos: readonly number[] }) =>
 		pos.every((v, i) => v > min[i] - (i === 1 ? 1.8 : 0.35) && v < max[i] + (i === 1 ? 0 : 0.35));
 	if (inBounds(at) && fits(world, next) && !people(world).some(on)) setObject(world, obj.id, next);

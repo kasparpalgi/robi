@@ -28,7 +28,7 @@ const patch = (world: World, obj: ObjectInstance, state: Record<string, number |
 
 /** Carries out a player's tap on an object. Returns false when the avatar is too far away for a ride. */
 export function runTap(world: World, p: Player, obj: ObjectInstance, def: ObjectDef): boolean {
-	const ride = (kind: Ride['kind'], from: Ride['from'], to: Ride['to']) => {
+	const ride = (kind: Exclude<Ride['kind'], 'sled'>, from: Ride['from'], to: Ride['to']) => {
 		const [x0, , z0] = toWorld(obj, [0, 0, 0]);
 		const [x1, , z1] = toWorld(obj, [0, 0, 1]);
 		p.ride = { kind, from, to, dir: [x1 - x0, z1 - z0], t: 0, ticks: RIDE_TICKS[kind] };
@@ -65,6 +65,7 @@ export function runTap(world: World, p: Player, obj: ObjectInstance, def: Object
 			else if (def.tap === 'swingAvatar') ride('swing', seat, seat);
 			else {
 				ride('nap', seat, seat);
+				if (world.voyage) break; // the clock is that of home, and home waits
 				const day = Math.floor(world.time / TICKS_PER_DAY);
 				const hour = hourOf(world);
 				world.time = (hour < WAKE ? day : day + 1) * TICKS_PER_DAY + WAKE * TICKS_PER_HOUR;

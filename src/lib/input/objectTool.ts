@@ -5,8 +5,9 @@ import type { Renderer } from '#lib/render/scene.ts';
 import type { Hit } from '#lib/render/picking.ts';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { defOf, isFixed } from '#lib/sim/catalog/index.ts';
-import { fits, reaches } from '#lib/sim/collide.ts';
+import { fits, objectBox, reaches } from '#lib/sim/collide.ts';
 import type { Command } from '#lib/sim/commands.ts';
+import { kept } from '#lib/sim/voyage/ways.ts';
 import { inBounds, type World } from '#lib/sim/world.ts';
 import { inReach } from './build.ts';
 import {
@@ -19,6 +20,7 @@ import {
 	resizeCommand,
 	rotateCommand
 } from './objects.ts';
+import { tellKept } from './voyageTool.ts';
 
 export type RingButton = 'move' | 'rotate' | 'copy' | 'color' | 'size' | 'remove';
 
@@ -65,6 +67,7 @@ export function createObjectTool(world: World, renderer: Renderer) {
 		if (!cmd) return refused();
 		act(world, cmd, (result) => {
 			// 'asking': the other one built it today, and says if it may go (ui/AskCard.svelte).
+			tellKept(result);
 			if (!result.ok && result.reason !== 'asking') return refused();
 			if (result.ok) sfx.plop();
 			then();
@@ -109,7 +112,8 @@ export function createObjectTool(world: World, renderer: Renderer) {
 			const [rot, size] = [moving?.rot ?? 0, moving?.size ?? 'M'];
 			const at = anchor(def, rot, cell);
 			const probe = { id: moving?.id ?? '', defId: def.id, at, rot, size, colors: [] };
-			renderer.preview(def, at, rot, size, fits(world, probe));
+			const ok = fits(world, probe) && !kept(world, objectBox(probe));
+			renderer.preview(def, at, rot, size, ok);
 		},
 		/** Once a frame: start a ride when the avatar arrives, follow the selected object on the screen, drop it if it is gone. */
 		frame() {

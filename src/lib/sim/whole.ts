@@ -1,5 +1,6 @@
 import { aside, type Before } from './aside.ts';
-import { decodeBlocks, encodeBlocks, fingerprint } from './serialize.ts';
+import { decodeBlocks, encodeBlocks } from './blocks.ts';
+import { fingerprint } from './serialize.ts';
 import { layBlocks, setObject, type World } from './world.ts';
 
 // All of a world, for a computer that comes to an island that somebody plays on (lib/shared-island.ts). A save (serialize.ts)
@@ -32,7 +33,11 @@ function plain(world: World) {
 		...pack(all),
 		match: all.match && { ...all.match, before: pack(all.match.before) },
 		tag: all.tag && { ...all.tag, before: pack(all.tag.before) },
-		voyage: all.voyage && { ...all.voyage, before: pack(all.voyage.before) },
+		voyage: all.voyage && {
+			...all.voyage,
+			before: pack(all.voyage.before),
+			past: { ...all.voyage.past, marks: [...all.voyage.past.marks] }
+		},
 		marks: [...all.marks]
 	};
 }
@@ -55,9 +60,14 @@ export function become(world: World, whole: Whole) {
 		objects, // in the same order
 		players,
 		trips: rest.trips ?? [],
+		isle: rest.isle ?? null,
 		match: match && { ...match, before: unpack(match.before, size) },
 		tag: tag && { ...tag, before: unpack(tag.before, size) },
-		voyage: voyage && { ...voyage, before: unpack(voyage.before, size) },
+		voyage: voyage && {
+			...voyage,
+			before: unpack(voyage.before, size),
+			past: { ...voyage.past, marks: new Map(voyage.past.marks) }
+		},
 		marks: new Map(marks),
 		chatAt: chatAt ?? -Infinity, // JSON has no Infinity
 		reactAt: reactAt ?? -Infinity

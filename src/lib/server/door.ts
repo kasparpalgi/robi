@@ -17,6 +17,7 @@ const DOES = new Set<Command['t']>([
 	'wash',
 	'kick',
 	'chase',
+	'sled',
 	'wear',
 	'chooseAvatar'
 ]);

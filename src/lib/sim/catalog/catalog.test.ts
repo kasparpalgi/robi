@@ -8,7 +8,7 @@ const defs = Object.values(catalog);
 describe('the catalogue', () => {
 	it('has 31 objects in 6 categories, each with at least one, and hides the rest', () => {
 		expect(defs.filter((d) => !d.hidden)).toHaveLength(31);
-		const hidden = ['station', 'chest', 'letter', 'ship'];
+		const hidden = ['station', 'chest', 'letter', 'ship', 'sled'];
 		expect(defs.filter((d) => d.hidden).map((d) => d.id)).toEqual(hidden);
 		expect(CATEGORIES).toHaveLength(6);
 		for (const c of CATEGORIES) expect(inCategory(c).length).toBeGreaterThan(0);

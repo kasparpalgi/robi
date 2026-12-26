@@ -145,12 +145,17 @@ export const view = $state({
 /** Football, tag or the second island: it is laid over the island for everybody (sim/laid.ts), and the island waits. */
 export const islandWaits = () => Boolean(view.match || view.tag || view.voyage);
 
+/** On the second island one builds with one's own hands: the robots, ✋ and 🏆 are for home. */
+const ASHORE = new Set<Control | 'race'>(['catalog', 'build', 'undo', 'look']);
+
 /** Is a control on screen? The intro shows them one at a time (sim/onboarding.ts). */
 export const shown = (control: Control | 'race') =>
 	!view.ending &&
 	!view.race &&
 	!view.hands &&
-	!islandWaits() &&
+	!view.match &&
+	!view.tag &&
+	(!view.voyage || (view.voyage.step === 'here' && ASHORE.has(control))) &&
 	(view.visitor || view.find
 		? control === 'look' || (control === 'race' && !view.find)
 		: !view.intro || (control !== 'race' && view.intro.unlocked.includes(control)));

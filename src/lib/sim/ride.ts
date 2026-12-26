@@ -1,10 +1,12 @@
-// The avatar's rides on a slide, a swing or a bed: a short path the avatar follows instead of
+import { sledAt } from './voyage/run.ts';
+
+// The avatar's rides on a slide, a swing, a bed or a sledge: a short path the avatar follows instead of
 // walking. Part of the tick, so the same commands always give the same ride.
 
 type V = [number, number, number];
 
 export interface Ride {
-	kind: 'slide' | 'swing' | 'nap';
+	kind: 'slide' | 'swing' | 'nap' | 'sled';
 	from: V; // where the ride starts (a swing's seat at rest)
 	to: V; // where it ends (a slide's bottom)
 	dir: [number, number]; // along the ground, the way a swing swings
@@ -25,6 +27,7 @@ export function endRide(p: { pos: V; vy: number; ride: Ride | null }) {
 
 /** Where the avatar's feet are `t` ticks into a ride. */
 export function rideAt(r: Ride): V {
+	if (r.kind === 'sled') return sledAt(r.t);
 	const s = Math.min(r.t / r.ticks, 1);
 	const [x, y, z] = r.from;
 	if (r.kind === 'slide') {

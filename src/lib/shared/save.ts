@@ -93,6 +93,14 @@ export const Album = z.object({
 });
 export type Album = z.infer<typeof Album>;
 
+/** What has been built and dug on the second island (sim/voyage/built.ts): only what differs from the island as it is made. */
+export const Isle = z.object({
+	blocks: z.string(), // as those of the island, with SAME where nothing has changed
+	objects: z.array(ObjectInstance), // new, moved, painted or used
+	gone: z.array(z.string()) // the ids of what has been taken away
+});
+export type Isle = z.infer<typeof Isle>;
+
 /** Somebody who plays on the island. The id is a short word that stays the same, not the random id of a page. */
 export const PlayerSave = z.object({
 	id: z.string(),
@@ -151,6 +159,7 @@ export const WorldSaveV2 = z.object({
 	robots: z.array(RobotSave).default([]), // task 010; an older save gets the robots at home
 	treasures: z.array(Treasure).default([]), // task 011; an older save gets them hidden (sim/life.ts)
 	album: Album.prefault({}), // task 046; an older save has no friends yet
+	isle: Isle.nullable().default(null), // task 054; nothing has been built there before
 	halted: z.array(Halted).default([]), // task 020; an older save has none
 	builds: z.array(BuildUndo).default([]), // task 019; an older save has none
 	// Task 013: the step of the first five minutes the child is at (sim/onboarding.ts). Null: done.

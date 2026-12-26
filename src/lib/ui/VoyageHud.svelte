@@ -5,8 +5,9 @@
 	import type { createVoyageTool } from '#lib/input/voyageTool.ts';
 	import { PLACES } from '#lib/sim/voyage/isle.ts';
 
-	// The second island on screen (sim/voyage/): what its three secret places hide, grey until it is found, its stars, and ⛵🏠
-	// for the one who began. No text and no time. A mist hides that one island goes and another comes.
+	// The second island on screen (sim/voyage/): what its three secret places hide, grey until it is found, its stars, 🛷, and ⛵🏠
+	// for the one who began. No text and no time. A mist hides that one island goes and another comes. Hud.svelte has the buttons to
+	// build with, and the strip makes room for their panels.
 	let { tool }: { tool: ReturnType<typeof createVoyageTool> } = $props();
 
 	const voyage = $derived(view.voyage!);
@@ -17,7 +18,11 @@
 	<div class={['mist', voyage.step]} out:fade|global={{ duration: 700 }}></div>
 {/if}
 
-<div class="strip" data-testid="voyage" data-step={voyage.step}>
+<div
+	class={{ strip: true, hidden: view.menu || view.catalog }}
+	data-testid="voyage"
+	data-step={voyage.step}
+>
 	{#each PLACES as place (place)}
 		{const found = $derived(voyage.found.includes(place))}
 		<span class={{ secret: true, found }} data-testid="secret-{place}" data-found={found}>
@@ -33,9 +38,21 @@
 	</span>
 </div>
 
+{#if voyage.step === 'here'}
+	<button
+		class="sled"
+		data-testid="voyage-sled"
+		data-say="ui.sled"
+		aria-label={et.ui.sled}
+		title={et.ui.sled}
+		onclick={tool.sled}
+	>
+		🛷
+	</button>
+{/if}
 {#if voyage.mine && voyage.step === 'here'}
 	<button
-		class={{ calls: voyage.found.length === PLACES.length }}
+		class={{ leave: true, calls: voyage.found.length === PLACES.length }}
 		data-testid="voyage-leave"
 		data-say="ui.sailHome"
 		aria-label={et.ui.sailHome}
@@ -77,6 +94,9 @@
 		border-radius: 24px;
 		background: rgb(255 255 255 / 0.85);
 		pointer-events: none;
+	}
+	.hidden {
+		visibility: hidden;
 	}
 	.secret {
 		width: 64px;
@@ -120,16 +140,28 @@
 	}
 	button {
 		position: fixed;
+		border: 3px solid rgb(255 255 255 / 0.85);
+		background: rgb(255 255 255 / 0.85);
+		line-height: 1;
+		touch-action: manipulation;
+	}
+	.leave {
 		top: 16px;
-		right: max(16px, env(safe-area-inset-right));
+		left: max(16px, env(safe-area-inset-left));
 		width: 124px;
 		height: 84px;
 		border-radius: 24px;
-		border: 3px solid rgb(255 255 255 / 0.85);
-		background: rgb(255 255 255 / 0.85);
 		font-size: 40px;
-		line-height: 1;
-		touch-action: manipulation;
+	}
+	/* Where 💦 is in the adventure (QuestHud.svelte). */
+	.sled {
+		right: max(256px, calc(env(safe-area-inset-right) + 256px));
+		bottom: max(28px, env(safe-area-inset-bottom));
+		width: 112px;
+		height: 112px;
+		border-radius: 50%;
+		font-size: 60px;
+		z-index: 3; /* over what a robot says */
 	}
 	.calls {
 		animation: call 0.7s ease-in-out infinite alternate;
@@ -157,10 +189,16 @@
 		.stars {
 			font-size: 15px;
 		}
-		button {
+		.leave {
 			width: 92px;
 			height: 64px;
 			font-size: 28px;
+		}
+		.sled {
+			right: max(124px, calc(env(safe-area-inset-right) + 124px)); /* beside what Piilu says */
+			width: 92px;
+			height: 92px;
+			font-size: 48px;
 		}
 	}
 </style>

@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '#lib/shared/save.ts';
 import { defOf } from '../catalog/index.ts';
 import { fits } from '../collide.ts';
-import { apply, type Command } from '../commands.ts';
+import type { Command } from '../commands.ts';
 import { createWorld } from '../island.ts';
-import { wake } from '../life.ts';
 import { beginIntro } from '../onboarding.ts';
 import { cellOf, findPath } from '../path.ts';
 import { playerOf } from '../players.ts';
@@ -14,41 +13,9 @@ import { tick } from '../tick.ts';
 import { stillHidden } from '../treasure.ts';
 import { become, hashWhole, readWhole, toWhole } from '../whole.ts';
 import { blockAt, drainEvents, emptyWorld, inBounds, isSolid, type World } from '../world.ts';
-import { CHEST, DOORS, GIFT, LANDING, PLACES, SECRETS, SHIP, type Secret } from './isle.ts';
+import { CHEST, DOORS, GIFT, LANDING, PLACES, SECRETS, SHIP } from './isle.ts';
+import { LEAVE, START, events, find, give, home, island, landed, there, until } from './testing.ts';
 import { atSea } from './voyage.ts';
-
-const START = { t: 'startVoyage' } as const;
-const LEAVE = { t: 'leaveVoyage' } as const;
-const island = (seed = 2026) => {
-	const w = createWorld(seed);
-	wake(w);
-	for (let i = 0; i < 60; i++) tick(w); // the robots and the animals are about
-	drainEvents(w);
-	return w;
-};
-const give = (w: World, cmd: Command, by = 'p1') => apply(w, cmd, undefined, by);
-function until(w: World, done: () => boolean, most = 2000) {
-	for (let i = 0; i < most; i++) {
-		if (done()) return i;
-		tick(w);
-	}
-	throw new Error(`not after ${most} ticks`);
-}
-const landed = (w: World) => until(w, () => w.voyage?.step === 'here');
-const home = (w: World) => until(w, () => w.voyage === null);
-/** There, ashore. */
-function there(seed?: number) {
-	const w = island(seed);
-	give(w, START);
-	landed(w);
-	return w;
-}
-/** Walks to a secret place with one tap on it. */
-function find(w: World, place: Secret, by = 'p1') {
-	give(w, { t: 'walkTo', at: SECRETS[place] }, by);
-	return until(w, () => w.voyage!.found.includes(place));
-}
-const events = (w: World, t: string) => drainEvents(w).filter((e) => e.t === t);
 
 describe('the second island', () => {
 	it.each([1, 7, 2026])('there and back, and home %i is exactly as it was', (seed) => {
@@ -141,7 +108,8 @@ describe('the second island', () => {
 		expect(events(w, 'secret')).toMatchObject([{ place: 'fall', by: 'p1' }]);
 		expect(w.objects.get(CHEST)?.state?.on).toBe(true);
 		expect(w.objects.has(GIFT.id)).toBe(true);
-		expect(give(w, snowman)).toEqual({ ok: false, reason: 'playing' }); // no building there
+		expect(give(w, snowman).ok).toBe(true); // from now on it may be put anywhere
+		give(w, { t: 'undo' });
 
 		find(w, 'tree');
 		const [owl] = w.voyage!.animals;

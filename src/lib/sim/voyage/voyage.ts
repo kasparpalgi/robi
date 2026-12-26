@@ -1,20 +1,27 @@
 import { stand, type Before } from '../aside.ts';
 import { animalAt, friendId } from '../animals.ts';
+import { tickAsk } from '../ask.ts';
 import type { Command, Reason } from '../commands.ts';
+import { getOut } from '../drive/seats.ts';
+import { tickTrips } from '../drive/trip.ts';
+import { grow } from '../farm.ts';
 import { hypot } from '../hypot.ts';
 import { ALWAYS, goOn, pause } from '../laid.ts';
 import { stillLeads } from '../players.ts';
 import { comeAlong, type Critter } from '../quest/critters.ts';
 import { pickStars, type Star } from '../quest/stars.ts';
 import { groundAt } from '../robots/walk.ts';
-import { layBlocks, setObject, type Player, type World } from '../world.ts';
+import { setObject, type Player, type World } from '../world.ts';
+import { layIsle, packIsle } from './built.ts';
 import { guide, type Guide } from './guide.ts';
-import { CHEST, GIFT, LANDING, OPEN_STARS, PLACES, SECRETS, SHIP, buildIsle } from './isle.ts';
-import type { Secret } from './isle.ts';
+import { CHEST, GIFT, LANDING, OPEN_STARS, PLACES, SECRETS, SHIP, type Secret } from './isle.ts';
+import { tickSleds } from './sled.ts';
+import { helpOut } from './ways.ts';
 
 // "Saladuste saar": everybody on the island goes by ship to a second one (isle.ts), with three secret places. It is laid over the shared
 // island as football is (laid.ts), only over all of it, so home waits and is afterwards exactly as it was. Nothing there can
-// be lost, and there is no clock. What is found is kept at once, in `world.album`. The voyage itself is not saved.
+// be lost, and there is no clock. What is found is kept at once, in `world.album`, and what is built
+// there in `world.isle` (built.ts). The voyage itself is not saved.
 
 export interface Voyage {
 	step: 'out' | 'here' | 'back';
@@ -24,7 +31,9 @@ export interface Voyage {
 	stars: Star[]; // the first three lie under the bridge
 	animals: Critter[]; // the owl, in its tree until somebody finds it
 	guide: Guide; // Piilu
+	sleds: string[]; // who is on the way up to the sledge (sled.ts)
 	before: Before; // home
+	past: Pick<World, 'undo' | 'redo' | 'marks' | 'ask'>; // and its ↶, which are not for here
 }
 
 const SECOND = 20; // ticks
@@ -38,10 +47,15 @@ const CREW = [[-0.8, 0.95], [0.8, 0.95], [0, -1.6]]; // prettier-ignore
 const SPOTS = [[0, 0], [-2, 0], [2, 0], [0, -2], [-2, -2], [2, -2]]; // prettier-ignore
 const CREW_SPOTS = [[-5, 1], [5, 1], [1, -4]]; // prettier-ignore
 
-const DURING = new Set<Command['t']>([...ALWAYS, 'tapObject', 'startVoyage', 'leaveVoyage']);
-const ASHORE_ONLY = new Set<Command['t']>(['walkTo', 'tapObject']); // nobody walks off the ship at sea
+const DURING = new Set<Command['t']>([...ALWAYS, 'startVoyage', 'leaveVoyage']);
+/** Nobody walks off the ship at sea, or builds there. The robots do no work on the second island. */
+const ASHORE = new Set<Command['t']>([
+	...(['walkTo', 'tapObject', 'sit', 'getOut', 'sled'] as const),
+	...(['placeBlock', 'removeBlock', 'placeObject', 'editObject', 'removeObject'] as const),
+	...(['undo', 'redo', 'answer'] as const)
+]);
 export const inVoyage = ({ step }: Voyage, { t }: Command) =>
-	DURING.has(t) && (step === 'here' || !ASHORE_ONLY.has(t));
+	ASHORE.has(t) ? step === 'here' : DURING.has(t);
 
 /** How far out at sea the ship is, in blocks. Null when it lies at the beach. */
 export function atSea({ step, wait }: Voyage): number | null {
@@ -54,10 +68,10 @@ export function startVoyage(world: World, by: string): Reason | null {
 	if (world.intro) return 'notYet';
 	if (world.voyage) return 'playing';
 	const before = pause(world);
-	const { blocks, objects } = buildIsle();
-	for (const id of [...world.objects.keys()]) setObject(world, id, null);
-	layBlocks(world, blocks);
-	for (const obj of objects) if (obj !== SHIP) setObject(world, obj.id, obj);
+	const { undo, redo, marks, ask } = world;
+	Object.assign(world, { undo: [], redo: [], marks: new Map(), ask: null });
+	layIsle(world);
+	grow(world); // what was watered the last time
 	const [x, y, z] = SECRETS.bridge;
 	const open = OPEN_STARS.map(([sx, sz]) => [sx, groundAt(world, sx, sz), sz] as Star['at']);
 	const stars = [[x, y, z - 1], [x, y, z], [x, y, z + 1], ...open] as Star['at'][];
@@ -70,7 +84,9 @@ export function startVoyage(world: World, by: string): Reason | null {
 		stars: stars.map((at) => ({ at, got: false })),
 		animals: [{ ...owl, jam: 0, most: 1, by: '', path: [] }],
 		guide: { to: null, there: false },
-		before
+		sleds: [],
+		before,
+		past: { undo, redo, marks, ask }
 	};
 	aboard(world, world.voyage);
 	world.events.push({ t: 'voyageStep', step: 'out' });
@@ -99,7 +115,11 @@ export function tickVoyage(world: World, walk: (p: Player) => void) {
 		if (voyage.step === 'back') return endVoyage(world);
 		return land(world, voyage);
 	}
+	tickAsk(world);
 	for (const p of world.players.values()) walk(p);
+	tickTrips(world);
+	tickSleds(world);
+	if (voyage.wait % SECOND === 1) helpOut(world); // also right after something was built
 	pickStars(world, voyage.stars);
 	for (const place of PLACES) if (!voyage.found.includes(place)) look(world, voyage, place);
 	guide(world, voyage);
@@ -147,10 +167,14 @@ function look(world: World, voyage: Voyage, place: Secret) {
 	world.events.push({ t: 'secret', place, by, at: [x + 0.5, y, z + 0.5] });
 }
 
-/** Home again. */
+/** Home again. What has been built stays there. */
 export function endVoyage(world: World) {
 	if (!world.voyage) return;
-	goOn(world, world.voyage.before);
+	const { before, past } = world.voyage;
+	for (const p of world.players.values()) getOut(world, p);
+	world.isle = packIsle(world);
+	goOn(world, before);
+	Object.assign(world, past);
 	world.voyage = null;
 	world.events.push({ t: 'voyageOver' });
 }
@@ -161,11 +185,13 @@ export function leaveVoyage(world: World, by: string): Reason | null {
 	if (voyage?.step !== 'here') return 'notPlaying';
 	if (!stillLeads(world, voyage.by, by)) return 'notYours';
 	for (const p of world.players.values()) {
+		getOut(world, p);
 		p.ride = null;
 		p.vy = 0;
 		stand(p);
 	}
 	setObject(world, SHIP.id, null);
+	world.ask = null;
 	voyage.step = 'back';
 	voyage.wait = 0;
 	aboard(world, voyage);

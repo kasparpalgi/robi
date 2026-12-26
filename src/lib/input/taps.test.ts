@@ -11,7 +11,7 @@ import { startVoyage } from '#lib/sim/voyage/voyage.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import { newPlayer } from '#lib/sim/players.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
-import { setObject } from '#lib/sim/world.ts';
+import { blockAt, setObject } from '#lib/sim/world.ts';
 import { createMatchTool } from './matchTool.ts';
 import { createQuestTool } from './questTool.ts';
 import { createRideTool } from './rideTool.ts';
@@ -146,27 +146,24 @@ test('in a car a tap drives there, one on the car gets out, and a guest only sit
 	playAs('p1');
 });
 
-test('on the second island a tap on the ship sails home, one on the owl pets it, and things do what they do', () => {
+test('on the second island a tap on the ship sails home, one on the sledge goes sledging, and the rest is as at home', () => {
 	const world = flatWorld();
 	startVoyage(world, 'p1');
+	let thing: string | null = 'ship';
+	const voyage = createVoyageTool(world, { pickObject: () => thing } as never, {
+		select: () => {}
+	});
+	expect(voyage.tap(1, 1)).toBe(true); // at sea nothing happens
+	expect(world.voyage!.step).toBe('out');
 	world.voyage!.step = 'here';
-	let [animal, thing]: (string | null)[] = [null, null];
-	const [tapObject, pet] = [vi.fn(), vi.fn(() => true)];
-	const voyage = createVoyageTool(
-		world,
-		{ pickAnimal: () => animal, pickObject: () => thing } as never,
-		{ select: () => {}, tapObject },
-		pet
-	);
-	expect(voyage.tap(1, 1)).toBe(false); // the snow: walk there
-	thing = 'far-swing';
+	for (thing of [null, 'far-swing']) expect(voyage.tap(1, 1)).toBe(false);
+	thing = 'sled';
 	expect(voyage.tap(1, 1)).toBe(true);
-	expect(tapObject).toHaveBeenCalledWith('far-swing');
-	animal = 'friend-owl';
-	expect(voyage.tap(1, 1)).toBe(true);
-	expect(pet).toHaveBeenCalledWith('friend-owl');
-	expect(world.voyage!.step).toBe('here');
-	[animal, thing] = [null, 'ship'];
+	expect(world.voyage!.sleds).toEqual(['p1']);
+	thing = 'ship';
+	view.tool = 'build';
+	expect(voyage.tap(1, 1)).toBe(false); // a block is on its way there
+	view.tool = 'walk';
 	expect(voyage.tap(1, 1)).toBe(true);
 	expect(world.voyage!.step).toBe('back');
 
@@ -175,4 +172,50 @@ test('on the second island a tap on the ship sails home, one on the owl pets it,
 	expect(hush).not.toHaveBeenCalled();
 	voyage.heard({ t: 'voyageStep', step: 'back' }); // nothing about the ship is said at home
 	expect(hush).toHaveBeenCalled();
+});
+
+test('on the second island a block goes where one builds, and Piilu says it once where nobody may', () => {
+	const world = flatWorld();
+	startVoyage(world, 'p1');
+	world.voyage!.step = 'here';
+	p1(world).pos = [22.5, 3, 46.5];
+	const say = vi.spyOn(voice, 'say').mockReturnValue(undefined);
+	say.mockClear();
+	let block = [22, 2, 44];
+	const renderer = {
+		pickObject: () => null,
+		pickAnimal: () => null,
+		aim: () => ({ block, normal: [0, 1, 0] }),
+		puff: () => {},
+		ghost: () => {}
+	} as unknown as Args[1];
+	const placed = vi.fn();
+	const none = {} as never;
+	const voyage = createVoyageTool(world, renderer, { select: () => {} });
+	const tool = { select: () => {}, tryTap: () => false } as unknown as Args[2];
+	const quest = createQuestTool(world, () => {});
+	const diary = { placed } as unknown as Args[4];
+	const taps = createTaps(
+		world,
+		renderer,
+		tool,
+		none,
+		diary,
+		none,
+		quest,
+		none,
+		none,
+		none,
+		voyage
+	);
+	view.tool = 'build';
+	taps.tap(1, 1);
+	expect(blockAt(world, 22, 3, 44)).toBeGreaterThan(0);
+	expect(placed).not.toHaveBeenCalled(); // the pictures of the day are of home
+	p1(world).pos = [30.5, 3, 52.5];
+	block = [32, 2, 52];
+	for (let i = 0; i < 3; i++) taps.tap(1, 1);
+	expect(blockAt(world, 32, 3, 52)).toBe(0);
+	expect(say.mock.calls).toEqual([['piilu.voyageKeep', 'piilu', true]]);
+	view.tool = 'walk';
 });

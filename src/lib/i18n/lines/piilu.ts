@@ -83,7 +83,10 @@ export const piilu: Lines = {
 	// The second island (sim/voyage/).
 	voyageHow: ['⛵❄️🔍', 'Sõidame laevaga saladuste saarele! Seal on kolm salakohta.'],
 	voyageStart: ['⛵❄️', 'Kõik laevale! Sõidame lumisele saarele.'],
-	voyageHere: ['🏔️🔍', 'Kohal! Siin on kolm salakohta, otsime need üles!'],
+	voyageHere: ['🏔️🔍', 'Kohal! Siin on kolm salakohta ja kelgumägi. Ehitada võid ka!'],
+	voyageStill: ['🏔️🧱', 'Kohal! Kõik, mis me siia ehitasime, on alles.'],
+	voyageKeep: ['🚧🥾', 'Siia me ei ehita, siin on tee. Proovi natuke kaugemal!'],
+	sledGo: ['🛷💨', 'Kelguga mäest alla! Hoia kõvasti kinni!'],
 	voyageFall: ['💧⛄', 'Kose taga on koobas! Lumememme leiad nüüd kodus asjade alt.'],
 	voyageTree: ['🌳🦉', 'Õõnsas puus elab öökull! Ta tuleb meiega koju kaasa.'],
 	voyageBridge: ['🌉⭐', 'Silla all olid tähed peidus! Nende eest saad uusi mütse.'],

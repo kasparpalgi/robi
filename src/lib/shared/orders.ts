@@ -68,6 +68,7 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('leaveTag') }),
 	z.object({ t: z.literal('startVoyage') }),
 	z.object({ t: z.literal('leaveVoyage') }),
+	z.object({ t: z.literal('sled') }),
 	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })

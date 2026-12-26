@@ -11,6 +11,8 @@ export interface Box {
 	min: V;
 	max: V;
 }
+/** The box of one block. */
+export const cellBox = ([x, y, z]: V): Box => ({ min: [x, y, z], max: [x + 1, y + 1, z + 1] });
 export const WIDEST = 8; // no object is wider (catalog.test.ts)
 /** Objects that are not in the way. */
 type Skip = (o: ObjectInstance) => boolean;

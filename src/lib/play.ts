@@ -21,7 +21,7 @@ import { steerCommand } from '#lib/input/steer.ts';
 import { createTagTool } from '#lib/input/tagTool.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
-import { createVoyageTool } from '#lib/input/voyageTool.ts';
+import { createVoyageTool, tellKept } from '#lib/input/voyageTool.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
 import { createWriteTool } from '#lib/input/writeTool.ts';
 import { sendAnswer } from '#lib/learning-client.ts';
@@ -116,7 +116,7 @@ export function startGame(
 	const match = createMatchTool(world, deselect);
 	const tag = createTagTool(world, deselect, who);
 	const ride = createRideTool(world, renderer, tool.select);
-	const voyage = createVoyageTool(world, renderer, tool, quest.tap);
+	const voyage = createVoyageTool(world, renderer, tool);
 	const door = createDoorTool(world, together);
 	together?.listen((msg) => (race.hear(msg), find.hear(msg), hands.hear(msg), door.hear(msg)));
 	const reading = {
@@ -202,7 +202,7 @@ export function startGame(
 		save: async () => saver?.flush(),
 		press: tool.press,
 		undo() {
-			act(world, { t: 'undo' }, ({ ok }) => ok && sfx.rewind());
+			act(world, { t: 'undo' }, (result) => (result.ok ? sfx.rewind() : tellKept(result)));
 		},
 		stopRobots: () => void act(world, { t: 'stopRobots' }),
 		answer: (yes: boolean) => void act(world, { t: 'answer', yes }),

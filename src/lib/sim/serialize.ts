@@ -1,6 +1,7 @@
 import { aiStateOf } from '#lib/shared/ai-state.ts';
 import { parseSave, SAVE_VERSION, type WorldSave } from '#lib/shared/save.ts';
 import { aside, laid } from './aside.ts';
+import { decodeBlocks, encodeBlocks } from './blocks.ts';
 import { without } from './laid.ts';
 import { stands } from './marks.ts';
 import { isStep } from './onboarding.ts';
@@ -8,36 +9,10 @@ import { newPlayer } from './players.ts';
 import { parseTask } from './robots/validate.ts';
 import { robotOf, spawnRobots } from './robots/walk.ts';
 import { clockOf, timeOf } from './tick.ts';
-import { SIZE, emptyWorld, isBlock, type Change, type World } from './world.ts';
+import { checkIsle, packIsle } from './voyage/built.ts';
+import { SIZE, emptyWorld, type Change, type World } from './world.ts';
 
-// World ⇄ WorldSave. The block grid is stored as run-length pairs [count 1..255, block] in base64:
-// a fresh island's 131,072 cells take about 6 KB. The undo history is not saved,
-// except the entries of robot builds still going on or left half done.
-
-export function encodeBlocks(blocks: Uint8Array): string {
-	const runs: number[] = [];
-	for (let i = 0; i < blocks.length;) {
-		let n = 1;
-		while (n < 255 && blocks[i + n] === blocks[i]) n++;
-		runs.push(n, blocks[i]);
-		i += n;
-	}
-	return new Uint8Array(runs).toBase64();
-}
-
-export function decodeBlocks(text: string, length: number): Uint8Array {
-	const runs = Uint8Array.fromBase64(text);
-	const blocks = new Uint8Array(length);
-	let i = 0;
-	for (let r = 0; r < runs.length; r += 2) {
-		const [n, block] = [runs[r], runs[r + 1]];
-		if (i + n > length || !(block === 0 || isBlock(block))) throw new Error('bad block data');
-		blocks.fill(block, i, i + n);
-		i += n;
-	}
-	if (i !== length) throw new Error('bad block data');
-	return blocks;
-}
+// World ⇄ WorldSave. The undo history is not saved, except the entries of robot builds still going on or left half done.
 
 /** The undo groups of the jobs still going on, or left half done. */
 const liveGroups = ({ robots, halted }: World) =>
@@ -46,7 +21,7 @@ const liveGroups = ({ robots, halted }: World) =>
 	);
 
 /** The marks are not saved, so what another one has changed since is left out of a saved build. */
-const still = (world: World, changes: Change[]) =>
+const still = (world: Pick<World, 'marks'>, changes: Change[]) =>
 	changes.filter((c) => stands(world, c)).map(({ n: _n, was: _was, ...c }) => structuredClone(c));
 
 export function toSave(world: World, savedAt: string): WorldSave {
@@ -54,6 +29,7 @@ export function toSave(world: World, savedAt: string): WorldSave {
 	const before = over ? without(world, over) : aside(world)?.before;
 	const { blocks, objects, players, robots } = before ?? world; // the island, never the race on it
 	const live = liveGroups(world);
+	const { undo, marks } = world.voyage?.past ?? world; // those of home, also on the second island
 	return {
 		version: SAVE_VERSION,
 		id: world.id,
@@ -76,11 +52,12 @@ export function toSave(world: World, savedAt: string): WorldSave {
 			queue: r.queue.map((j) => ({ ...j }))
 		})),
 		halted: structuredClone(world.halted),
-		builds: world.undo.flatMap(({ by, group, changes }) =>
-			group && live.has(group) ? [{ by, group, changes: still(world, changes) }] : []
+		builds: undo.flatMap(({ by, group, changes }) =>
+			group && live.has(group) ? [{ by, group, changes: still({ marks }, changes) }] : []
 		),
 		treasures: world.treasures.map((t) => ({ ...t })),
 		album: structuredClone(world.album),
+		isle: world.voyage ? packIsle(world) : world.isle,
 		intro: world.intro && {
 			step: world.intro.step,
 			base: world.intro.base,
@@ -104,12 +81,15 @@ export function load(json: unknown): World {
 	if (!world.robots.length) spawnRobots(world); // a save from before the robots
 	const saved = [...save.robots.flatMap((r) => r.queue), ...save.halted.map((h) => h.job)];
 	const jobs = saved.flatMap((j) => [j.id, j.buildId ?? '']);
-	const ids = [...save.objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
+	const objects = [...save.objects, ...(save.isle?.objects ?? [])];
+	const ids = [...objects.map((o) => o.id), ...jobs].map((id) => Number(id.slice(1)));
 	world.nextId = Math.max(0, ...ids.filter(Number.isInteger)) + 1;
 	const live = liveGroups(world);
 	world.undo = save.builds.filter((b) => live.has(b.group)); // ↶ still takes the whole build
 	world.treasures = save.treasures;
 	world.album = save.album;
+	if (save.isle) checkIsle(save.isle);
+	world.isle = save.isle;
 	if (save.intro && isStep(save.intro.step))
 		world.intro = { ...save.intro, wait: 0, entered: false };
 	world.ai = aiStateOf((json as { ai?: unknown }).ai);

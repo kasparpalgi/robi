@@ -48,7 +48,8 @@ test('there, three secret places, and home again as it was', async ({ page }) =>
 	await sail(page);
 	await page.waitForTimeout(1500);
 	await shot(page, 'here');
-	await expect(page.getByTestId('build-button')).toHaveCount(0);
+	for (const id of ['race-button', 'stop-button', 'face-kopp'])
+		await expect(page.getByTestId(id)).toHaveCount(0);
 
 	// A tap on the snow walks there.
 	const from = await page.evaluate(() => window.robi.world.players.get('p1')!.pos[2]);
@@ -79,13 +80,74 @@ test('there, three secret places, and home again as it was', async ({ page }) =>
 	expect(errors).toEqual([]);
 });
 
+test('what the child builds there is there the next time, and 🛷 goes down the mountain', async ({
+	page
+}) => {
+	test.setTimeout(500_000);
+	const errors = await open(page, { width: 1280, height: 800 });
+	const was = await blocks(page);
+	await sail(page);
+	await page.evaluate(() => window.robi.apply({ t: 'walkTo', at: [22, 3, 49] }));
+	const pos = () => page.evaluate(() => window.robi.world.players.get('p1')!.pos);
+	await expect.poll(async () => Math.floor((await pos())[0]), { timeout: LATER }).toBe(22);
+	await page.waitForTimeout(3000);
+
+	/** Taps the top of the ground at x, z. */
+	const tap = async (x: number, z: number) => {
+		const to = await page.evaluate(([x, z]) => window.robi.renderer.screenAt([x + 0.5, 3, z + 0.5]), [x, z]); // prettier-ignore
+		await page.mouse.click(...to!);
+	};
+	const at = (x: number, z: number) =>
+		page.evaluate(([x, z]) => window.robi.world.blocks[x + 64 * (z + 64 * 3)], [x, z]);
+	await page.getByTestId('build-button').click();
+	await shot(page, 'build');
+	await tap(21, 46);
+	await expect.poll(() => at(21, 46)).toBeGreaterThan(0);
+	await tap(23, 46);
+	await expect.poll(() => at(23, 46)).toBeGreaterThan(0);
+	await page.getByTestId('undo-button').click();
+	await expect.poll(() => at(23, 46)).toBe(0);
+	await page.getByTestId('catalog-button').click();
+	await shot(page, 'catalog');
+	await page.getByTestId('tab-loodus').click();
+	await page.getByTestId('card-flower').click();
+	await tap(24, 46);
+	const flowers = () =>
+		page.evaluate(
+			() => [...window.robi.world.objects.values()].filter((o) => o.defId === 'flower').length
+		);
+	await expect.poll(flowers).toBe(1);
+	await page.getByTestId('stop-placing').click();
+	await shot(page, 'built');
+
+	await page.getByTestId('voyage-sled').click();
+	const ride = (t: number) =>
+		page.waitForFunction((t) => (window.robi.world.players.get('p1')!.ride?.t ?? -1) >= t, t, {
+			timeout: LATER,
+			polling: 'raf'
+		});
+	for (const t of [12, 45, 70, 100, 125]) {
+		await ride(t);
+		await shot(page, `sled-${t}`);
+	}
+	await expect.poll(async () => (await pos())[2], { timeout: LATER }).toBeCloseTo(48.5, 1);
+
+	await page.getByTestId('voyage-leave').click();
+	await expect(page.getByTestId('voyage')).toHaveCount(0, { timeout: LATER });
+	expect(await blocks(page)).toBe(was);
+	await sail(page);
+	expect(await at(21, 46)).toBeGreaterThan(0);
+	expect(await flowers()).toBe(1);
+	expect(errors).toEqual([]);
+});
+
 test('on a phone everything fits, and a tap on the ship sails home', async ({ page }) => {
 	test.setTimeout(300_000);
 	const errors = await open(page, { width: 844, height: 390 });
 	await sail(page);
 	await page.waitForTimeout(1500);
 	await shot(page, 'phone');
-	for (const id of ['voyage', 'voyage-leave'])
+	for (const id of ['voyage', 'voyage-leave', 'voyage-sled', 'build-button', 'undo-button'])
 		await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
 	await page.evaluate(() => window.robi.apply({ t: 'walkTo', at: [38, 3, 54] }));
 	await page.waitForTimeout(2500);
@@ -93,7 +155,11 @@ test('on a phone everything fits, and a tap on the ship sails home', async ({ pa
 		const { renderer } = window.robi;
 		for (let x = 10; x < innerWidth; x += 12)
 			for (let y = 60; y < innerHeight; y += 12)
-				if (renderer.pickObject(x, y) === 'ship') return [x, y];
+				if (
+					renderer.pickObject(x, y) === 'ship' &&
+					document.elementFromPoint(x, y)?.tagName === 'CANVAS'
+				)
+					return [x, y]; // not under a button
 		return null;
 	});
 	expect(ship).not.toBeNull();

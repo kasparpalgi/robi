@@ -25,8 +25,8 @@ export type Where = number | string; // a cell's index, or an object's id
 
 export const whereOf = (c: Change): Where => ('at' in c ? index(...c.at) : c.id);
 /** Is the place still as this change left it? */
-export const stands = (world: World, c: Change) =>
-	(world.marks.get(whereOf(c))?.n ?? 0) === (c.n ?? 0);
+export const stands = ({ marks }: Pick<World, 'marks'>, c: Change) =>
+	(marks.get(whereOf(c))?.n ?? 0) === (c.n ?? 0);
 
 /** Writes for the player `by`, and keeps what was there before. */
 export function recorder(world: World, by: string): { edit: Edit; before: Change[] } {
