@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { nothingOpen, view } from '#lib/game.svelte.ts';
+	import { onlyRing, view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 	import type { createQuestTool } from '#lib/input/questTool.ts';
 	import Hand from './Hand.svelte';
@@ -15,7 +15,7 @@
 	} = $props();
 
 	const quest = $derived(view.quest!);
-	const free = $derived(nothingOpen());
+	const free = $derived(onlyRing()); // also after a tap that came too late and hit a tree: the hand has to lead on
 </script>
 
 {#if quest.jammed}<div class="jam"></div>{/if}

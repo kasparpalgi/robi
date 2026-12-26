@@ -1,14 +1,20 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { view } from '#lib/game.svelte.ts';
 import { house } from '#lib/sim/blueprints/houses.ts';
+import { apply } from '#lib/sim/commands.ts';
+import { createWorld } from '#lib/sim/island.ts';
+import { wake } from '#lib/sim/life.ts';
+import { startQuest } from '#lib/sim/quest/quest.ts';
+import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import { walkTo } from '#lib/sim/rules.ts';
 import { flatWorld, p1 } from '#lib/sim/testing.ts';
-import { walk } from '#lib/sim/tick.ts';
+import { tick, walk } from '#lib/sim/tick.ts';
 import { GRASS, setBlock, setObject, type World } from '#lib/sim/world.ts';
 import { approach } from '#lib/input/objects.ts';
 import { createCameraRig } from './camera.ts';
 import { createMarks } from './marks.ts';
-import { castRay, pickCell, pickObject, pickRobot } from './picking.ts';
+import { castRay, pickAnimal, pickCell, pickObject, pickRobot } from './picking.ts';
 import type { Renderer } from './scene.ts';
 
 // The hand on the chest, tapped every 1.5 s, with the intro's house in the way (doc/todo/039).
@@ -39,7 +45,11 @@ function screen(world: World) {
 		pick: (x: number, y: number) => pickCell(...ray(x, y)),
 		aim: (x: number, y: number) => castRay(...ray(x, y)),
 		pickObject: (x: number, y: number) => pickObject(...ray(x, y)),
-		pickRobot: (x: number, y: number) => pickRobot(...ray(x, y))
+		pickRobot: (x: number, y: number) => pickRobot(...ray(x, y)),
+		pickAnimal: (x: number, y: number) => {
+			const [w, o, d] = ray(x, y);
+			return pickAnimal(w, 'p1', o, d);
+		}
 	} as unknown as Renderer;
 	return { rig, renderer, camera };
 }
@@ -109,3 +119,63 @@ test.each(sides)('from the %s the hand leads round the house', (_, start, chest)
 		expect(follow(world), `start ${start[0] + dx}, ${start[1]}`).toBe(true);
 	}
 });
+
+test('in the intro the hand leads on with Kopp in front of the camera: a tap goes through it', () => {
+	const world = withHouse([32, 60]);
+	spawnRobots(world);
+	const player = p1(world);
+	player.pos = [31.5, 2, 35.5];
+	for (const robot of world.robots) robot.pos = [...player.pos];
+	const { rig, renderer, camera } = screen(world);
+	for (let t = 0; t < 100; t++) rig.update(1 / 20, player.pos, 0, false);
+	camera.updateMatrixWorld();
+	vi.spyOn(renderer, 'pickRobot').mockReturnValue('kopp'); // the camera is inside it
+	const where = createMarks(world, renderer);
+	const { intro } = view;
+	view.intro = { step: 'piilu', unlocked: ['build'], marks: [], cards: [] };
+	expect(where('object:chest')).not.toBeNull();
+	view.intro = intro;
+	expect(where('object:chest')).toBeNull(); // later a tap would open its card
+});
+
+/**
+ * Taps only the hand in the adventure until the water flows, as input/taps.ts does. The seconds it takes, or null after a
+ * minute, or when the tap is on a tree or a robot: that opens its menu, and then there is no hand any more.
+ */
+function washes(seed: number, way: number) {
+	const world = createWorld(seed);
+	wake(world);
+	const player = p1(world);
+	const { rig, renderer, camera } = screen(world);
+	const where = createMarks(world, renderer);
+	startQuest(world, 'p1');
+	let yaw = (way * Math.PI) / 2; // it looks another way each time
+	for (let t = 0; t < 60 * 20; t++) {
+		const [x, , z] = player.pos;
+		tick(world);
+		const [dx, dz] = [player.pos[0] - x, player.pos[2] - z];
+		if (dx || dz) yaw = Math.atan2(dx, dz);
+		rig.update(1 / 20, player.pos, yaw, false);
+		camera.updateMatrixWorld();
+		if (player.wash?.on) return t / 20;
+		if (t % 10 !== 9 || player.wash) continue;
+		const hand = where('quest');
+		if (!hand) continue;
+		const animal = renderer.pickAnimal(...hand);
+		if (animal) apply(world, { t: 'wash', id: animal });
+		else if (renderer.pickRobot(...hand) || renderer.pickObject(...hand)) return null;
+		else {
+			const at = renderer.pick(...hand);
+			if (at) apply(world, { t: 'walkTo', at });
+		}
+	}
+	return null;
+}
+
+test('the hand leads to an animal in jam from everywhere, also when it is behind the camera', () => {
+	const stuck: string[] = [];
+	for (let seed = 1; seed <= 25; seed++)
+		for (let way = 0; way < 4; way++)
+			if (washes(seed, way) === null) stuck.push(`island ${seed}, way ${way}`);
+	expect(stuck).toEqual([]);
+}, 60_000);

@@ -178,7 +178,11 @@ export function closePanels() {
 }
 
 /** Nothing is open and nothing is in hand. */
-export const nothingOpen = () =>
+export const nothingOpen = () => !view.selected && onlyRing();
+
+/** So too, but there may be the ring of buttons round an object. A tap on the ground closes that and walks. */
+export const onlyRing = () =>
+	!view.moving &&
 	view.tool === 'walk' &&
 	!(view.menu || view.catalog || view.order || view.placing || view.ideas || view.wish) &&
 	!(
@@ -191,7 +195,7 @@ export const nothingOpen = () =>
 		view.thinking ||
 		view.row
 	) &&
-	!(view.waiting || view.invite || view.challenge || view.selected) &&
+	!(view.waiting || view.invite || view.challenge) &&
 	!(view.knock || view.door === 'asked') &&
 	!(view.letter || view.writing || view.making || view.prize || view.hats);
 

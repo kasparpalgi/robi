@@ -1,6 +1,6 @@
 import { sfx } from '#lib/audio/sfx.ts';
 import { voice } from '#lib/audio/voice.ts';
-import { closePanels, nothingOpen, view } from '#lib/game.svelte.ts';
+import { closePanels, onlyRing, view } from '#lib/game.svelte.ts';
 import { act, me } from '#lib/me.ts';
 import type { FriendKind } from '#lib/shared/save.ts';
 import { animalsHere } from '#lib/sim/animals.ts';
@@ -77,7 +77,7 @@ export function createQuestTool(world: World, jump: (id: string) => void) {
 				const animal = world.quest?.animals.find((a) => a.id === e.id);
 				if (animal) voice.say(`friends.${animal.kind}`);
 			}
-			if (e.t === 'questOver' && e.won && nothingOpen() && !view.ending) {
+			if (e.t === 'questOver' && e.won && onlyRing() && !view.ending) {
 				const { stars: now } = world.album;
 				const hats = [...HATS.keys()].filter((hat) => opened(hat, now) && !opened(hat, stars));
 				view.prize = { friends: clean, hats };

@@ -1,8 +1,9 @@
+import { shown } from '#lib/game.svelte.ts';
 import { approach } from '#lib/input/objects.ts';
 import { me, myPlayer } from '#lib/me.ts';
 import type { Renderer } from '#lib/render/scene.ts';
 import { objectBox } from '#lib/sim/collide.ts';
-import { cellOf, findPath } from '#lib/sim/path.ts';
+import { cellOf, findPath, landing } from '#lib/sim/path.ts';
 import { nearestDirty } from '#lib/sim/quest/wash.ts';
 import { bodyOf, nearest } from '#lib/sim/tag/run.ts';
 import { goalOf } from '#lib/sim/race.ts';
@@ -18,8 +19,8 @@ const STEP = 3; // blocks towards what is out of sight
  * the nearest animal in jam, 'match' for the ball, and 'tag' for who can be caught. A
  * robot's mark is the ground in front of it, on the child's side. When the mark is out of sight, the
  * hand points at the ground a few blocks towards it: a tap there walks that way, and the camera follows.
- * The hand is on an object only when a tap there reaches it. With something in the way (a house), it
- * points along the path round it.
+ * The hand is on an object or an animal only when a tap there reaches it. With something in the way (a house, a
+ * tree: a tap on that opens its menu), it points along the path round it.
  */
 export function createMarks(world: World, renderer: Renderer) {
 	const seen = (at: [number, number] | null) =>
@@ -43,10 +44,15 @@ export function createMarks(world: World, renderer: Renderer) {
 	];
 
 	const walks = (at: [number, number]) =>
-		open(at) && !renderer.pickObject(...at) ? renderer.pick(...at) : null;
+		open(at) &&
+		!renderer.pickObject(...at) &&
+		!(shown('robots') && renderer.pickRobot(...at)) && // before that a tap goes through them (input/taps.ts)
+		!renderer.pickAnimal(...at)
+			? renderer.pick(...at)
+			: null;
 
 	/**
-	 * The furthest cell of the way to an object that a tap on the screen walks to. When the whole way
+	 * The furthest cell of the way to an object or an animal that a tap on the screen walks to. When the whole way
 	 * is off the screen (behind the camera), the edge on that side: walking there turns the camera.
 	 */
 	function along(to: Vec3): [number, number] | null {
@@ -118,8 +124,12 @@ export function createMarks(world: World, renderer: Renderer) {
 		if (!p) return null;
 		const here = seen(renderer.screenAt(p));
 		const obj = id ? world.objects.get(id) : undefined;
-		if (here && (!obj || (open(here) && renderer.pickObject(...here) === obj.id))) return here;
-		if (obj) return along(approach(obj));
+		const dirty = mark === 'quest' ? nearestDirty(world, me) : undefined;
+		const tapped = obj?.id ?? dirty?.id;
+		const hit = (at: [number, number]) =>
+			open(at) && (obj ? renderer.pickObject(...at) : renderer.pickAnimal(...at)) === tapped;
+		if (here && (!tapped || hit(here))) return here;
+		if (tapped) return along(obj ? approach(obj) : landing(world, cellOf(p)));
 		const [px, , pz] = myPlayer(world).pos;
 		const k = STEP / (Math.hypot(p[0] - px, p[2] - pz) || 1);
 		return seen(renderer.screenAt([px + (p[0] - px) * k, y, pz + (p[2] - pz) * k]));
