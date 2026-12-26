@@ -4,11 +4,13 @@ import { apply, type Command } from '../commands.ts';
 import { join, part } from '../company.ts';
 import { blocked } from '../collide.ts';
 import { createWorld } from '../island.ts';
+import { wake } from '../life.ts';
 import { cellOf } from '../path.ts';
 import { newPlayer, playerOf } from '../players.ts';
 import { startQuest } from '../quest/quest.ts';
 import { toSave } from '../serialize.ts';
 import { spawnRobots } from '../robots/walk.ts';
+import { flatSpot } from '../spots.ts';
 import { flatWorld, p1 } from '../testing.ts';
 import { tick } from '../tick.ts';
 import { WATER, drainEvents, index, setObject, type World } from '../world.ts';
@@ -195,6 +197,40 @@ describe('on the road', () => {
 		for (let i = 0; i < 40; i++) tickTrips(w);
 		expect(p1(w).pos[2]).toBeGreaterThan(46);
 		expect(p1(w).pos[2]).toBeLessThan(47.5);
+	});
+
+	it('a tap drives round a pond, and not into it', () => {
+		by(P1, tap);
+		for (let x = 30; x < 40; x++) for (const z of [38, 39]) w.blocks[index(x, 1, z)] = WATER; // one could wade through
+		by(P1, { t: 'walkTo', at: [34, 1, 38] });
+		run(60);
+		expect(cellOf(p1(w).pos)).toEqual([34, 1, 37]);
+		by(P1, { t: 'walkTo', at: [34, 1, 44] });
+		for (let i = 0; i < 100; i++) {
+			run(1);
+			expect(waterAt(w, p1(w).pos[0], p1(w).pos[2])).toBeNull();
+		}
+		expect(cellOf(p1(w).pos)).toEqual([34, 1, 44]);
+	});
+
+	it('a tap drives round a robot at work, also when the car waits right behind it', () => {
+		spawnRobots(w);
+		const [kopp] = w.robots;
+		w.robots = [kopp];
+		kopp.pos = [34.5, 1, 40.5];
+		kopp.queue = [{ cap: 'wait' } as never];
+		by(P1, tap);
+		const drive = (ticks: number) => {
+			for (let i = 0; i < ticks; i++) tickTrips(w);
+		};
+		steer(P1, 0, 1);
+		drive(40);
+		expect(p1(w).pos[2]).toBeLessThan(39.5); // it waits
+		steer(P1, 0, 0);
+		by(P1, { t: 'walkTo', at: [34, 1, 48] });
+		drive(80);
+		expect(cellOf(p1(w).pos)).toEqual([34, 1, 48]);
+		expect(kopp.pos).toEqual([34.5, 1, 40.5]);
 	});
 
 	it('goes up a step, and not through a wall or into the water', () => {
@@ -406,6 +442,26 @@ describe('in the adventure', () => {
 		const [car, feet] = [wash(true), wash(false)];
 		expect(car).toBeLessThan(feet * 0.75);
 	});
+
+	// Rounds in which the car once turned back and forth between two animals for good.
+	it.each([26, 105, 108, 135, 139, 145, 221, 223, 224])(
+		'two who press 💦 all the time get to an animal (round %i)',
+		(i) => {
+			w = createWorld(1 + (i % 40) * 977);
+			wake(w);
+			run(20 + 7 * i);
+			put('car', 'car', flatSpot(w, 1, 2, cellOf(p1(w).pos))!);
+			w.players.set('p2', newPlayer([...p1(w).pos]));
+			expect(both(tap)).toEqual([OK, OK]);
+			startQuest(w, P1);
+			let seconds = 0;
+			while (!w.quest!.animals.some((a) => a.by) && ++seconds < 30) {
+				both({ t: 'wash' });
+				run(20);
+			}
+			expect(seconds).toBeLessThan(30);
+		}
+	);
 
 	it('one who drives alone stops there and washes', () => {
 		w = createWorld(2026);

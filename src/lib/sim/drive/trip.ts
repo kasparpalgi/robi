@@ -6,9 +6,9 @@ import { hypot } from '../hypot.ts';
 import { alongPath } from '../path.ts';
 import { kept } from '../voyage/ways.ts';
 import { inBounds, setObject, type Player, type World } from '../world.ts';
-import { getOut, ridersOf, type Trip } from './seats.ts';
+import { ROOM, getOut, idle, people, ridersOf, type Trip } from './seats.ts';
 import { doTricks } from './tricks.ts';
-import { waterAt } from './water.ts';
+import { waterAt, wet } from './water.ts';
 
 // How a car and a boat go, once a tick. The keys and the stick say which way, and a tap drives there (the driver's own `steer` and `path`).
 // It never bumps into anybody: it waits for people and for robots at work. Animals and robots with nothing to do hop aside.
@@ -20,15 +20,7 @@ const BOAT = { speed: 5.5, ease: 0.07 }; // it glides
 const GAIN = 1; // blocks a second faster each tick along a path
 const STOPS = 0.8; // what is left of the speed after a tick with nobody at the wheel
 const IN_JAM = 0.35; // of the speed, when the driver is covered in jam
-const ROOM = 1.6; // blocks to whoever is in front
 const WIDE = 0.8; // blocks to the side: further than this, it goes past
-
-const idle = (r: World['robots'][0]) => !r.queue.length;
-/** Who is not in a car, and in the way of one. */
-const people = (world: World) => [
-	...[...world.players.values()].filter((p) => !p.seat),
-	...world.robots.filter((r) => !idle(r))
-];
 
 export function tickTrips(world: World) {
 	for (const trip of [...world.trips]) {
@@ -75,11 +67,11 @@ function roll(world: World, trip: Trip, obj: ObjectInstance, driver?: Player) {
 	const [x, , z] = trip.pos;
 	if (floats) float(world, trip, vx, vz);
 	else {
-		const wet = (cx: number, cz: number) => (waterAt(world, cx, cz) ?? -9) >= trip.pos[1] - 1.5;
-		const dry = !wet(x, z); // one that a child has put in the lake can get out of it
+		const inWater = (cx: number, cz: number) => wet(world, cx, trip.pos[1], cz);
+		const dry = !inWater(x, z); // one that a child has put in the lake can get out of it
 		const edge = (v: number) => v * TICK + (v > 0 ? HALF : v < 0 ? -HALF : 0);
-		if (dry && wet(x + edge(vx), z)) vx = 0;
-		if (dry && wet(x, z + edge(vz))) vz = 0;
+		if (dry && inWater(x + edge(vx), z)) vx = 0;
+		if (dry && inWater(x, z + edge(vz))) vz = 0;
 		const own = (o: ObjectInstance) => o.id === trip.id || o.defId === 'cone';
 		moveBody(world, trip, vx, vz, false, TICK, true, { half: HALF, skip: own });
 	}

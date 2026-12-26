@@ -3,10 +3,11 @@ import { defOf } from '../catalog/index.ts';
 import { blocked, objectBox, reaches, type Body } from '../collide.ts';
 import { cellOf, findPath, landing } from '../path.ts';
 import { endRide } from '../ride.ts';
+import { hypot } from '../hypot.ts';
 import type { Reason } from '../rules.ts';
 import { flatSpot, rings } from '../spots.ts';
 import { setObject, type Player, type World } from '../world.ts';
-import { waterAt } from './water.ts';
+import { waterAt, wet } from './water.ts';
 
 // Who sits in the cars and boats. The first one in drives, and a second one sits beside. The object itself stays in the world: it
 // stands on the last spot where it fits (trip.ts), so it can be saved, bumped into and got into at any moment.
@@ -25,6 +26,14 @@ export interface Trip extends Body {
 	slalom: { last: string; side: number; n: number }; // cones passed in a row, each on the other side
 	wet: string; // the puddle it is in
 }
+
+export const ROOM = 1.6; // blocks from a car to whoever is in front
+export const idle = (r: World['robots'][0]) => !r.queue.length;
+/** Who is not in a car, and in the way of one. */
+export const people = (world: World) => [
+	...[...world.players.values()].filter((p) => !p.seat),
+	...world.robots.filter((r) => !idle(r))
+];
 
 /** Where an object's front looks, by its `rot`. */
 export const FRONT: Record<Rot, [number, number]> = {
@@ -143,12 +152,32 @@ export function onFoot(world: World, p: Player): boolean {
 export const hasCompany = (world: World, p: Player) =>
 	Boolean(p.seat?.wheel) && ridersOf(world, p.seat!.in).some((q) => q !== p && !q.away);
 
-/** The cells to go through to a place: on foot, or with the car or the boat that this player drives. A boat goes straight. */
+/**
+ * The cells to go through to a place: on foot, or with the car or the boat that this player drives. A boat goes straight.
+ * A car goes round the water and round people and robots at work: it stops for them (trip.ts), and would stand there for good.
+ */
 export function wayTo(world: World, p: Player, to: Vec3, within?: Parameters<typeof findPath>[3]) {
 	const trip = tripOf(world, p.seat?.in);
 	if (trip && defOf(world.objects.get(trip.id)?.defId ?? '')?.floats) return [to];
 	const { pos, onGround } = trip ?? p;
 	const from = cellOf(pos);
 	const own = trip && ((o: ObjectInstance) => o.id === trip.id);
-	return findPath(world, onGround ? from : landing(world, from), to, within, own);
+	const dry = !wet(world, pos[0], pos[1], pos[2]); // one in the lake has to get out of it
+	const others = trip ? people(world).map((o) => o.pos) : [];
+	const shut = (x: number, y: number, z: number) =>
+		(dry && wet(world, x, y, z)) ||
+		others.some(([ox, oy, oz]) => {
+			const gap = hypot(x + 0.5 - ox, z + 0.5 - oz);
+			// One that is too near already may still drive away.
+			return gap < ROOM && gap < hypot(pos[0] - ox, pos[2] - oz) && Math.abs(y - oy) < 1.6;
+		});
+	return findPath(
+		world,
+		onGround ? from : landing(world, from),
+		to,
+		within,
+		own,
+		false,
+		trip && shut
+	);
 }

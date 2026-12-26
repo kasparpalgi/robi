@@ -41,7 +41,7 @@ export function landing(world: World, [x, y, z]: Vec3): Vec3 {
  * A path from `from` to `to` (the cells to walk through, not including the start). When `to`
  * cannot be reached, the path ends at the closest cell that can. Empty if there is nowhere to go.
  * It stays `within` a box, if there is one, and goes through the objects that `skip` names (the car it is for).
- * With `falls` it also goes over edges, however deep it is there.
+ * With `falls` it also goes over edges, however deep it is there. It never stands in a cell that is `shut` (water, for a car).
  */
 export function findPath(
 	world: World,
@@ -49,7 +49,8 @@ export function findPath(
 	to: Vec3,
 	within?: Box,
 	skip?: Parameters<typeof blocked>[2],
-	falls = false
+	falls = false,
+	shut?: (x: number, y: number, z: number) => boolean
 ): Vec3[] {
 	const free = new Map<number, boolean>();
 	// The cells with something of an object in them. Everywhere else only the blocks count, which is much quicker.
@@ -88,7 +89,8 @@ export function findPath(
 		isFree(x, y, z) &&
 		(isSolid(blockAt(world, x, y - 1, z)) ||
 			(taken.has(key(x, y - 1, z)) &&
-				blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] }, skip)));
+				blocked(world, { min: [x + 0.2, y - 0.1, z + 0.2], max: [x + 0.8, y, z + 0.8] }, skip))) &&
+		!shut?.(x, y, z);
 
 	// Distance to the goal that never overestimates: flat steps cost 1, diagonals 1.4, a step up or down 1 more.
 	const dist = (x: number, y: number, z: number) => {

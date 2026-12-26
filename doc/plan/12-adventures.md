@@ -73,7 +73,7 @@ and what it brings (animals, hats) stays on the island.
 
 1. A tap on the car gets in, and the avatar drives: with the keys, the stick or a tap on the ground, twice as fast as on foot. The boat goes on the lake and the sea in the same way. 🚪, or a tap on one's own car, gets out.
 2. A friend taps the same car and sits beside. The one beside goes where the driver goes, and can get out at any time.
-3. In 🫐 Moosiseiklus the driver's 💦 drives to the next animal, and the one beside has a hose with twice the water, which goes on by itself from one animal to the next. One alone stops the car there and washes.
+3. In 🫐 Moosiseiklus the driver's 💦 drives to the next animal (the same one that the hose aims at), and the one beside has a hose with twice the water, which goes on by itself from one animal to the next. One alone stops the car there and washes.
 4. Kopp builds three things for the car from the command builder: a **ramp** (fast up it, and the car flies), a row of **cones** (three in a row, each on the other side, and Kopp cheers) and a **puddle** (splash!).
 
 - **Nobody is hurt:** the car waits for people and for robots at work. Animals and robots with nothing to do hop aside. It does not drive into the water. A cone that falls stands up again after five seconds.

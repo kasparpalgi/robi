@@ -9,3 +9,7 @@ export function waterAt(world: World, x: number, z: number): number | null {
 	if (top === WATER) return y;
 	return y === 0 && top === SAND ? 1 : null;
 }
+
+/** Would a car whose wheels are at `y` be in the water here? */
+export const wet = (world: World, x: number, y: number, z: number) =>
+	(waterAt(world, x, z) ?? -9) >= y - 1.5;

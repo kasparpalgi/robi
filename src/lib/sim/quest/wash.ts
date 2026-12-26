@@ -50,10 +50,15 @@ export function dirtyFor(world: World, by: string): Dirty[] {
 
 const apart = (a: readonly number[], b: readonly number[]) => hypot(a[0] - b[0], a[2] - b[2]);
 
-/** What 💦 is for: the nearest, but first what no other player is washing already, so that two of them spread out. */
+/**
+ * What 💦 is for: the nearest, but first what no other player is washing already, so that two of them spread out.
+ * Two in one car stay together: else the driver would turn back and forth, away from what the one beside aims at.
+ */
 export function nearestDirty(world: World, by: string): Dirty | undefined {
-	const { pos } = playerOf(world, by);
-	const others = [...world.players].filter(([id]) => id !== by);
+	const { pos, seat } = playerOf(world, by);
+	const others = [...world.players].filter(
+		([id, p]) => id !== by && !(seat && p.seat?.in === seat.in)
+	);
 	const taken = (d: Dirty) => Number(others.some(([, p]) => p.wash?.id === d.id));
 	return dirtyFor(world, by).toSorted(
 		(a, b) => taken(a) - taken(b) || apart(a.pos, pos) - apart(b.pos, pos)
