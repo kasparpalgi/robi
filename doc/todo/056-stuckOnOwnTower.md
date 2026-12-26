@@ -19,3 +19,5 @@ A block put where the avatar stands lifts it up, so a child who taps near its fe
 
 - [ ] From a tower of 6 blocks, a tap on the ground walks there.
 - [ ] 24 of 24 repeats of "a child builds with all 12 colours" pass.
+
+_GitHub issue #56 — end the commit subject with `(#56)`._
