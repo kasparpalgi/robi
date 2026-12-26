@@ -1,4 +1,5 @@
 > Run with: Opus 5.6 / medium
+> Machine: dell
 
 # 🚗 In Moosiseiklus the car sometimes stops for good on its way to an animal
 

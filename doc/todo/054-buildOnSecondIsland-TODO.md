@@ -1,4 +1,5 @@
 > Run with: Opus 5.6 / xhigh
+> Machine: dell
 
 # 🏔️ Build on the second island, and something to do there that home does not have
 
