@@ -20,3 +20,5 @@ The fix of #55 changes nothing for somebody on foot. Whether the test failed bef
 
 - [ ] The test passes 20 times in a row.
 - [ ] Following only the hand always gets the child to an animal.
+
+_GitHub issue #58 — end the commit subject with `(#58)`._
