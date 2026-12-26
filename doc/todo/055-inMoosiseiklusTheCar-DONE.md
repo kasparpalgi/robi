@@ -43,3 +43,24 @@ Replayed in the simulation alone (`createWorld(1 + (i % 40) * 977)`, `wake`, 20 
 _From Kanban card `9557eb84-bd50-4b2b-815d-874302bdd4a1`, moved to the agent list._
 
 _GitHub issue #55 — end the commit subject with `(#55)`._
+
+## Results
+
+**Summary** — Already complete in `a2650e8` (version 0.44.1, 2026-12-26), before this run began. The same request had been queued twice: as a file for the Dell (`archive/055-carStuckInQuest-DONE.md`, where the causes and the fix are) and as this Kanban card. Nothing was left to build, so this run checked it again, also in the browser, which the first run could not.
+
+**Files changed** — this file (renamed), and the follow-up `058-questHandTapFlaky.md` for the Backlog. No code, so no new version.
+
+**Verification** (on karel with Node 26; `mac` and `mate` could not be reached)
+
+- `npm run check`: 0 errors. `npm test`: all 1470 pass.
+- The 234 rounds of this file replayed in the simulation: 234 of 234 get to an animal, the slowest in 4.25 seconds.
+- Browser on the graphics card, `ride`, `ride-together`, `quest` and `quest-together`: 6 of 7 pass, `ride-together` (which found this bug) among them, run once.
+- **One browser test fails now and then:** "the child washes the animals and the Jam King …" in `quest.e2e.ts`, 2 of 7 runs. It is on foot, where the fix changes nothing. Cause not known: `058-questHandTapFlaky.md`.
+- The rest of the browser suite was not run, as no code changed.
+
+**Acceptance criteria**
+
+- [x] In 200 such rounds the car always gets to an animal: 234 of 234. Nine of them are in `drive.test.ts`.
+- [x] It still waits for people and for robots at work, and does not drive into the water: in `drive.test.ts`, "stops for whoever stands in front …", "goes past a robot at work in the next lane, waits for one in front …", "a tap drives round a pond, and not into it" and "goes up a step, and not through a wall or into the water".
+
+**Deviations** — None.
