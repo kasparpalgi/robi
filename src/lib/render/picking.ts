@@ -1,10 +1,14 @@
+import { Raycaster, Vector3 } from 'three';
 import { animalsHere } from '#lib/sim/animals.ts';
-import type { RobotId, Vec3 } from '#lib/shared/save.ts';
+import type { ObjectInstance, RobotId, Vec3 } from '#lib/shared/save.ts';
+import { defOf } from '#lib/sim/catalog/index.ts';
 import { objectBox, type Box } from '#lib/sim/collide.ts';
 import { laneBox } from '#lib/sim/course.ts';
 import { KING, dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Race } from '#lib/sim/race.ts';
 import { SAND, inBounds, blockAt, isSolid, type World } from '#lib/sim/world.ts';
+import { mount } from './objects.ts';
+import { buildBody } from './parts.ts';
 import { SURFACE } from './sea/parts.ts';
 
 type V = readonly [number, number, number];
@@ -83,24 +87,40 @@ function enters(origin: V, dir: V, min: V, max: V): number | null {
 	return near <= far ? near : null;
 }
 
-/** The id of the nearest box a ray hits before it reaches a block. */
+/** Is a part of the object drawn on this ray? Its box is wider than what one sees: a swing is mostly air. */
+function drawnOn(obj: ObjectInstance, origin: V, dir: V): boolean {
+	const def = defOf(obj.defId);
+	if (!def) return false;
+	const { root } = mount(obj, buildBody(def, obj.colors, obj.state));
+	root.updateMatrixWorld();
+	return (
+		new Raycaster(new Vector3(...origin), new Vector3(...dir)).intersectObject(root).length > 0
+	);
+}
+
+/**
+ * The id of the nearest box a ray hits before it reaches a block. Where it goes through several, the first
+ * one that is seen there: a tap between the posts of a swing is for what stands behind it.
+ */
 function nearest(world: World, origin: V, dir: V, boxes: [string, Box][], max = 200) {
 	const len = Math.hypot(...dir);
 	if (!len) return null;
 	const d = dir.map((v) => v / len) as unknown as V;
-	let best: [number, string] | null = null;
-	for (const [id, box] of boxes) {
-		const t = enters(origin, d, box.min, box.max);
-		if (t !== null && t <= max && (!best || t < best[0])) best = [t, id];
-	}
-	if (!best) return null;
-	const block = castRay(world, origin, dir, max);
-	return block && block.dist < best[0] ? null : best[1];
+	const end = castRay(world, origin, dir, max)?.dist ?? max;
+	const hits = boxes
+		.map(([id, box]) => ({ id, t: enters(origin, d, box.min, box.max) ?? Infinity }))
+		.filter(({ t }) => t <= end)
+		.sort((a, b) => a.t - b.t);
+	const seen = ({ id }: { id: string }) => {
+		const obj = world.objects.get(id);
+		return !obj || drawnOn(obj, origin, d);
+	};
+	return ((hits.length > 1 && hits.find(seen)) || hits[0])?.id ?? null;
 }
 const objectBoxes = (world: World) =>
 	[...world.objects.values()].map((o): [string, Box] => [o.id, objectBox(o)]);
 
-/** The nearest object a ray hits before it reaches a block, by its footprint. */
+/** The nearest object a ray hits before it reaches a block: by its footprint, so that small fingers hit it too. */
 export const pickObject = (world: World, origin: V, dir: V): string | null =>
 	nearest(world, origin, dir, objectBoxes(world));
 

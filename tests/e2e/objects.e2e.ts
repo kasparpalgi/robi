@@ -71,10 +71,17 @@ async function tap(page: Page, id: string) {
 				.catch(() => {});
 			continue;
 		}
-		// The middle first, then a little above and to the sides: another object may be in front.
-		const dx = [0, 0, -20, 20, 0, -30][tries];
-		const dy = [0, -25, 0, 0, 25, -15][tries];
-		await page.mouse.click(at[0] + dx, at[1] + dy);
+		// The middle, or where it is seen beside what is in front of it.
+		const [x, y] = await page.evaluate(
+			([id, x, y]) => {
+				const spots = [0, -20, 20, -40, 40].flatMap((dx) =>
+					[0, -20, 20].map((dy) => [x + dx, y + dy] as const)
+				);
+				return spots.find((at) => window.robi.renderer.pickObject(...at) === id) ?? [x, y];
+			},
+			[id, ...at] as const
+		);
+		await page.mouse.click(x, y);
 		// A ride starts once the avatar has walked over, which takes a while.
 		await page
 			.waitForFunction((id) => window.robi.tapped.includes(id), id, { timeout: 15_000 })
