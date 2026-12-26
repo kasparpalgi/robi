@@ -23,3 +23,5 @@ From #59 "Final finetune": "What to make better? What could be fixed better? Wha
 - [ ] At least 45 pictures a second on Karel (Intel HD 530, 1280 × 800) on a `?test&life` page
 - [ ] Nothing in `src/lib/sim/` changes
 - [ ] Pictures of the day, the evening and the night are looked at, on a computer and on a phone's screen
+
+_GitHub issue #61 — end the commit subject with `(#61)`._
