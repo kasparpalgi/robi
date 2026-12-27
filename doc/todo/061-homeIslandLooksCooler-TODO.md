@@ -1,4 +1,13 @@
 > Run with: Opus 5.6 / high
+> Machine: dell
+
+# 🏝️ The home island, as good-looking as the races
+
+## Original Requirement
+
+[NEVER REMOVE]
+
+> Run with: Opus 5.6 / high
 
 # 🏝️ The home island, as good-looking as the races
 
@@ -6,7 +15,7 @@ Follow-up of #59, which gave home a living sea and clouds, and nearly doubled it
 
 ## Original Requirement
 
-[NEVER REMOVE]
+\[NEVER REMOVE\]
 
 From #59 "Final finetune": "What to make better? What could be fixed better? What cool in rally experience could be added or in better/cooler visual side?"
 
@@ -23,5 +32,9 @@ From #59 "Final finetune": "What to make better? What could be fixed better? Wha
 - [ ] At least 45 pictures a second on Karel (Intel HD 530, 1280 × 800) on a `?test&life` page
 - [ ] Nothing in `src/lib/sim/` changes
 - [ ] Pictures of the day, the evening and the night are looked at, on a computer and on a phone's screen
+
+*GitHub issue #61 — end the commit subject with* `(#61)`*.*
+
+_From Kanban card `66a22e24-a5a9-4b47-913e-ea343ed89769`, moved to the agent list._
 
 _GitHub issue #61 — end the commit subject with `(#61)`._
