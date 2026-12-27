@@ -14,7 +14,7 @@ import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { HATS } from '#lib/sim/quest/hats.ts';
 import { CarKind } from '#lib/shared/garage.ts';
 import { FriendKind } from '#lib/shared/save.ts';
-import { avatarBody } from './avatar.ts';
+import { avatarBody } from './avatarBody.ts';
 import { foundBody } from './findPicture.ts';
 import { buildBody } from './parts.ts';
 import { planBody } from './preview.ts';

@@ -1,96 +1,25 @@
-import {
-	BoxGeometry,
-	Color,
-	Group,
-	InstancedMesh,
-	Matrix4,
-	MeshPhysicalMaterial,
-	MeshStandardMaterial,
-	type BufferGeometry,
-	type Material
-} from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Color, Group, InstancedMesh, Matrix4 } from 'three';
 import {
 	AIR,
-	BARK,
 	COLORS,
-	DIRT,
 	GRASS,
-	ICE,
-	ROCK,
-	SAND,
+	MATERIALS,
 	SIZE,
-	SNOW,
 	WATER,
 	blockAt,
 	isSolid,
 	type GameEvent,
 	type World
 } from '#lib/sim/world.ts';
+import { BEHIND, LAKE, grassAt, hash, lake, looks, shades } from './blockLooks.ts';
 import { palette } from './palette.ts';
 
 const CHUNK = 16;
 const PER_SIDE = SIZE[0] / CHUNK;
-const shades: Record<number, readonly number[]> = {
-	[GRASS]: palette.grass,
-	[SAND]: palette.sand,
-	[DIRT]: palette.dirt,
-	[ROCK]: palette.rock,
-	[SNOW]: palette.snow,
-	[ICE]: palette.ice,
-	[BARK]: palette.bark
-};
-
-/** A small, fixed hash so neighbouring blocks get slightly different shades. */
-const hash = (x: number, y: number, z: number) =>
-	((x * 73856093) ^ (y * 83492791) ^ (z * 19349663)) >>> 0;
-
-// One round step at the edges is enough: with two, an island had three times the triangles and half the pictures a second.
-// One mesh per chunk and look: the island's own blocks, wood, stone, glass, candy, and the lake.
-const rounded = (r: number) => new RoundedBoxGeometry(1, 1, 1, 1, r);
-const looks: { geometry: BufferGeometry; material: Material; dy: number; shadow: boolean }[] = [
-	{
-		geometry: rounded(0.08),
-		material: new MeshStandardMaterial({ roughness: 0.9 }),
-		dy: 0.5,
-		shadow: true
-	},
-	{
-		geometry: rounded(0.08),
-		material: new MeshStandardMaterial({ roughness: 0.7 }),
-		dy: 0.5,
-		shadow: true
-	}, // wood
-	{
-		geometry: rounded(0.02),
-		material: new MeshStandardMaterial({ roughness: 1 }),
-		dy: 0.5,
-		shadow: true
-	}, // stone
-	{
-		geometry: rounded(0.08),
-		material: new MeshPhysicalMaterial({ roughness: 0.05, transparent: true, opacity: 0.45 }),
-		dy: 0.5,
-		shadow: false
-	}, // glass
-	{
-		geometry: rounded(0.25),
-		material: new MeshPhysicalMaterial({ roughness: 0.2, clearcoat: 1 }),
-		dy: 0.5,
-		shadow: true
-	}, // candy
-	{
-		geometry: new BoxGeometry(1, 0.85, 1),
-		material: new MeshStandardMaterial({ roughness: 0.3, transparent: true, opacity: 0.85 }),
-		dy: 0.425,
-		shadow: false
-	} // the lake's surface
-];
-const LAKE = looks.length - 1;
-
+const isGlass = (b: number) => b < GRASS && MATERIALS[Math.floor((b - 1) / COLORS)] === 'glass';
 /** Is the block in this cell drawn? */
 export type Drawn = (x: number, y: number, z: number) => boolean;
-type Cell = { x: number; y: number; z: number; color: number };
+type Cell = { x: number; y: number; z: number; color: number; grass?: boolean };
 
 /** The island's blocks in chunks of 16 × 16 columns, each redrawn on its own when a block changes. */
 export function createChunks(world: World) {
@@ -106,11 +35,18 @@ export function createChunks(world: World) {
 		open(x, y + 1, z) ||
 		open(x, y, z + 1) ||
 		open(x, y, z - 1) ||
-		(y > 0 && open(x, y - 1, z));
+		open(x, y - 1, z);
+	/** At the foot of a wall one looks in between the rounded edges, and sees what is behind. */
+	const peeps = (x: number, y: number, z: number) =>
+		open(x + 1, y + 1, z) ||
+		open(x - 1, y + 1, z) ||
+		open(x, y + 1, z + 1) ||
+		open(x, y + 1, z - 1);
 
 	function build(cx: number, cz: number): Group {
 		const cells: Cell[][] = looks.map(() => []);
-		for (let y = 0; y < SIZE[1]; y++)
+		// The lowest layer is under the sea, which one cannot see through.
+		for (let y = 1; y < SIZE[1]; y++)
 			for (let z = cz * CHUNK; z < (cz + 1) * CHUNK; z++)
 				for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
 					const b = blockAt(world, x, y, z);
@@ -120,13 +56,20 @@ export function createChunks(world: World) {
 							cells[LAKE].push({ x, y, z, color: palette.lake });
 						continue;
 					}
-					if (!shows(x, y, z)) continue;
+					const seen = shows(x, y, z);
+					if (!seen && (isGlass(b) || !peeps(x, y, z))) continue;
 					if (b < GRASS) {
 						const kind = 1 + Math.floor((b - 1) / COLORS);
-						cells[kind].push({ x, y, z, color: palette.blocks[(b - 1) % COLORS] });
+						cells[seen ? kind : BEHIND].push({ x, y, z, color: palette.blocks[(b - 1) % COLORS] });
 					} else {
 						const s = shades[b] ?? palette.other;
-						cells[0].push({ x, y, z, color: s[hash(x, y, z) % s.length] });
+						cells[seen ? 0 : BEHIND].push({
+							x,
+							y,
+							z,
+							color: s[hash(x, y, z) % s.length],
+							grass: b === GRASS
+						});
 					}
 				}
 		const out = new Group();
@@ -137,7 +80,7 @@ export function createChunks(world: World) {
 			const mesh = new InstancedMesh(look.geometry, look.material, cells[k].length);
 			cells[k].forEach((c, i) => {
 				mesh.setMatrixAt(i, matrix.makeTranslation(c.x + 0.5, c.y + look.dy, c.z + 0.5));
-				mesh.setColorAt(i, color.setHex(c.color));
+				mesh.setColorAt(i, c.grass ? grassAt(color, c.x, c.y, c.z) : color.setHex(c.color));
 			});
 			mesh.receiveShadow = true;
 			mesh.castShadow = look.shadow;
@@ -185,8 +128,9 @@ export function createChunks(world: World) {
 			drawn = some;
 			for (const id of chunks.keys()) dirty.add(id);
 		},
-		/** Redraws the marked chunks. Once a frame. */
-		flush() {
+		/** Redraws the marked chunks, and moves the light on the lake. Once a frame. `t`: seconds. */
+		update(t: number) {
+			lake.update(t);
 			for (const id of dirty) rebuild(id);
 			dirty.clear();
 		}

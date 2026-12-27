@@ -69,7 +69,8 @@ only, never `sim/`.
 **Look:** stylised low poly, *not* the Minecraft look. Blocks have bevelled edges, a soft pastel palette, and
 ambient occlusion baked into vertex colours, with rounded characters. Objects are built in code from simple
 shapes (box, cylinder, sphere, cone, wedge), so the same "parts" system can later describe objects the
-child invents (M4). No external model files are needed for the MVP.
+child invents (M4). No external model files are needed for the MVP. The meadow has grass, flowers and pebbles that sway and
+make room for what is built, the avatars wear clothes, a backpack and a tail, and feet and wheels raise dust (#61).
 
 **Performance budget:** 60 fps on the family laptop, at least 30 fps on a 2020 iPad. Blocks are drawn
 with one `InstancedMesh` per material in 16 × 16 chunks. 1 shadow-casting light at 1024². A quality switch is in the parent area.

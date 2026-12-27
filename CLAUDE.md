@@ -49,6 +49,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Robot school**: 🃏 in the command builder (`input/rowTool.ts`, `ui/RowCard.svelte`) lays 3–5 cards from `MENU`, and `startRow` makes one robot do them
   (`sim/robots/row.ts`, `world.row`, not saved). `tickRow` turns each card into a job when its turn comes. A new "kui" card goes in `CONDITIONS`.
   Every fourth letter question is Piilu's mistake (`shared/slip.ts`, only learnt letters). On a `?test` page `robi.askLetter(true)` asks it at once.
+- **How the island looks** (`render/`): only drawn, never in `sim/`. `meadow.ts` + `plants.ts`: grass, flowers and pebbles, gone where something is built, stands or is played. `blockLooks.ts`: what blocks are made of; the lake and the sea share
+  `sea/water.ts`. `avatarBody.ts`: clothes, backpack and tail (`avatar.ts` moves them). `steps.ts`: puffs under feet, dust and wakes. `stands.ts` + `crowd.ts`: flags and animals round a race on the meadow. A body of many parts is one mesh with `melt()`.
+  Karel (Intel HD 530) has to keep 45 pictures a second at 1280 × 800: count triangles before adding to every block.
 - **Races**: 🏆 (`input/raceTool.ts`) shows a card with every race and its stars. Each is a `RaceGame` in `sim/races/` (tower: jumping,
   against Kopp; carrots: steering, Tilk; chest: timing, Piilu; boat: dodging, Piilu; rally: driving, Kopp). `sim/race.ts` runs them all on a course (`sim/course.ts`) laid over the island.
   All the rest waits: `apply` refuses every command not in `inRace`. `world.race.before` is the island without it: saves write that, and

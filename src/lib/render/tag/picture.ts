@@ -1,5 +1,5 @@
 import { Group, type Object3D } from 'three';
-import { avatarBody } from '../avatar.ts';
+import { avatarBody } from '../avatarBody.ts';
 import { palette } from '../palette.ts';
 import { jamCoat } from '../quest/jam.ts';
 import { robotBody } from '../robots.ts';

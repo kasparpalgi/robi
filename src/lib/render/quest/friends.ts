@@ -1,15 +1,6 @@
-import {
-	CapsuleGeometry,
-	ConeGeometry,
-	CylinderGeometry,
-	Float32BufferAttribute,
-	Group,
-	Mesh,
-	type BufferGeometry,
-	type MeshStandardMaterial
-} from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CapsuleGeometry, ConeGeometry, CylinderGeometry, Group, type Mesh } from 'three';
 import type { FriendKind } from '#lib/shared/save.ts';
+import { melt } from '../melt.ts';
 import { add, ball, box, mat, type V } from '../sea/parts.ts';
 
 // The animals that the adventure (sim/quest/) and the second island (sim/voyage/) bring home, built from primitives: big heads, small bodies, all
@@ -36,25 +27,15 @@ const white = mat(0xffffff);
 const [HEAD, FACE] = [0.66, 0.34]; // the height of the head's middle, and how far in front the face is
 
 const painted = mat(0xffffff, { vertexColors: true });
-/** All the parts as one mesh: the friends live on the island for good, and each part would be drawn by itself. */
-function melt(body: Group): Mesh {
-	const parts: BufferGeometry[] = [];
-	body.updateMatrixWorld();
-	body.traverse((part) => {
-		if (!(part instanceof Mesh)) return;
-		const shape: BufferGeometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
-		const { color } = part.material as MeshStandardMaterial;
-		const colors = Array.from({ length: shape.getAttribute('position').count }, () =>
-			color.toArray()
-		);
-		parts.push(shape.setAttribute('color', new Float32BufferAttribute(colors.flat(), 3)));
-	});
-	const mesh = new Mesh(mergeGeometries(parts), painted);
-	mesh.castShadow = true;
-	return mesh;
-}
+const built = new Map<FriendKind, Mesh>(); // each is drawn once, however many of them there are
 
 export function friendBody(kind: FriendKind): Group {
+	const mesh = built.get(kind) ?? model(kind);
+	built.set(kind, mesh);
+	return new Group().add(mesh.clone());
+}
+
+function model(kind: FriendKind): Mesh {
 	const { fur, belly, ears, size = 1 } = LOOKS[kind];
 	const skin = mat(fur);
 	const pale = mat(belly);
@@ -109,7 +90,7 @@ export function friendBody(kind: FriendKind): Group {
 	}
 	if (kind === 'hedgehog') spikes(body);
 	body.scale.setScalar(size);
-	return new Group().add(melt(body));
+	return melt(body, painted);
 }
 
 function ear(

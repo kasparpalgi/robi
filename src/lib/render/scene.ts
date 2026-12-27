@@ -22,6 +22,7 @@ import { createAvatars, createFriend } from './avatar.ts';
 import { createCameraRig, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
+import { createMeadow } from './meadow.ts';
 import { createObjects } from './objects.ts';
 import {
 	castRay,
@@ -49,6 +50,8 @@ import { createRally } from './rally/index.ts';
 import { createSeaRace } from './sea/index.ts';
 import { createWater } from './sea/water.ts';
 import { createSparkles } from './sparkles.ts';
+import { createStands } from './stands.ts';
+import { createSteps } from './steps.ts';
 
 const ADMIRE = 4; // seconds
 const VIEW = 50; // degrees
@@ -119,6 +122,7 @@ export function createRenderer(
 	scene.fog = sky.fog;
 	scene.add(sky.group);
 	const chunks = createChunks(world);
+	const meadow = createMeadow(world);
 	const seats = createRides(world); // the cars and boats that somebody sits in
 	const objects = createObjects(world, seats);
 	const ghost = createGhost();
@@ -127,15 +131,33 @@ export function createRenderer(
 	const sea = createWater();
 	sea.mesh.position.set(SIZE[0] / 2, SEA_LEVEL, SIZE[2] / 2);
 	const clouds = createClouds();
-	scene.add(chunks.group, sea.mesh, clouds.mesh, ghost.mesh, objects.group, planned.group);
+	scene.add(
+		chunks.group,
+		meadow.group,
+		sea.mesh,
+		clouds.mesh,
+		ghost.mesh,
+		objects.group,
+		planned.group
+	);
 	const avatars = createAvatars(world, seats);
 	const friend = createFriend(world);
 	const robots = createRobots(world);
 	const animals = createAnimals(world);
 	const stages = [createSeaRace(world), createRally(world)]; // the speedboats' own sea and islands, and the rally's forest
 	const sparkles = createSparkles(world);
+	const steps = createSteps(world, seats);
+	const stands = createStands(world); // round a race on the meadow
 	const quest = createQuestView(world);
-	scene.add(avatars.group, friend.group, robots.group, animals.group, sparkles.mesh);
+	scene.add(
+		avatars.group,
+		friend.group,
+		robots.group,
+		animals.group,
+		sparkles.mesh,
+		steps.mesh,
+		stands.group
+	);
 	const football = createMatchView(world);
 	const tag = createTagView(world);
 	const voyage = createVoyageView(world);
@@ -157,7 +179,7 @@ export function createRenderer(
 	function island(drawn: Drawn | null) {
 		chunks.only(drawn);
 		objects.only(drawn && ['race-flag']);
-		sea.mesh.visible = animals.group.visible = !drawn;
+		sea.mesh.visible = animals.group.visible = meadow.group.visible = !drawn;
 	}
 
 	/** The picture gets wider while a car is pushed: it looks even faster. */
@@ -185,7 +207,8 @@ export function createRenderer(
 		}
 		if (laid(world) && !over) rig.straight(); // every page sees it from the same side
 		over = laid(world) !== null;
-		chunks.flush();
+		chunks.update(time / 1000);
+		meadow.update(time / 1000);
 		puffs.update(dt);
 		seats.update(dt);
 		objects.update(dt);
@@ -204,6 +227,8 @@ export function createRenderer(
 		}
 		const avatar = avatars.mine();
 		for (const stage of stages) stage.update(dt, avatar.pos);
+		stands.update(dt, avatar.pos);
+		steps.update(dt, avatars.walkers(), sky.light());
 		sea.update(time / 1000);
 		clouds.update(time / 1000);
 		quest.update(dt, avatar.pos);
@@ -315,6 +340,8 @@ export function createRenderer(
 		plan: planned.show,
 		changed(events) {
 			chunks.changed(events);
+			meadow.changed(events);
+			stands.changed(events);
 			seats.update(0); // who has just got in
 			objects.apply(events);
 			robots.changed(events);

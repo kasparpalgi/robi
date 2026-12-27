@@ -145,6 +145,8 @@ export function createSky(world: World) {
 	return {
 		group,
 		fog,
+		/** How bright it is, 0..1. */
+		light: () => fill.intensity,
 		/** Once a frame. `evening`, 0..1: how far a day hour is drawn towards the sunset (the end of a session), and 1..2: on into the night. */
 		update(evening = 0) {
 			const now = hourOf(world);

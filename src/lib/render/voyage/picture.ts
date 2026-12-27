@@ -1,6 +1,6 @@
 import { Group, type Object3D } from 'three';
 import { defOf } from '#lib/sim/catalog/index.ts';
-import { avatarBody } from '../avatar.ts';
+import { avatarBody } from '../avatarBody.ts';
 import { palette } from '../palette.ts';
 import { buildBody } from '../parts.ts';
 import { friendBody } from '../quest/friends.ts';

@@ -1,7 +1,6 @@
 import {
 	BufferAttribute,
 	Color,
-	CylinderGeometry,
 	Group,
 	IcosahedronGeometry,
 	Matrix4,
@@ -14,8 +13,8 @@ import { widthOf } from '#lib/sim/course.ts';
 import type { RoadKind } from '#lib/shared/garage.ts';
 import { rally } from '#lib/sim/races/rally.ts';
 import { ROADS, bridgeOf } from '#lib/sim/races/roads.ts';
-import { friendBody } from '../quest/friends.ts';
-import { add, box, mat } from '../sea/parts.ts';
+import { FLAGS, createCrowd } from '../crowd.ts';
+import { add, box, mat, type V } from '../sea/parts.ts';
 import { LOOKS, type Look } from './looks.ts';
 import { many } from './parts.ts';
 
@@ -24,8 +23,6 @@ import { many } from './parts.ts';
 
 const [WIDTH, DEPTH] = [widthOf(rally), rally.depth];
 const DEEP = 6; // blocks: the canyon under a bridge
-const KINDS = ['bear', 'cat', 'penguin', 'bunny', 'fox', 'pig', 'hedgehog', 'owl'] as const;
-const FLAGS = [0xff5d73, 0xffd23f, 0x5ad1ff, 0x9be15d];
 
 const some = (i: number) => Math.abs(Math.sin(i * 91.7 + 1.3) * 43758.5453) % 1;
 /** How far a place is from the course. */
@@ -109,30 +106,11 @@ function mountains({ peaks: { shape, colors, cap, tall: high = 1 } }: Look) {
 	});
 }
 
-/** The animals along the road, on bales of hay, with flags. */
-function crowd() {
-	const fans = [];
-	const straw = mat(0xf0cd6a);
-	for (let i = 0; i < 18; i++) {
-		const right = i % 2;
-		const row = Math.floor(i / 2);
-		const z = [44, 42.4, 40.5, 33.5, 30.8, 19.5, 16.4, 6.5, 3.5][row];
-		const spot = new Group();
-		spot.position.set(right ? WIDTH + 1.6 : -1.6, 0, z);
-		add(spot, box(1.3, 0.7, 1.2), straw, [0, 0.35, 0]);
-		const fan = friendBody(KINDS[i % KINDS.length]);
-		fan.position.y = 0.7;
-		fan.rotation.y = right ? -1.3 : 1.3; // to the road, and a little to who comes
-		const flag = new Group();
-		flag.position.set(0.34, 0.35, 0.1);
-		add(flag, new CylinderGeometry(0.025, 0.025, 0.9, 5), mat(0xfffaf0), [0, 0.45, 0]);
-		add(flag, box(0.42, 0.28, 0.03), mat(FLAGS[i % 4]), [0.22, 0.75, 0]);
-		fan.add(flag);
-		spot.add(fan);
-		fans.push({ spot, fan, flag, z });
-	}
-	return fans;
-}
+/** Where the animals cheer, along the road. */
+const FANS = [44, 42.4, 40.5, 33.5, 30.8, 19.5, 16.4, 6.5, 3.5].flatMap((z) => [
+	{ at: [-1.6, 0, z] as V, yaw: 1.3 }, // to the road, and a little to who comes
+	{ at: [WIDTH + 1.6, 0, z] as V, yaw: -1.3 }
+]);
 
 /** What the two robots that do not race stand on: the course has a wall there. */
 function stand() {
@@ -147,7 +125,7 @@ export function createLand(road: RoadKind) {
 	const group = new Group();
 	const look = LOOKS[road];
 	const bridge = bridgeOf(ROADS[road]);
-	const fans = crowd();
+	const crowd = createCrowd(FANS);
 	const stones = many(
 		new IcosahedronGeometry(0.6, 0),
 		Array.from({ length: 40 }, (_, i) => {
@@ -162,20 +140,7 @@ export function createLand(road: RoadKind) {
 		})
 	);
 	group.add(ground(road), ...trees(look, bridge), ...mountains(look), stones, stand());
-	group.add(...fans.map((f) => f.spot));
-	return {
-		group,
-		/** The nearer a car, the higher they jump. `cars`: how far from the far end each is. `honked`: seconds since 📯, when all of them hop. */
-		update(t: number, cars: number[], party: boolean, honked: number) {
-			for (const [i, { fan, flag, z }] of fans.entries()) {
-				const near = Math.min(...cars.map((c) => Math.abs(c - z)));
-				const joy = party ? 1 : Math.max(0.15, 1 - near / 14);
-				const since = (honked - Math.abs(cars[0] - z) * 0.012) / 0.55; // the nearest ones first
-				const hop = since > 0 && since < 1 ? Math.sin(since * Math.PI) * 1.5 : 0;
-				fan.position.y = 0.7 + Math.max(hop, Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.55 * joy);
-				fan.rotation.z = hop * 0.25 * (i % 2 ? 1 : -1);
-				flag.rotation.z = Math.sin(t * 9 + i) * 0.5 * joy;
-			}
-		}
-	};
+	group.add(crowd.group);
+	/** `cars`: how far from the far end each is. `honked`: seconds since 📯. */
+	return { group, update: crowd.update };
 }

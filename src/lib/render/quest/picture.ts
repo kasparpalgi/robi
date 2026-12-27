@@ -1,5 +1,5 @@
 import { CylinderGeometry, Group, type Object3D } from 'three';
-import { avatarBody } from '../avatar.ts';
+import { avatarBody } from '../avatarBody.ts';
 import { palette } from '../palette.ts';
 import { add, ball, mat, type V } from '../sea/parts.ts';
 import { friendBody } from './friends.ts';

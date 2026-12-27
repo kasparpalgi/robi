@@ -15,7 +15,7 @@ import {
 	setBlock,
 	setObject
 } from '#lib/sim/world.ts';
-import { avatarBody } from './avatar.ts';
+import { avatarBody } from './avatarBody.ts';
 import { FLOAT, boatBody } from './boat.ts';
 import { palette } from './palette.ts';
 import { planBody } from './preview.ts';
