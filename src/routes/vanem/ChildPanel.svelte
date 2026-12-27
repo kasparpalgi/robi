@@ -6,7 +6,7 @@
 	import Face from '#lib/ui/Face.svelte';
 	import ReadingPanel from './ReadingPanel.svelte';
 
-	// Who can play, and what the parent sets for each: the time, the races, reading and the face (shared/profile.ts).
+	// Who can play, and what the parent sets for each: the time, the races, reading, the name and the face (shared/profile.ts).
 	// `waiting`: a tap now would be lost, or about the wrong child (+page.svelte).
 	type Props = { profiles: Profile[]; child: Profile; learning: Learning; waiting: boolean };
 	let { profiles, child, learning, waiting }: Props = $props();
@@ -39,14 +39,15 @@
 	selged kirjatähed, võidetud ⭐ ja võistluste raskus.
 </p>
 <nav>
-	{#each profiles as { id, look, color }, i (id)}
+	{#each profiles as { id, look, color, name }, i (id)}
 		<a
 			href="?laps={id}"
 			data-testid="child-{id}"
-			aria-label="Mängija {i + 1}"
+			aria-label={name || `Mängija ${i + 1}`}
 			aria-current={id === child.id}
 		>
 			{#if drawing}<Face {look} {color} size={90} />{/if}
+			{#if name}<span>{name}</span>{/if}
 		</a>
 	{/each}
 	<button type="button" disabled={waiting} onclick={() => (picking = 'add')}>Lisa mängija</button>
@@ -74,6 +75,14 @@
 		{/if}
 	</form>
 {/if}
+
+<form method="POST" action="?/name{at}">
+	<label>
+		Nimi (mängu alguses näo all ja mängus pea kohal; külalised seda ei näe)
+		<input name="name" maxlength="12" autocomplete="off" value={child.name} />
+	</label>
+	<button disabled={waiting}>Salvesta nimi</button>
+</form>
 
 <h2>Mänguaeg</h2>
 <form method="POST" action="?/save{at}">
@@ -143,10 +152,17 @@
 		gap: 0.75rem;
 	}
 	a {
-		width: 90px;
-		height: 90px;
+		min-width: 90px;
+		min-height: 90px;
+		color: inherit;
+		text-align: center;
+		text-decoration: none;
 		border: 4px solid transparent;
 		border-radius: 20px;
+	}
+	a span {
+		display: block;
+		font-weight: bold;
 	}
 	a[aria-current='true'] {
 		border-color: #3b3b4f;

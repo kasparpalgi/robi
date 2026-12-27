@@ -21,7 +21,7 @@ async function login(page: Page) {
 }
 
 /** "Salvesta" in one of the forms of the parent area. */
-async function save(page: Page, action: 'save' | 'voice' | 'ai' | 'all') {
+async function save(page: Page, action: 'save' | 'voice' | 'ai' | 'all' | 'name') {
 	const saved = page.waitForResponse((r) => r.url().includes(`?/${action}`));
 	const loaded = page.waitForEvent('load'); // a tap on the page before it would be lost
 	await page.locator(`form[action^="?/${action}"] button`).click();
@@ -205,16 +205,29 @@ test('with two children the game begins with their faces, and one tap starts it'
 	await expect(level).toHaveValue('1'); // still the same child
 	await expect(page.getByTestId('child-k1').locator('img')).toBeVisible();
 	await page.screenshot({ path: 'test-results/vanem-children.png' });
+	const name = page.getByLabel('Nimi');
+	await name.fill('Mari!');
+	await page.getByRole('button', { name: 'Salvesta nimi' }).click();
+	await expect(page.getByRole('alert')).toContainText('Nimes on kuni 12');
+	await page.goto('/vanem?laps=k2');
+	await name.fill(' Mari ');
+	await save(page, 'name');
+	await expect(page.getByTestId('child-k2')).toContainText('Mari');
+	await page.screenshot({ path: 'test-results/vanem-children.png' });
 	await page.getByTestId('child-k1').click();
 	await expect(level).toHaveValue('2'); // from the test above
+	await expect(name).toHaveValue('');
 
 	await page.goto(game);
 	await expect(page.getByTestId('who-k1')).toBeVisible();
+	await expect(page.getByTestId('who-k2')).toHaveText('Mari');
 	await page.screenshot({ path: 'test-results/who-plays.png' });
 	await page.getByTestId('who-k2').click();
 	await page.waitForFunction(() => window.robi?.world);
 	await expect(page.getByTestId('who-plays')).toHaveCount(0);
 	expect(await avatar()).toEqual(face);
+	await page.waitForTimeout(3000); // the camera lands
+	await page.screenshot({ path: 'test-results/name-tag.png' });
 	await page.getByTestId('race-button').click();
 	await page.getByTestId('race-start').click();
 	expect(await page.evaluate(() => window.robi.world.race?.level)).toBe(1);

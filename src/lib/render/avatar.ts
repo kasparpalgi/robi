@@ -1,5 +1,6 @@
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { me, meDrawn } from '#lib/me.ts';
+import { nameOf } from '#lib/names.ts';
 import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
@@ -7,6 +8,8 @@ import { rideOf } from '#lib/sim/races/types.ts';
 import { inJam } from '#lib/sim/tag/tag.ts';
 import type { Player, World } from '#lib/sim/world.ts';
 import { avatarBody } from './avatarBody.ts';
+import { createNameTag } from './nameTag.ts';
+import { palette } from './palette.ts';
 import { createVehicle } from './vehicle.ts';
 import { createGear } from './quest/gear.ts';
 import { carriedBlock, showCarried } from './race.ts';
@@ -17,6 +20,7 @@ import { createSledge, sledPose } from './voyage/sledge.ts';
 // How the players' avatars move: they walk, hop, sit and carry. What they look like: avatarBody.ts.
 
 const COAT = 24; // of the jam in tag: the head looks out
+const OVER = 2.3; // where the name is: over the ears and the hats
 const SITS = 0.72; // the size of one in a car: two fit side by side
 
 /** A figure that walks to where it is told, `quick` to follow. `load` is the block in its hands. */
@@ -27,7 +31,8 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 	body.add(load);
 	const vehicle = createVehicle(group);
 	const sledge = createSledge(SITS);
-	group.add(sledge);
+	const tag = createNameTag(palette.avatar[color % 8]);
+	group.add(sledge, tag.group);
 	const figure = {
 		look,
 		color,
@@ -39,6 +44,11 @@ function createFigure(look: number, color: number, at: readonly number[], quick:
 		load,
 		pos: [...at] as [number, number, number],
 		yaw: Math.PI,
+		/** The child's name over its head, and over what it carries there. */
+		named() {
+			tag.group.position.y = load.visible ? OVER + 0.5 : OVER;
+			tag.show(nameOf(look, color));
+		},
 		/** `faces`: what it looks at, wherever it walks. `carried`: it stands still on something that moves. */
 		walk(
 			dt: number,
@@ -114,6 +124,7 @@ export function createFriend(world: World) {
 			figure.walk(dt, now.pos);
 			figure.vehicle.show(world, 'friend', dt);
 			showCarried(figure.load, world, 'friend');
+			figure.named();
 		}
 	};
 }
@@ -173,6 +184,7 @@ export function createAvatars(world: World, rides: Rides) {
 				figure.vehicle.show(world, who, dt);
 				figure.group.visible = !world.race || !rideOf(world.race.game) || who !== null; // the others stay on the island
 				showCarried(figure.load, world, who);
+				figure.named();
 			}
 			const { target } = meDrawn(world);
 			ring.visible = target !== null;

@@ -25,7 +25,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
 - **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
-- **Profiles** (`shared/profile.ts`, `data/profiles.json`): one for each child: a face and a colour (no name), and its `session`, `usage`, `reading`, `raceLevel`, `challenge` (stars) and `garage` (the rally car).
+- **Profiles** (`shared/profile.ts`, `data/profiles.json`): one for each child: a face, a colour and a `name` (given at `/vanem`, shown under the face in `WhoPlays` and over the avatar: `lib/names.ts`, `render/nameTag.ts`; never to a guest, the AI or the save), and its `session`, `usage`, `reading`, `raceLevel`, `challenge` (stars) and `garage` (the rally car).
   `learning.json` is by the same id. `settings.json` holds only what is for everybody. With two or more, `ui/WhoPlays.svelte` asks first (`chosen()` in `session.ts`). The page tells the server
   with `tell(who, …)` (`play-clock.ts`). `world.challenge` is the page's own, not in the save or the shared world. The parent's side: `vanem/ChildPanel.svelte` (`?laps=<id>`).
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.

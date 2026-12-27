@@ -4,6 +4,7 @@ import { canListen } from '#lib/input/mic.ts';
 import { act, me, myPlayer } from '#lib/me.ts';
 import { getPlay, startClock, tell, type PlayInfo } from '#lib/play-clock.ts';
 import { getLearning } from '#lib/learning-client.ts';
+import { knowNames } from '#lib/names.ts';
 import { startGame, type Game } from '#lib/play.ts';
 import { openIsland, type OpenIsland } from '#lib/open-island.ts';
 import { FIRST, type Child } from '#lib/shared/profile.ts';
@@ -135,6 +136,8 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		const game = await begin(world, { open, together, who, face });
 		if (gone) return (game.stop(), open.stop());
 		const { look, color } = myPlayer(world).avatar;
+		const names = play?.children ?? [];
+		knowNames(own && child ? [...names, { look, color, name: child.name }] : names);
 		if (own && child && (look !== child.look || color !== child.color))
 			void tell(child.id, { face: { look, color } }); // for when there are more faces to choose from
 		const dusk = () => (game.renderer.sunset(), voice.say('kopp.sunset'));

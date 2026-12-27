@@ -9,7 +9,7 @@ import { aiLog } from '#lib/server/store/log.ts';
 import { learningStore } from '#lib/server/store/learning.ts';
 import { profileStore } from '#lib/server/store/profiles.ts';
 import { settingsStore } from '#lib/server/store/settings.ts';
-import { Face, RaceLevel } from '#lib/shared/profile.ts';
+import { Face, Name, RaceLevel } from '#lib/shared/profile.ts';
 import { Provider } from '#lib/shared/settings.ts';
 import { STEPS } from '#lib/sim/onboarding.ts';
 import { BadSave, validId, worlds } from '#lib/server/store/worlds.ts';
@@ -144,6 +144,13 @@ export const actions: Actions = {
 		const face = await freeFace(form);
 		if (!face) return fail(400, TAKEN);
 		if (!(await profileStore.change(lapsOf(url), (p) => void Object.assign(p, face))))
+			return fail(400, NOBODY);
+	}),
+	name: parent(async ({ form, url }) => {
+		const name = Name.safeParse(form.get('name'));
+		if (!name.success)
+			return fail(400, { error: 'Nimes on kuni 12 tähte, numbrit, tühikut või sidekriipsu.' });
+		if (!(await profileStore.change(lapsOf(url), (p) => void (p.name = name.data))))
 			return fail(400, NOBODY);
 	}),
 	remove: parent(async ({ url }) => {

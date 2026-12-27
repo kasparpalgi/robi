@@ -55,7 +55,7 @@ don't argue, and they never call the child's work bad. When they don't understan
 
 **World.** One island, 64 × 64 blocks and 32 high: a meadow, a small lake, a beach, a forest patch, a hill
 with a small cave, and a charging station that is the robots' home. A third-person camera follows the
-child's avatar, who is chosen at the start from 6 looks and 8 colours. The avatar gets no name field.
+child's avatar, who is chosen at the start from 6 looks and 8 colours. The child is never asked for a name: a parent can give one at `/vanem`.
 
 **Movement.** Tap or click the ground to walk there (path-finding on the grid). The arrow keys and a
 touch joystick also work. Space or the jump button jumps one block. The camera follows smoothly by

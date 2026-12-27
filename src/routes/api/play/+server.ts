@@ -9,12 +9,12 @@ import { News, childOf } from '#lib/shared/profile.ts';
 import { learn } from '#lib/sim/challenge.ts';
 import type { RequestHandler } from './$types';
 
-/** What the game needs: the world to open, who can play and how long. Nothing secret. A guest plays as one, and chooses nobody. */
+/** What the game needs: the world to open, who can play and how long. Nothing secret. A guest plays as one, and chooses nobody, and is told no name. */
 export const GET: RequestHandler = async ({ locals }) => {
 	const [s, all] = await Promise.all([settingsStore.load(), profileStore.load()]);
 	return json({
 		world: s.activeWorld,
-		children: (locals.guest ? all.slice(0, 1) : all).map(childOf),
+		children: locals.guest ? [{ ...childOf(all[0]), name: '' }] : all.map(childOf),
 		calm: s.calmMode,
 		quality: s.quality,
 		tts: s.voice.tts,

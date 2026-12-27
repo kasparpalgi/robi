@@ -2,12 +2,18 @@ import { z } from 'zod';
 import { Garage, RoadKind, Run } from './garage.ts';
 import { Challenge, RaceKind } from './save.ts';
 
-// Who plays (doc/plan/10-together.md, rows 6 and 7): one record for each child in `data/profiles.json`. A face and a
-// colour, no name and no age. What is learnt to read is in `data/learning.json`, by the same id.
+// Who plays (doc/plan/10-together.md, rows 6 and 7): one record for each child in `data/profiles.json`. A face, a
+// colour and a name if the parent has given one, but no age. What is learnt to read is in `data/learning.json`, by the same id.
 
 const look = z.int().min(0).max(5);
 const color = z.int().min(0).max(7);
 export const RaceLevel = z.int().min(0).max(2); // the 🏆 races: ⭐, ⭐⭐ or ⭐⭐⭐ (sim/challenge.ts)
+
+/** What the parent calls a child at /vanem, '' for nothing. It is only shown: never given to the AI, a guest or the save. */
+export const Name = z
+	.string()
+	.trim()
+	.regex(/^[\p{L}\p{N} -]{0,12}$/u);
 
 export const Face = z.object({ look, color });
 
@@ -18,6 +24,7 @@ export const Profile = z.object({
 	id: z.string().regex(/^k\d{1,4}$/),
 	look: look.default(0),
 	color: color.default(0),
+	name: Name.default(''),
 	session: z
 		.object({
 			minutes: z.int().min(1).max(120).default(15),
@@ -44,8 +51,9 @@ export function secondsLeft(p: Pick<Profile, 'session' | 'usage'>, playedThisSes
 
 /** What the game needs to know about a child. */
 export const childOf = (p: Profile) => {
-	const { id, look, color, reading, maker, raceLevel, challenge, garage } = p;
-	return { id, look, color, reading, maker, raceLevel, challenge, garage, left: secondsLeft(p) };
+	const { id, look, color, name, reading, maker, raceLevel, challenge, garage } = p;
+	const left = secondsLeft(p);
+	return { id, look, color, name, reading, maker, raceLevel, challenge, garage, left };
 };
 export type Child = ReturnType<typeof childOf>;
 

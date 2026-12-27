@@ -222,9 +222,10 @@ API keys are **not** in `settings.json`. They are server environment variables (
 ## Who plays (`profiles.json`)
 
 ```ts
-interface Profile {                                  // no name and no age
+interface Profile {                                  // no age
   id: string;                                        // "k1", "k2", …
   look: 0..5; color: 0..7;                           // the face to tap, and the avatar on the island
+  name: string;                                      // up to 12 letters, from /vanem; '' for none. Only shown: not in the save, to the AI or to a guest
   session: { minutes: number; perDayMinutes: number; extraToday: number };   // 15, 60, 0
   usage: { date: string; seconds: number };          // played today
   reading: boolean;                                  // learning to read (09)
