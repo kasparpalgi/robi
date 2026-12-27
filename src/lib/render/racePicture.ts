@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 't
 import { P1, type RaceKind, type Vec3 } from '#lib/shared/save.ts';
 import { SIDE_COLORS, cellIn, widthOf } from '#lib/sim/course.ts';
 import { createWorld } from '#lib/sim/island.ts';
-import { HOME } from '#lib/sim/races/rally.ts';
+import { HOME } from '#lib/sim/races/roads.ts';
 import { startRace, type Race } from '#lib/sim/race.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import {
@@ -21,7 +21,7 @@ import { palette } from './palette.ts';
 import { planBody } from './preview.ts';
 import { carriedBlock, carriedColor } from './race.ts';
 import { robotBody } from './robots.ts';
-import { SITS, carBody } from './rally/car.ts';
+import { SITS, carBody } from './rally/bodies.ts';
 import { gate } from './rally/track.ts';
 import { palm } from './sea/islets.ts';
 import { jassuBody } from './sea/jassu.ts';
@@ -47,8 +47,8 @@ const RUNNERS: Record<RaceKind, [number, number, number][]> = {
 		[-1, FLOAT, 6]
 	],
 	rally: [
-		[0, SITS, 41],
-		[-1, SITS, 44]
+		[0, SITS.buggy, 41],
+		[-1, SITS.buggy, 44]
 	]
 };
 
@@ -112,11 +112,13 @@ export function raceBody(
 		runner.position.set(x + 0.5, up, z + 0.5);
 		runner.rotation.y = kind === 'chest' ? 0.4 : Math.PI - 0.6; // the way it runs, with a bit of the face
 		if (sea) runner.add(boatBody(lane).boat);
-		if (road) runner.add(carBody(lane).car.translateY(-SITS));
+		if (road) runner.add(carBody(race.cars[lane]).car.translateY(-SITS.buggy));
 		runner.scale.setScalar(1.7);
 		body.add(runner);
 	}
-	if (road) for (const lane of [0, 1]) body.add(gate(lane, HOME - from, true).arch);
+	if (road)
+		for (const lane of [0, 1])
+			body.add(gate(lane, HOME, race.cars[lane].color).arch.translateZ(-from));
 	if (sea) {
 		const { jassu } = jassuBody();
 		jassu.position.set(width / 2 + 2, 0.4, 9.5);

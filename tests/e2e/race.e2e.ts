@@ -27,6 +27,7 @@ async function start(page: Page, kind = 'tower') {
 	if (kind !== 'tower') await card.click(); // the first one is chosen already
 	await expect(card.getByTestId('race-start')).toBeVisible();
 	await card.click();
+	if (kind === 'rally') await page.getByTestId('garage-start').click(); // first the garage
 	await expect(page.getByTestId('build-button')).toHaveCount(0); // nothing else to press
 	await expect.poll(() => step(page), { timeout: 120_000 }).toBe('run');
 }
@@ -91,6 +92,61 @@ for (const { kind, goal } of RACES)
 		await expect(page.getByTestId('build-button')).toBeVisible();
 		expect(errors).toEqual([]);
 	});
+
+test('the garage: a car, its colour and a road, which the race then has, and 👻 once there is a best run', async ({
+	page
+}) => {
+	test.setTimeout(600_000);
+	const errors = await open(page);
+	const before = await island(page);
+	const garage = async () => {
+		await page.getByTestId('race-button').click();
+		const card = page.getByTestId('race-rally');
+		await card.click();
+		if (await page.getByTestId('garage').isHidden()) await card.click();
+		await expect(page.getByTestId('garage')).toBeVisible();
+	};
+	await garage();
+	await expect(page.getByTestId('car-fire')).toHaveAttribute('data-open', 'false');
+	await page.getByTestId('car-fire').click(); // needs more stars
+	await expect(page.getByTestId('bubble')).toContainText('veel tähti', { timeout: 10_000 });
+	await page.getByTestId('car-truck').click();
+	await page.getByTestId('car-color-9').click();
+	await page.getByTestId('road-snow').click();
+	await expect(page.getByTestId('garage-ghost')).toHaveCount(0);
+	await page.screenshot({ path: 'test-results/race/garage.png' });
+	await page.setViewportSize({ width: 844, height: 390 });
+	for (const id of ['garage-start', 'garage-close', 'car-jam', 'road-desert'])
+		await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+	await page.screenshot({ path: 'test-results/race/garage-phone.png' });
+	await page.getByTestId('garage-start').click();
+	const chosen = () =>
+		page.evaluate(() => {
+			const { road, cars } = window.robi.world.race!;
+			return { road, car: cars[0] };
+		});
+	expect(await chosen()).toEqual({ road: 'snow', car: { kind: 'truck', color: 9 } });
+	await expect.poll(() => step(page), { timeout: 120_000 }).toBe('run');
+	await page.getByTestId('race-horn').click(); // all the animals hop
+	await page.evaluate(() => {
+		const { garage, race } = window.robi.world;
+		garage.best = { snow: [[...Array(100).keys()].flatMap((i) => [40, 465 - i * 4]), [], []] };
+		garage.car.kind = 'jam'; // chosen for the next race, not for this one
+		race!.speed = 0;
+	});
+	await page.getByTestId('race-leave').click();
+	await garage();
+	const ghost = page.getByTestId('garage-ghost');
+	await expect(ghost).toHaveAttribute('aria-pressed', 'false');
+	await ghost.click();
+	await expect(ghost).toHaveAttribute('aria-pressed', 'true');
+	await page.getByTestId('garage-start').click();
+	expect(await page.evaluate(() => window.robi.world.garage.ghost)).toBe(true);
+	await expect.poll(() => step(page), { timeout: 120_000 }).toBe('run');
+	await page.getByTestId('race-leave').click();
+	expect(await island(page)).toBe(before);
+	expect(errors).toEqual([]);
+});
 
 test('a child who loses can start again at once, or leave, and nothing has changed', async ({
 	page

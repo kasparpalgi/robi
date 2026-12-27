@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HANDS, type Thrown } from './hands.ts';
 import { Ask, Turn } from './orders.ts';
+import { Car, RoadKind } from './garage.ts';
 import { RaceKind } from './save.ts';
 
 // What two computers with the game open tell each other, through the server (server/together.ts): who races
@@ -18,6 +19,7 @@ const Runner = z.object({
 	color,
 	level: z.int().min(0).max(2),
 	goal: goals.min(1),
+	car: Car.prefault({}), // for the rally
 	reads: z.string().max(30).nullable() // the letters it can read, for "Loe ja leia" (find.ts). Null: a grown-up
 });
 export type Runner = z.infer<typeof Runner>;
@@ -49,7 +51,13 @@ export const Say = z.discriminatedUnion('t', [
 		turns: z.array(Turn)
 	}),
 	z.object({ t: z.literal('bye') }),
-	z.object({ t: z.literal('invite'), kind: Game, runner: Runner }), // and a yes to somebody else's
+	// And a yes to somebody else's: then the road is theirs.
+	z.object({
+		t: z.literal('invite'),
+		kind: Game,
+		runner: Runner,
+		road: RoadKind.default('forest')
+	}),
 	z.object({ t: z.literal('leave') }), // the invitation, the race or the round
 	z.object({ t: z.literal('knock'), face: z.object({ look, color }).nullable() }), // a guest asks to play on the island. Null: not any more
 	z.object({ t: z.literal('letIn'), n: z.int(), yes: z.boolean() }), // the family's answer to the knock number `n`
@@ -87,7 +95,7 @@ export type Hear =
 	| { t: 'uninvited' }
 	| { t: 'door'; door: Door } // for a guest
 	| { t: 'knock'; at: Knock | null } // for the family
-	| { t: 'start'; kind: RaceKind; me: Runner; friend: Runner }
+	| { t: 'start'; kind: RaceKind; road: RoadKind; me: Runner; friend: Runner }
 	| z.infer<typeof At>
 	// "Loe ja leia" (server/find.ts). `n`: the words found so far.
 	| { t: 'find'; friend: Runner } // it begins

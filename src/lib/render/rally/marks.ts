@@ -8,7 +8,7 @@ const EVERY = 0.3; // blocks
 export function createWheelMarks() {
 	const mesh = new InstancedMesh(
 		new PlaneGeometry(0.2, 0.34).rotateX(-Math.PI / 2),
-		new MeshBasicMaterial({ color: 0x5a3d25, transparent: true, opacity: 0.3, depthWrite: false }),
+		new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false }),
 		MOST
 	);
 	mesh.frustumCulled = false;
@@ -32,6 +32,8 @@ export function createWheelMarks() {
 			mesh.count = Math.min(next, MOST);
 			mesh.instanceMatrix.needsUpdate = true;
 		},
+		/** On another road they have another colour. */
+		paint: (color: number) => void mesh.material.color.setHex(color),
 		clear: () => void (next = mesh.count = last.length = 0)
 	};
 }

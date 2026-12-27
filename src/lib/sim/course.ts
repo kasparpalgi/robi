@@ -25,6 +25,9 @@ const HIGHEST = 20; // the ground of a course: above it is room for the towers
 const [SX, SY, SZ] = SIZE;
 const WOOD = 0;
 export const SIDE_COLORS = [6, 2]; // light blue for the child, yellow for the robot
+/** The colour of a runner: of its car, or of its lane. */
+export const colorOf = (race: Pick<Race, 'game' | 'cars'>, lane: number) =>
+	race.game.car ? race.cars[lane].color : SIDE_COLORS[lane];
 const WALL = buildingBlock(10, WOOD);
 
 type Laid = Pick<Race, 'game' | 'at'>;
@@ -103,7 +106,7 @@ export function layCourse(world: World, race: Race) {
 			const [x, z] = [x0 + dx, z0 + dz];
 			put(x, y0 - 1, z, GRASS);
 			const wall = dx % wide === 0 || dz === 0 || dz === depth - 1;
-			put(x, y0, z, wall ? WALL : game.partAt((dx % wide) - wide / 2, dz, dx > wide ? 1 : 0));
+			put(x, y0, z, wall ? WALL : game.partAt((dx % wide) - wide / 2, dz, dx > wide ? 1 : 0, race));
 			for (let y = y0 + 1; y < SY; y++) put(x, y, z, AIR);
 		}
 	game.furnish?.(world, race);

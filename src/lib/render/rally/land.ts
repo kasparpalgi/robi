@@ -1,26 +1,29 @@
 import {
 	BufferAttribute,
 	Color,
-	ConeGeometry,
 	CylinderGeometry,
 	Group,
 	IcosahedronGeometry,
 	Matrix4,
 	Mesh,
 	MeshStandardMaterial,
-	PlaneGeometry
+	PlaneGeometry,
+	Vector3
 } from 'three';
 import { widthOf } from '#lib/sim/course.ts';
+import type { RoadKind } from '#lib/shared/garage.ts';
 import { rally } from '#lib/sim/races/rally.ts';
+import { ROADS, bridgeOf } from '#lib/sim/races/roads.ts';
 import { friendBody } from '../quest/friends.ts';
 import { add, box, mat } from '../sea/parts.ts';
-import { many } from './track.ts';
+import { LOOKS, type Look } from './looks.ts';
+import { many } from './parts.ts';
 
-// What stands round the road of the rally: hills, a forest in its autumn colours, mountains with snow, and the animals of the
-// adventure, who cheer. Only drawn, and measured from the corner of the course.
+// What lies round a road of the rally, as looks.ts says: hills, trees or cactuses, mountains, and the animals of the adventure, who cheer.
+// Only drawn, and measured from the corner of the course.
 
 const [WIDTH, DEPTH] = [widthOf(rally), rally.depth];
-const AUTUMN = [0x3f8f5a, 0x4fa565, 0x2f7d52, 0xe8963c, 0xd9622f, 0xf0bf45];
+const DEEP = 6; // blocks: the canyon under a bridge
 const KINDS = ['bear', 'cat', 'penguin', 'bunny', 'fox', 'pig', 'hedgehog', 'owl'] as const;
 const FLAGS = [0xff5d73, 0xffd23f, 0x5ad1ff, 0x9be15d];
 
@@ -35,15 +38,22 @@ function hill(x: number, z: number) {
 	return Math.min(1, far / 26) * wave * 3.4;
 }
 
-function ground() {
-	const plane = new PlaneGeometry(260, 260, 65, 65).rotateX(-Math.PI / 2).toNonIndexed();
+function ground(road: RoadKind) {
+	const bridge = bridgeOf(ROADS[road]);
+	// Rows 2 blocks long where there is a canyon, so that it begins where the bridge does.
+	const plane = new PlaneGeometry(260, 260, 65, bridge ? 130 : 65)
+		.rotateX(-Math.PI / 2)
+		.toNonIndexed();
 	const at = plane.getAttribute('position');
 	const colors = new Float32Array(at.count * 3);
 	const color = new Color();
-	for (let i = 0; i < at.count; i++)
-		at.setY(i, hill(at.getX(i) + WIDTH / 2, at.getZ(i) + DEPTH / 2));
+	for (let i = 0; i < at.count; i++) {
+		const z = at.getZ(i) + DEPTH / 2;
+		const under = bridge && z > bridge[0] + 0.5 && z < bridge[1] + 0.5;
+		at.setY(i, under ? -DEEP : hill(at.getX(i) + WIDTH / 2, z));
+	}
 	for (let i = 0; i < at.count; i += 3) {
-		color.setHex([0x86c96f, 0x92d178, 0x7abf66, 0x9ad67c][Math.floor(some(i) * 4)]);
+		color.setHex(LOOKS[road].ground[Math.floor(some(i) * 4)]);
 		for (const k of [0, 1, 2]) color.toArray(colors, (i + k) * 3);
 	}
 	plane.setAttribute('color', new BufferAttribute(colors, 3));
@@ -54,51 +64,49 @@ function ground() {
 	return mesh;
 }
 
-function trees() {
-	const [trunks, low, high]: { at: Matrix4; color: number }[][] = [[], [], []];
-	for (let i = 0; i < 420; i++) {
+function trees({ plants, many: count }: Look, bridge: readonly number[] | null) {
+	const places: { at: Matrix4; color: number }[][] = plants.map(() => []);
+	for (let i = 0; i < count; i++) {
 		const [x, z] = [some(i) * 130 - 56, some(i + 500) * 160 - 62];
 		const far = off(x, z);
 		if (far < 4 || far > 62 || (z > DEPTH && Math.abs(x - WIDTH / 2) < 15)) continue; // behind the start is the camera
+		if (bridge && z > bridge[0] - 2 && z < bridge[1] + 3) continue; // not over the canyon
 		const size = 0.9 + some(i + 900) * 0.9;
-		const color = AUTUMN[Math.floor(some(i + 300) * AUTUMN.length)];
-		const at = (up: number, wide = size) =>
-			new Matrix4().makeScale(wide, size, wide).setPosition(x, hill(x, z) + up * size, z);
-		trunks.push({ at: at(0.5), color: 0x7a5236 });
-		low.push({ at: at(1.9), color });
-		high.push({ at: at(3.3), color });
+		for (const [k, { up, colors }] of plants.entries())
+			places[k].push({
+				at: new Matrix4()
+					.makeRotationY(some(i + 40) * 6)
+					.scale(new Vector3(size, size, size))
+					.setPosition(x, hill(x, z) + up * size, z),
+				color: colors[Math.floor(some(i + 300) * colors.length)]
+			});
 	}
-	return [
-		many(new CylinderGeometry(0.2, 0.28, 1.4, 6), trunks),
-		many(new ConeGeometry(1.35, 2.3, 7), low),
-		many(new ConeGeometry(0.95, 1.9, 7), high)
-	];
+	return plants.map(({ shape }, k) => many(shape, places[k]));
 }
 
-function mountains() {
+function mountains({ peaks: { shape, colors, cap, tall: high = 1 } }: Look) {
 	const [rock, snow]: { at: Matrix4; color: number }[][] = [[], []];
 	for (let i = 0; i < 22; i++) {
 		const a = (i / 22) * Math.PI * 2;
-		const [far, tall] = [150 + some(i + 70) * 45, 34 + some(i + 7) * 34];
+		const [far, tall] = [150 + some(i + 70) * 45, (34 + some(i + 7) * 34) * high];
 		const [x, z] = [WIDTH / 2 + Math.sin(a) * far, DEPTH / 2 + Math.cos(a) * far];
-		const wide = tall * (0.85 + some(i) * 0.3);
+		const wide = (tall / high) * (0.85 + some(i) * 0.3);
 		rock.push({
 			at: new Matrix4().makeScale(wide, tall, wide).setPosition(x, tall / 2 - 3, z),
-			color: [0x7d8fb3, 0x8a9abd][i % 2]
+			color: colors[i % 2]
 		});
+		if (cap === null) continue;
 		snow.push({
 			at: new Matrix4()
 				.makeScale(wide * 0.31, tall * 0.31, wide * 0.31)
 				.setPosition(x, tall * 0.85 - 2.7, z),
-			color: 0xffffff
+			color: cap
 		});
 	}
-	return [many(new ConeGeometry(1, 1, 7), rock), many(new ConeGeometry(1, 1, 7), snow)].map(
-		(mesh) => {
-			mesh.castShadow = mesh.receiveShadow = false;
-			return mesh;
-		}
-	);
+	return [many(shape, rock), many(shape, snow)].map((mesh) => {
+		mesh.castShadow = mesh.receiveShadow = false;
+		return mesh;
+	});
 }
 
 /** The animals along the road, on bales of hay, with flags. */
@@ -135,29 +143,37 @@ function stand() {
 	return shelf;
 }
 
-export function createForest() {
+export function createLand(road: RoadKind) {
 	const group = new Group();
+	const look = LOOKS[road];
+	const bridge = bridgeOf(ROADS[road]);
 	const fans = crowd();
 	const stones = many(
 		new IcosahedronGeometry(0.6, 0),
 		Array.from({ length: 40 }, (_, i) => {
-			const [x, z] = [i % 2 ? WIDTH + 2.8 + some(i) * 4 : -2.8 - some(i) * 4, some(i + 33) * DEPTH];
+			const x = i % 2 ? WIDTH + 2.8 + some(i) * 4 : -2.8 - some(i) * 4;
+			let z = some(i + 33) * DEPTH;
+			if (bridge && z > bridge[0] - 1 && z < bridge[1] + 2) z = bridge[1] + 4;
 			const size = 0.4 + some(i + 66) * 0.8;
 			return {
 				at: new Matrix4().makeScale(size, size * 0.7, size).setPosition(x, 0.1, z),
-				color: [0xb9bcc4, 0xe86a6a, 0x9ed36a][i % 3]
+				color: look.stones[i % 3]
 			};
 		})
 	);
-	group.add(ground(), ...trees(), ...mountains(), stones, stand(), ...fans.map((f) => f.spot));
+	group.add(ground(road), ...trees(look, bridge), ...mountains(look), stones, stand());
+	group.add(...fans.map((f) => f.spot));
 	return {
 		group,
-		/** The nearer a car, the higher they jump. `cars`: how far from the far end each is. */
-		update(t: number, cars: number[], party: boolean) {
+		/** The nearer a car, the higher they jump. `cars`: how far from the far end each is. `honked`: seconds since 📯, when all of them hop. */
+		update(t: number, cars: number[], party: boolean, honked: number) {
 			for (const [i, { fan, flag, z }] of fans.entries()) {
 				const near = Math.min(...cars.map((c) => Math.abs(c - z)));
 				const joy = party ? 1 : Math.max(0.15, 1 - near / 14);
-				fan.position.y = 0.7 + Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.55 * joy;
+				const since = (honked - Math.abs(cars[0] - z) * 0.012) / 0.55; // the nearest ones first
+				const hop = since > 0 && since < 1 ? Math.sin(since * Math.PI) * 1.5 : 0;
+				fan.position.y = 0.7 + Math.max(hop, Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.55 * joy);
+				fan.rotation.z = hop * 0.25 * (i % 2 ? 1 : -1);
 				flag.rotation.z = Math.sin(t * 9 + i) * 0.5 * joy;
 			}
 		}

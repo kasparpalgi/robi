@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Car } from '#lib/shared/garage.ts';
 import { closePanels, nothingOpen, view } from '#lib/game.svelte.ts';
 import { createHub } from '#lib/server/together.ts';
 import { GOAL, HANDS, winnerOf, type Hand } from '#lib/shared/hands.ts';
@@ -37,10 +38,10 @@ function setup(slow = false) {
 		hub.join({ id, world: 'main', guest: id !== 'me', close() {}, tell })!;
 	join('me', (m) => (mine.push(m), tool.hear(m)));
 	const friendGoes = join('friend', (m) => theirs.push(m));
-	const runner = { look: 2, color: 3, level: 0, goal: 1, reads: null };
+	const runner = { look: 2, color: 3, level: 0, goal: 1, reads: null, car: Car.parse({}) };
 	const invite = () => {
-		hub.say('me', { t: 'invite', kind: 'hands', runner });
-		hub.say('friend', { t: 'invite', kind: 'hands', runner });
+		hub.say('me', { t: 'invite', kind: 'hands', road: 'forest', runner });
+		hub.say('friend', { t: 'invite', kind: 'hands', road: 'forest', runner });
 	};
 	const friend = (n: number, hand: Hand) => hub.say('friend', { t: 'hand', n, hand });
 	return { hub, world, tool, mine, theirs, friend, friendGoes, invite };
@@ -134,7 +135,10 @@ describe('rock, paper, scissors with a friend', () => {
 
 	it('gives the buttons back when the choice did not arrive', async () => {
 		const tool = createHandsTool(island(), () => {}, { say: async () => false } as unknown as Together); // prettier-ignore
-		tool.hear({ t: 'hands', friend: { look: 1, color: 1, level: 0, goal: 1, reads: null } });
+		tool.hear({
+			t: 'hands',
+			friend: { look: 1, color: 1, level: 0, goal: 1, reads: null, car: Car.parse({}) }
+		});
 		tool.choose('rock');
 		expect(view.hands?.step).toBe('wait');
 		await settle();

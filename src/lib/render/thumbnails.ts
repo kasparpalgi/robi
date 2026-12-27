@@ -12,6 +12,7 @@ import { catalog } from '#lib/sim/catalog/index.ts';
 import { blueprints, expand, type Plan } from '#lib/sim/blueprints/index.ts';
 import { ROBOT_IDS } from '#lib/sim/robots/walk.ts';
 import { HATS } from '#lib/sim/quest/hats.ts';
+import { CarKind } from '#lib/shared/garage.ts';
 import { FriendKind } from '#lib/shared/save.ts';
 import { avatarBody } from './avatar.ts';
 import { foundBody } from './findPicture.ts';
@@ -25,6 +26,7 @@ import { matchBody } from './match/picture.ts';
 import { tagBody } from './tag/picture.ts';
 import { voyageBody } from './voyage/picture.ts';
 import { raceBody } from './racePicture.ts';
+import { carBody } from './rally/bodies.ts';
 import { robotBody } from './robots.ts';
 import { palette } from './palette.ts';
 
@@ -140,5 +142,25 @@ export function renderAvatars(): string[][] {
 		})
 	);
 	studio.dispose();
+	return pictures;
+}
+
+const cars = new Map<number, Record<CarKind, string>>();
+/** Every rally car in one of the colours, drawn once. */
+export function renderCars(color: number): Record<CarKind, string> {
+	let pictures = cars.get(color);
+	if (!pictures) {
+		const studio = createStudio();
+		const shot = (kind: CarKind) => {
+			const { car } = carBody({ kind, color });
+			return studio.shoot(new Group().add(car), [1.8, 1.5, 2.4]);
+		};
+		pictures = Object.fromEntries(CarKind.options.map((kind) => [kind, shot(kind)])) as Record<
+			CarKind,
+			string
+		>;
+		cars.set(color, pictures);
+		studio.dispose();
+	}
 	return pictures;
 }

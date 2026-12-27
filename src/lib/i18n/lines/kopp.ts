@@ -95,6 +95,8 @@ export const kopp: Lines = {
 	rallyCheer: ['🎉🏎️', 'Vahva ralli! Te mõlemad olete väga osavad sõitjad!'],
 	rallyWon: ['🏆🏎️', 'Sina võitsid! Sa oled tõeline rallisõitja!'],
 	rallyLost: ['🤗🔁', 'Tubli sõit, seekord jõudsin ma enne finišisse. Proovime uuesti!'],
+	garage: ['🏎️🎨', 'Vali endale auto, värv ja tee!'],
+	moreCars: ['⭐🏎️', 'Võida võistlustel veel tähti, siis saad selle auto!'],
 	// A row of cards (sim/robots/row.ts).
 	rowStart: ['🃏👍', 'Teen täpselt nii, nagu kaardid ütlevad!'],
 	rowDone: ['🃏✅', 'Kõik kaardid on tehtud!'],

@@ -1,4 +1,5 @@
 import type { Robot } from '#lib/i18n/bank.ts';
+import type { Garage, RoadKind } from '#lib/shared/garage.ts';
 import type { Hand } from '#lib/shared/hands.ts';
 import type { Learning, Question } from '#lib/shared/learning.ts';
 import type { Asked, Said } from '#lib/shared/maker.ts';
@@ -21,6 +22,7 @@ import { introScreen, type Control } from '#lib/sim/onboarding.ts';
 import { stillLeads } from '#lib/sim/players.ts';
 import { mayLeave } from '#lib/sim/quest/quest.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
+import { colorOf } from '#lib/sim/course.ts';
 import { rideOf } from '#lib/sim/races/types.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
@@ -85,6 +87,8 @@ export const view = $state({
 	intro: null as ReturnType<typeof introScreen> | null, // the step of the first five minutes, while they last
 	raceLevel: 0, // how hard the races are: the parent chooses it at /vanem
 	challenge: null as { kind: Shown; won: Record<RaceKind | 'tag', number> } | null, // the 🏆 card: the race (or "Loe ja leia", football, tag, the adventure or the second island) it is about, and the stars won
+	// The garage before the rally (input/garageTool.ts): what is chosen, the stars won in the races, and the roads with a best run.
+	garage: null as (Omit<Garage, 'best'> & { stars: number; runs: RoadKind[] }) | null,
 	race: null as ReturnType<typeof raceScreen> | null, // the race, and after it how it ended until the child goes on
 	// "Loe ja leia" (input/findTool.ts), and after it what was found, until the child goes on.
 	find: null as {
@@ -169,6 +173,7 @@ export function closePanels() {
 		view.ideas =
 		view.wish =
 		view.challenge =
+		view.garage =
 		view.race =
 		view.find =
 		view.hands =
@@ -196,7 +201,7 @@ export const onlyRing = () =>
 		view.thinking ||
 		view.row
 	) &&
-	!(view.waiting || view.invite || view.challenge) &&
+	!(view.waiting || view.invite || view.challenge || view.garage) &&
 	!(view.knock || view.door === 'asked') &&
 	!(view.letter || view.writing || view.making || view.prize || view.hats);
 
@@ -212,6 +217,8 @@ const raceScreen = (race: Race) => {
 		friend: friend && { look: friend.look, color: friend.color },
 		close: !rideOf(game) && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a camera that rides along turns)
 		done: sides.map((s) => s.done),
+		colors: sides.map((_, lane) => colorOf(race, lane)),
+		horn: Boolean(game.car),
 		won: winner === 0
 	};
 };

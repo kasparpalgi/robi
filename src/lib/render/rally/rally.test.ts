@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createWorld } from '#lib/sim/island.ts';
 import { startRace } from '#lib/sim/race.ts';
-import { GATES, HUMP } from '#lib/sim/races/rally.ts';
+import { RoadKind } from '#lib/shared/garage.ts';
+import { ROADS } from '#lib/sim/races/roads.ts';
 import { spawnRobots } from '#lib/sim/robots/walk.ts';
 import { pickSea } from '../picking.ts';
 import { createRide } from '../sea/ride.ts';
@@ -19,8 +20,11 @@ function race() {
 it('goes through a whole rally, also against a friend, and rests after it', () => {
 	const { world } = race();
 	const look = { look: 0, color: 0, level: 0, goal: 6 };
-	for (const friend of [undefined, look]) {
-		startRace(world, 'p1', 'rally', 0, friend);
+	const roads = RoadKind.options.map((road) => [undefined, road] as const);
+	for (const [friend, road] of [...roads, [look, 'forest'] as const]) {
+		world.garage.ghost = true;
+		world.garage.best = { [road]: [[40, 465, 40, 450, 40, 440, 40, 430], [], []] };
+		startRace(world, 'p1', 'rally', 0, friend, 6, road);
 		const now = world.race!;
 		const rally = createRally(world);
 		expect(rally.drawn()!()).toBe(false); // the island waits out of sight
@@ -31,7 +35,9 @@ it('goes through a whole rally, also against a friend, and rests after it', () =
 			now.sides[0].push = step === 'run' ? 20 : 0;
 			rally.update(0.05, [30, 5, 30]);
 			rally.changed([
-				{ t: 'raceTrick', lane: 0, trick: 'mud' },
+				{ t: 'raceTrick', lane: 0, trick: ROADS[road].soft.is },
+				{ t: 'raceTrick', lane: 0, trick: 'cone', cone: 1 },
+				{ t: 'raceTrick', lane: 0, trick: 'horn' },
 				{ t: 'racePlace', lane: 0 }
 			]);
 			for (let i = 0; i < 60; i++) rally.update(0.05, [30, 5, 30]);
@@ -75,15 +81,18 @@ it('lifts a gate out of the way of the camera once the car is through, and not t
 	const { race: now } = race();
 	now.step = 'run';
 	now.sides[0].done = 1;
-	const track = createTrack();
+	const track = createTrack('forest');
 	const before = track.group.children.map((c) => c.position.y);
-	for (let i = 0; i < 60; i++) track.update(0.05, i, now, GATES[0] - 3);
+	for (let i = 0; i < 60; i++) track.update(0.05, i, now, ROADS.forest.gates[0] - 3);
 	const up = track.group.children.filter((c, i) => c.position.y > before[i] + 4);
-	expect(up.map((c) => c.position.z)).toEqual([GATES[0] + 0.5, GATES[0] + 0.5]); // in both lanes
+	expect(up.map((c) => c.position.z)).toEqual([
+		ROADS.forest.gates[0] + 0.5,
+		ROADS.forest.gates[0] + 0.5
+	]); // in both lanes
 });
 
 it('is highest in the middle of the hump, and flat beside it', () => {
-	expect([HUMP.z - 2, HUMP.z, HUMP.z + 2].map(roadAt)).toEqual([0, 0.7, 0]);
+	expect([10.5, 12.5, 14.5].map((dz) => roadAt(ROADS.forest, dz))).toEqual([0, 0.7, 0]);
 });
 
 it('takes a tap anywhere to the road in the lane of the car', () => {

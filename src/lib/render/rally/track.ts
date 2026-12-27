@@ -1,11 +1,9 @@
 import {
 	BoxGeometry,
 	CircleGeometry,
-	Color,
 	CylinderGeometry,
 	DataTexture,
 	Group,
-	InstancedMesh,
 	LinearFilter,
 	Matrix4,
 	Mesh,
@@ -13,45 +11,32 @@ import {
 	MeshStandardMaterial,
 	PlaneGeometry,
 	RepeatWrapping,
-	SRGBColorSpace,
-	TorusGeometry
+	SRGBColorSpace
 } from 'three';
-import { SIDE_COLORS, widthOf } from '#lib/sim/course.ts';
+import type { RoadKind } from '#lib/shared/garage.ts';
+import { colorOf, widthOf } from '#lib/sim/course.ts';
 import type { Race } from '#lib/sim/race.ts';
-import { ARROWS, GATES, HOME, HUMP, MUD, TYRES, rally } from '#lib/sim/races/rally.ts';
+import { rally } from '#lib/sim/races/rally.ts';
+import { HOME, ROADS, bridgeOf, type Patch, type Road } from '#lib/sim/races/roads.ts';
 import { palette } from '../palette.ts';
 import { add, box, ease, mat, type V } from '../sea/parts.ts';
 import { RISE } from './car.ts';
+import { LOOKS, type Look } from './looks.ts';
+import { many, middle } from './parts.ts';
+import { bridge, walls } from './walls.ts';
 
-// The road of the rally (sim/races/rally.ts), drawn from the same numbers as its rules: everything is measured from the corner of the course.
+// A road of the rally, drawn from the same numbers as its rules (sim/races/roads.ts): everything is measured from the corner of the course.
 
 const { lane: WIDE, depth: DEPTH } = rally;
 const WIDTH = widthOf(rally);
 const [RED, WHITE] = [0xf2545b, 0xfffaf0];
 const LIFT = 5; // blocks that a gate goes up
-/** The middle of the road of a lane. */
-export const middle = (lane: number) => lane * WIDE + WIDE / 2 + 0.5;
 const flat = (w: number, d: number) => new PlaneGeometry(w, d).rotateX(-Math.PI / 2);
 
-/** Instances of one shape at many places, each in its own colour. */
-export function many(
-	shape: InstancedMesh['geometry'],
-	places: { at: Matrix4; color: number }[],
-	more = {}
-) {
-	const mesh = new InstancedMesh(shape, mat(0xffffff, more), places.length);
-	const color = new Color();
-	places.forEach(
-		({ at, color: c }, i) => (mesh.setMatrixAt(i, at), mesh.setColorAt(i, color.setHex(c)))
-	);
-	mesh.castShadow = mesh.receiveShadow = true;
-	mesh.frustumCulled = false;
-	return mesh;
-}
 const put = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
-/** Packed earth, darker in the two ruts, with pebbles. */
-function earth() {
+/** Packed earth, snow or sand, darker in the two ruts, with pebbles. A piece is 8 blocks long. */
+function earth([red, green, blue]: Look['road']) {
 	const [w, h] = [64, 64];
 	const data = new Uint8Array(w * h * 4);
 	for (let i = 0; i < w * h; i++) {
@@ -61,7 +46,7 @@ function earth() {
 		const edge = Math.max(0, Math.abs(u - 0.5) * 2 - 0.82) / 0.18;
 		const k = 1 - rut * 0.13 - edge * 0.12 + (speck - 0.5) * 0.07 + (speck > 0.985 ? 0.12 : 0);
 		data.set(
-			[214 * k, 170 * k, 122 * k, 255].map((v) => Math.min(255, v)),
+			[red * k, green * k, blue * k, 255].map((v) => Math.min(255, v)),
 			i * 4
 		);
 	}
@@ -69,12 +54,11 @@ function earth() {
 	map.wrapT = RepeatWrapping;
 	map.magFilter = map.minFilter = LinearFilter;
 	map.colorSpace = SRGBColorSpace;
-	map.repeat.set(1, 6);
 	map.needsUpdate = true;
 	return map;
 }
 
-function arrow(lane: number, { from, to, z }: (typeof ARROWS)[number]) {
+function arrow(lane: number, { from, to, z }: Patch) {
 	const pad = new Group();
 	const [w, d] = [to - from + 1, z[1] - z[0] + 1];
 	pad.position.set(middle(lane) - 0.5 + (from + to + 1) / 2, 0, z[0] + d / 2);
@@ -89,17 +73,18 @@ function arrow(lane: number, { from, to, z }: (typeof ARROWS)[number]) {
 	return { pad, marks, lane };
 }
 
-function mud(lane: number) {
+/** Mud, ice or sand: round patches that run into each other, and some shine. */
+function soft(lane: number, { from, to, z: rows }: Patch, look: Look['soft']) {
 	const patch = new Group();
-	const wet = mat(0x6b4a2f, { roughness: 0.12, flatShading: false });
-	const shine = mat(0x8a6443, { roughness: 0.05, flatShading: false });
-	const [w, d] = [MUD.to - MUD.from + 1, MUD.z[1] - MUD.z[0] + 1];
-	for (let i = 0; i < 16; i++) {
-		const r = 0.75 + ((i * 0.37) % 0.55);
-		const x = MUD.from + r + ((i * 0.618) % 1) * (w - 2 * r);
-		const z = MUD.z[0] + r + ((i * 0.382 + 0.2) % 1) * (d - 2 * r);
+	const wet = mat(look.color, { roughness: 0.12, flatShading: false });
+	const shine = mat(look.shine, { roughness: 0.05, flatShading: false });
+	const [w, d] = [to - from + 1, rows[1] - rows[0] + 1];
+	for (let i = 0; i < 4 + w * d * 0.6; i++) {
+		const r = 0.7 + ((i * 0.37) % 0.3) + Math.min(0.25, d * 0.05);
+		const x = middle(lane) - 0.5 + from + r + ((i * 0.618) % 1) * (w - 2 * r);
+		const z = rows[0] + r + ((i * 0.382 + 0.2) % 1) * Math.max(0, d - 2 * r);
 		const disc = add(patch, new CircleGeometry(r, 18).rotateX(-Math.PI / 2), wet, [
-			middle(lane) - 0.5 + x,
+			x,
 			0.03 + i * 0.001,
 			z
 		]);
@@ -107,7 +92,7 @@ function mud(lane: number) {
 		disc.receiveShadow = true;
 		if (i % 4) continue;
 		add(patch, new CircleGeometry(r * 0.4, 14).rotateX(-Math.PI / 2), shine, [
-			disc.position.x,
+			x,
 			0.055,
 			z
 		]).castShadow = false;
@@ -115,8 +100,28 @@ function mud(lane: number) {
 	return patch;
 }
 
+/** The road of a lane, in one piece or two: a bridge is between them. */
+function strips(road: Road, material: MeshStandardMaterial) {
+	const gap = bridgeOf(road);
+	const pieces = gap
+		? [
+				[1, gap[0]],
+				[gap[1] + 1, DEPTH - 1]
+			]
+		: [[1, DEPTH - 1]];
+	return pieces.map(([from, to]) => {
+		const shape = flat(WIDE - 1, to - from);
+		const uv = shape.getAttribute('uv');
+		for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) * (to - from)) / 8);
+		const strip = new Mesh(shape, material);
+		strip.position.set(0, 0.01, (from + to) / 2);
+		strip.receiveShadow = true;
+		return strip;
+	});
+}
+
 /** The hump: two slopes with stripes, across the road. */
-function hump(lane: number) {
+function hump(lane: number, at: number) {
 	const hill = new Group();
 	const slope = Math.atan2(RISE.high, RISE.long);
 	const long = Math.hypot(RISE.high, RISE.long);
@@ -126,7 +131,7 @@ function hump(lane: number) {
 			const plank = add(hill, box(WIDE - 1, 0.12, long / 4), mat(i % 2 ? 0x3b3b4f : 0xffd23f), [
 				middle(lane),
 				RISE.high * (1 - down) - 0.05,
-				HUMP.z + side * RISE.long * down
+				at + side * RISE.long * down
 			]);
 			plank.rotation.x = side * slope;
 			plank.receiveShadow = true;
@@ -135,16 +140,14 @@ function hump(lane: number) {
 }
 
 /** Where a runner drives through: the finish is chequered. */
-export function gate(lane: number, row: number, chequered: boolean) {
+export function gate(lane: number, row: number, color: number) {
 	const arch = new Group();
-	const paint = mat(palette.blocks[SIDE_COLORS[lane]], {
-		emissive: palette.blocks[SIDE_COLORS[lane]],
-		emissiveIntensity: 0
-	});
+	const hex = palette.blocks[color];
+	const paint = mat(hex, { emissive: hex, emissiveIntensity: 0 });
 	const post = new CylinderGeometry(0.14, 0.18, 3.6, 8);
 	const half = WIDE / 2 - 0.25;
 	for (const x of [-half, half]) add(arch, post, mat(WHITE), [x, 1.8, 0]);
-	if (chequered)
+	if (row === HOME)
 		for (let i = 0; i < 30; i++)
 			add(arch, box(0.5, 0.4, 0.16), mat((i + Math.floor(i / 15)) % 2 ? 0x2f2f3a : WHITE), [
 				((i % 15) - 7) * 0.5,
@@ -156,15 +159,16 @@ export function gate(lane: number, row: number, chequered: boolean) {
 	return { arch, paint, lane, row };
 }
 
-export function createTrack() {
+export function createTrack(kind: RoadKind) {
 	const group = new Group();
-	const road = new MeshStandardMaterial({ map: earth(), roughness: 1 });
-	const [kerbs, tyres]: { at: Matrix4; color: number }[][] = [[], []];
+	const [road, look] = [ROADS[kind], LOOKS[kind]];
+	const { gates: GATES, arrows } = road;
+	const under = bridgeOf(road);
+	const material = new MeshStandardMaterial({ map: earth(look.road), roughness: 1 });
+	const kerbs: { at: Matrix4; color: number }[] = [];
 	for (const lane of [0, 1]) {
-		const strip = new Mesh(flat(WIDE - 1, DEPTH - 2), road);
-		strip.position.set(middle(lane), 0.01, DEPTH / 2);
-		strip.receiveShadow = true;
-		group.add(strip, mud(lane), hump(lane));
+		for (const strip of strips(road, material)) group.add(strip.translateX(middle(lane)));
+		group.add(...road.soft.at.map((at) => soft(lane, at, look.soft)), hump(lane, road.hump));
 		for (let i = 0; i < 28; i++)
 			// the line of the finish
 			add(group, flat(0.5, 0.5), mat((i + Math.floor(i / 14)) % 2 ? 0x2f2f3a : WHITE), [
@@ -172,27 +176,28 @@ export function createTrack() {
 				0.03,
 				HOME + 0.25 + Math.floor(i / 14) * 0.5
 			]).castShadow = false;
-		for (const { from, to, z } of TYRES)
-			for (let off = from; off <= to; off++)
-				for (const up of [0, 1, 2])
-					tyres.push({
-						at: put(middle(lane) + off, 0.17 + up * 0.3, z + 0.5),
-						color: (off + up) % 2 ? RED : WHITE
-					});
 	}
 	for (let x = 0; x < WIDTH; x++)
 		for (let z = 0; z < DEPTH; z++)
-			if (x % WIDE === 0 || z === 0 || z === DEPTH - 1)
+			if (under && z >= under[0] && z <= under[1]) continue;
+			else if (x % WIDE === 0 || z === 0 || z === DEPTH - 1)
 				kerbs.push({ at: put(x + 0.5, 0.12, z + 0.5), color: (x + z) % 2 ? RED : WHITE });
-	const tyre = new TorusGeometry(0.31, 0.17, 7, 14).rotateX(Math.PI / 2);
-	group.add(many(new BoxGeometry(0.7, 0.32, 0.96), kerbs, { roughness: 0.5 }), many(tyre, tyres));
+	group.add(many(new BoxGeometry(0.7, 0.32, 0.96), kerbs, { roughness: 0.5 }));
+	group.add(...walls(road), bridge(road));
 	const rows = [...new Set(GATES)];
-	const gates = [0, 1].flatMap((lane) => rows.map((row) => gate(lane, row, row === HOME)));
-	const pads = [0, 1].flatMap((lane) => ARROWS.map((a) => arrow(lane, a)));
+	const gates = [0, 1].flatMap((lane) => rows.map((row) => gate(lane, row, 0)));
+	const pads = [0, 1].flatMap((lane) => arrows.map((a) => arrow(lane, a)));
 	group.add(...gates.map((g) => g.arch), ...pads.map((p) => p.pad));
 
 	return {
 		group,
+		/** The gates in the colours of the cars. */
+		paint(race: Race) {
+			for (const { paint, lane } of gates) {
+				paint.color.setHex(palette.blocks[colorOf(race, lane)]);
+				paint.emissive.copy(paint.color);
+			}
+		},
 		/**
 		 * `t`: seconds. `car`: how far from the far end the child's car is. Once it is through, a gate goes up out of the camera's way.
 		 * The gate a runner drives to next shines, and the arrows point the way it goes.

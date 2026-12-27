@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Garage, RoadKind, Run } from './garage.ts';
 import { Challenge, RaceKind } from './save.ts';
 
 // Who plays (doc/plan/10-together.md, rows 6 and 7): one record for each child in `data/profiles.json`. A face and a
@@ -30,7 +31,8 @@ export const Profile = z.object({
 	reading: z.boolean().default(false), // learning to read: big capitals, and a word is spelled out under the mouse
 	maker: z.boolean().default(false), // 🛠️: may ask for changes to the game itself (server/maker.ts). For an older child
 	raceLevel: RaceLevel.default(0),
-	challenge: Challenge.prefault({}) // the stars and losses of the races, and of tag
+	challenge: Challenge.prefault({}), // the stars and losses of the races, and of tag
+	garage: Garage.prefault({}) // the car and the road of the rally, and the best runs
 });
 export type Profile = z.infer<typeof Profile>;
 
@@ -42,18 +44,20 @@ export function secondsLeft(p: Pick<Profile, 'session' | 'usage'>, playedThisSes
 
 /** What the game needs to know about a child. */
 export const childOf = (p: Profile) => {
-	const { id, look, color, reading, maker, raceLevel, challenge } = p;
-	return { id, look, color, reading, maker, raceLevel, challenge, left: secondsLeft(p) };
+	const { id, look, color, reading, maker, raceLevel, challenge, garage } = p;
+	return { id, look, color, reading, maker, raceLevel, challenge, garage, left: secondsLeft(p) };
 };
 export type Child = ReturnType<typeof childOf>;
 
-/** What the game tells about the child who plays: the seconds since the last report, a race against a robot, a new face. */
+/** What the game tells about the child who plays: the seconds since the last report, a race against a robot, a rally it has won, what it has chosen in the garage, a new face. */
 export const News = z.object({
 	who: z.string().default(FIRST),
 	seconds: z.number().min(0).max(120).optional(),
 	raced: z
 		.object({ kind: RaceKind.or(z.literal('tag')), level: RaceLevel, won: z.boolean() })
 		.optional(),
+	ran: z.object({ road: RoadKind, level: RaceLevel, run: Run }).optional(),
+	garage: Garage.pick({ car: true, road: true, ghost: true }).optional(),
 	face: Face.optional()
 });
 export type News = Omit<z.infer<typeof News>, 'who'>;

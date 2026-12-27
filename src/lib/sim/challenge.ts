@@ -1,4 +1,4 @@
-import type { Challenge, RaceKind } from '#lib/shared/save.ts';
+import { RaceKind, type Challenge } from '#lib/shared/save.ts';
 import type { World } from './world.ts';
 
 // How hard the races (race.ts) are. The parent chooses the stars at /vanem. Within them a race gets
@@ -53,6 +53,10 @@ export const speedOf = ({ challenge }: World, kind: RaceKind, level: number) =>
 /** And in tag. The page of the one who begins it works it out, and the command `startTag` takes it to the others. */
 export const tagPace = ({ challenge }: World, level: number) =>
 	TAG[level] * SLOWER ** challenge.tag.ease[level];
+
+/** All the stars won in the races: they open cars (shared/garage.ts). */
+export const starsIn = (challenge: Challenge) =>
+	RaceKind.options.reduce((sum, kind) => sum + challenge[kind].won, 0);
 
 /** A race has ended, or a round of tag. One that was left does not count. */
 export function learn(challenge: Challenge, kind: keyof Challenge, level: number, won: boolean) {

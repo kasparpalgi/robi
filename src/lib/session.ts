@@ -125,7 +125,7 @@ export function startSession(canvas: HTMLCanvasElement, params: URLSearchParams,
 		const open = await openIsland(id, { busy, face: comes }, together);
 		if (gone) return open.stop();
 		const { world } = open;
-		if (own && child) world.challenge = child.challenge;
+		if (own && child) ({ challenge: world.challenge, garage: world.garage } = child);
 		if (!open.joined) {
 			if (!test || params.has('life') || intro) wake(world, play?.calm);
 			if (!intro || view.visitor) world.intro = null;

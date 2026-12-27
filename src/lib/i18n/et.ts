@@ -42,13 +42,24 @@ export const et = {
 		sailHome: 'Sõidame koju',
 		sled: 'Kelguta',
 		getOut: 'Tule välja', // of a car or a boat
-		visit: 'Lähme sõbra saarele' // a guest's button
+		visit: 'Lähme sõbra saarele', // a guest's button
+		horn: 'Anna signaali',
+		ghost: 'Minu parim sõit' // it drives along in the rally
 	},
 	// Rock, paper, scissors: the buttons, and the count of three.
 	hands: { rock: 'Kivi', paper: 'Paber', scissors: 'Käärid', tie: 'Viik!' },
 	stars: ['Kerge', 'Raskem', 'Väga raske'], // how hard a race against a friend is for this player
 	// The races against the robots, and their countdown (0 is the start).
 	races: { tower: 'Torn', carrots: 'Porgandid', chest: 'Kuld', boat: 'Kiirpaat', rally: 'Ralli' },
+	// The garage of the rally (shared/garage.ts): its cars and roads.
+	cars: {
+		buggy: 'Krossiauto',
+		truck: 'Suurte ratastega auto',
+		racer: 'Võidusõiduauto',
+		fire: 'Tuletõrjeauto',
+		jam: 'Moosiauto'
+	},
+	roads: { forest: 'Sügismets', snow: 'Lumine tee', desert: 'Öine kõrb' },
 	// The adventure (sim/quest/): its animals, and the hats in the order of HATS.
 	friends: {
 		cat: 'Kass',

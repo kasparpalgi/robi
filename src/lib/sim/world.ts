@@ -1,4 +1,5 @@
 import { aiStateOf, type AiState } from '#lib/shared/ai-state.ts';
+import { Garage } from '#lib/shared/garage.ts';
 import {
 	Album,
 	Challenge,
@@ -68,7 +69,12 @@ export type GameEvent =
 	| { t: 'raceCount'; left: number } // 3, 2, 1, and 0: go! Also before football
 	| { t: 'racePick' | 'racePlace'; lane: number }
 	| { t: 'raceBump'; lane: number; by: 'log' | 'jassu' } // a boat spins
-	| { t: 'raceTrick'; lane: number; trick: 'push' | 'mud' | 'jump' } // a rally car on the arrows, in the mud, off the hump
+	| {
+			t: 'raceTrick';
+			lane: number;
+			trick: 'push' | 'mud' | 'ice' | 'sand' | 'jump' | 'cone' | 'horn';
+			cone?: number;
+	  } // a rally car on the arrows, on soft ground, off the hump, against a cone, and 📯
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
 	// The adventure (quest/): its next step, water on something, something clean, a star, and the king's landing
 	| { t: 'questStep'; step: Quest['step'] }
@@ -181,6 +187,7 @@ export interface World {
 	isle: Isle | null; // what has been built on the second island, for the next voyage (voyage/built.ts)
 	album: Album; // the friends and stars from it, and from the second island
 	challenge: Challenge; // how the races have gone for the child at this page (shared/profile.ts). Not saved here
+	garage: Garage; // the child's rally car, its road and its best runs (shared/garage.ts). Not saved here either
 	events: GameEvent[];
 	undo: UndoEntry[]; // everybody's, the newest last. Not saved
 	redo: UndoEntry[];
@@ -281,6 +288,7 @@ export function emptyWorld(seed: number, meta: { id?: string; createdAt?: string
 		isle: null,
 		album: Album.parse({}),
 		challenge: Challenge.parse({}),
+		garage: Garage.parse({}),
 		events: [],
 		undo: [],
 		redo: [],

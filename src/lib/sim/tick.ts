@@ -105,6 +105,7 @@ export function walk(world: World, p: Player) {
 		vx = sx * speed;
 		vz = sz * speed;
 	} else if (p.path.length && !p.away && !drops) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
+	if (race?.game.slide) [vx, vz] = race.game.slide(race, 0, p.pos, [vx, vz]);
 	const [x, , z] = p.pos;
 	const stood = p.onGround;
 	moveBody(world, p, vx, vz, jump && !rides && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself

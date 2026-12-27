@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSave, type RaceKind, type Vec3 } from '#lib/shared/save.ts';
+import { Garage, RoadKind, keepBest } from '#lib/shared/garage.ts';
 import { LEVELS } from './challenge.ts';
 import { apply } from './commands.ts';
 import { cellIn, findCourse, laneBox, widthOf } from './course.ts';
@@ -9,6 +10,8 @@ import { beginIntro } from './onboarding.ts';
 import { cellOf } from './path.ts';
 import { goalOf } from './race.ts';
 import { GAMES, KINDS } from './races/index.ts';
+import { ROADS } from './races/roads.ts';
+import { placeIn } from './races/run.ts';
 import { load, toSave } from './serialize.ts';
 import { TICK_SECONDS, step } from './tick.ts';
 import { blockAt, buildingBlock, drainEvents, type World } from './world.ts';
@@ -23,8 +26,8 @@ const island = () => {
 };
 /** Everything a save holds. */
 const saved = (w: World) => JSON.stringify(toSave(w, ''));
-const start = (w: World, kind: RaceKind = 'tower', level = 0) => {
-	expect(apply(w, { t: 'startRace', kind, level })).toEqual({ ok: true, undo: [] });
+const start = (w: World, kind: RaceKind = 'tower', level = 0, road?: RoadKind) => {
+	expect(apply(w, { t: 'startRace', kind, level, road })).toEqual({ ok: true, undo: [] });
 };
 const said = (w: World) => drainEvents(w).flatMap((e) => (e.t === 'robotSays' ? [e.line] : []));
 
@@ -99,7 +102,7 @@ describe('a race against a robot', () => {
 		expect(left).toEqual([3, 2, 1, 0]);
 	});
 
-	it.each<[RaceKind, string, Player]>([
+	it.each<[RaceKind, string, Player, RoadKind?]>([
 		['tower', 'the keys', keys(0)],
 		['tower', 'only taps', taps(10)],
 		['carrots', 'only taps', taps(10)],
@@ -107,11 +110,15 @@ describe('a race against a robot', () => {
 		['chest', 'only taps', taps(10)],
 		['boat', 'only taps', taps(10)],
 		['rally', 'the keys', keys(0)],
-		['rally', 'only taps', taps(10)]
-	])('%s is won with %s, and the island is as it was', (kind, _, player) => {
+		['rally', 'only taps', taps(10)],
+		['rally', 'the keys on snow', keys(0), 'snow'],
+		['rally', 'only taps on snow', taps(10), 'snow'],
+		['rally', 'the keys in the desert', keys(0), 'desert'],
+		['rally', 'only taps in the desert', taps(10), 'desert']
+	])('%s is won with %s, and the island is as it was', (kind, _, player, road) => {
 		const w = island();
 		const before = saved(w);
-		start(w, kind);
+		start(w, kind, 0, road);
 		expect(saved(w)).toBe(before); // a save in the middle has no race in it
 		expect(play(w, player).won).toBe(true);
 		expect(w.objects.has('race-flag')).toBe(true);
@@ -280,9 +287,9 @@ describe('the speedboats', () => {
 });
 
 describe('the rally', () => {
-	const out = () => {
+	const out = (road: RoadKind = 'forest') => {
 		const w = island();
-		start(w, 'rally');
+		start(w, 'rally', 0, road);
 		while (w.race!.step === 'count') step(w, TICK_SECONDS);
 		w.race!.speed = 0;
 		drainEvents(w);
@@ -377,20 +384,142 @@ describe('the rally', () => {
 	});
 });
 
+describe('the roads of the rally', () => {
+	const RUNNER = { look: 1, color: 1, level: 0, goal: 6 };
+
+	it.each(RoadKind.options)('%s: a lap is six gates, and nothing stands in the middle', (road) => {
+		const { gates, walls, hump } = ROADS[road];
+		expect(gates).toHaveLength(6);
+		expect(walls.filter((w) => w.from <= 0 && w.to >= 0)).toEqual([]);
+		expect(gates.filter((g) => Math.abs(g + 0.5 - hump) < 2)).toEqual([]);
+	});
+
+	it('a car slides on the ice: it neither stops nor turns at once', () => {
+		const w = island();
+		start(w, 'rally', 0, 'snow');
+		while (w.race!.step === 'count') step(w, TICK_SECONDS);
+		const drive = (x: number, z: number, ticks: number) => {
+			const [fx, , fz] = p1(w).pos;
+			for (let i = 0; i < ticks; i++) {
+				apply(w, { t: 'steer', x, z, jump: false });
+				step(w, TICK_SECONDS);
+			}
+			return [p1(w).pos[0] - fx, p1(w).pos[2] - fz];
+		};
+		const [x, y, z] = cellIn(w.race!, 0, 0, 0);
+		p1(w).pos = [x + 0.5, y, z + 32];
+		drive(0, -1, 7); // on to the ice at full speed
+		expect(drive(0, 0, 4)[1]).toBeLessThan(-0.7); // it lets go, and goes on
+		p1(w).pos = [x + 0.5, y, z + 32.4];
+		drive(0, -1, 8);
+		const [right, on] = drive(1, 0, 4);
+		expect(on).toBeLessThan(-0.7);
+		expect(right).toBeLessThan(0.6); // 0.84 where the ground is as slow, and not slippery
+		p1(w).pos = [x + 0.5, y, z + 40];
+		drive(0, -1, 4);
+		expect(drive(0, 0, 4)[1]).toBeCloseTo(0, 5); // on snow it stands at once
+	});
+
+	it('the bridge holds a car that steers off it', () => {
+		const w = island();
+		start(w, 'rally', 0, 'desert');
+		while (w.race!.step === 'count') step(w, TICK_SECONDS);
+		const [x, y, z] = cellIn(w.race!, 0, 0, 0);
+		p1(w).pos = [x + 0.5, y, z + 28];
+		for (let i = 0; i < 40; i++) {
+			apply(w, { t: 'steer', x: 1, z: 0, jump: false });
+			step(w, TICK_SECONDS);
+		}
+		expect(p1(w).pos[0] - x).toBeLessThan(2);
+	});
+
+	it('a cone flies once, and stands there again later. 📯 honks, and nothing jumps', () => {
+		const w = island();
+		start(w, 'rally');
+		while (w.race!.step === 'count') step(w, TICK_SECONDS);
+		w.race!.speed = 0;
+		drainEvents(w);
+		const [off, row] = ROADS.forest.cones[0];
+		const [x, y, z] = cellIn(w.race!, 0, off, row);
+		p1(w).pos = [x + 0.5, y, z + 0.5];
+		const tricks = (ticks: number, jump: boolean) => {
+			for (let i = 0; i < ticks; i++) {
+				apply(w, { t: 'steer', x: 0, z: 0, jump });
+				step(w, TICK_SECONDS);
+				expect(p1(w).pos[1]).toBe(y);
+			}
+			return drainEvents(w).flatMap((e) => (e.t === 'raceTrick' ? [[e.trick, e.cone]] : []));
+		};
+		expect(tricks(50, false)).toEqual([['cone', 0]]);
+		expect(tricks(60, false)).toEqual([['cone', 0]]);
+		p1(w).pos = [x + 2.5, y, z + 6.5];
+		expect(tricks(20, true)).toEqual([
+			['horn', undefined],
+			['horn', undefined]
+		]);
+	});
+
+	it('each car is the one that was chosen: the child has its own, Kopp another colour, and a friend what it says', () => {
+		const w = island();
+		w.garage.car = { kind: 'truck', color: 2 };
+		start(w, 'rally');
+		expect(w.race!.cars).toEqual([
+			{ kind: 'truck', color: 2 },
+			{ kind: 'buggy', color: 6 }
+		]);
+		const car = { kind: 'racer', color: 9 } as const;
+		w.garage.road = 'snow';
+		const friend = { ...RUNNER, car };
+		apply(w, { t: 'startRace', kind: 'rally', level: 0, friend, road: 'desert' });
+		expect(w.race).toMatchObject({ road: 'desert', cars: [{ kind: 'truck' }, car] });
+		start(w, 'rally');
+		expect(w.race!.road).toBe('snow'); // where nobody else says, the child's own
+	});
+
+	it('the own run is written down, and drives the same way the next time', () => {
+		const w = island();
+		start(w, 'rally');
+		const real: number[][] = [];
+		const tap = taps(10);
+		const { won } = play(w, (w, t) => {
+			tap(w, t);
+			real[w.race!.wait] = p1(w).pos.map((v, i) => v - w.race!.at[i]);
+		});
+		expect(won).toBe(true);
+		const { run } = w.race!;
+		for (const t of [4, 56, 132, 200]) {
+			const { x, z } = placeIn(run, t)!; // after so many ticks
+			expect(Math.hypot(x - real[t][0], z - real[t][2])).toBeLessThan(0.1);
+		}
+		expect(placeIn(run, 0)!.way).toBe(-1);
+		expect(placeIn(run, 1e5)).toBeNull();
+		keepBest(w.garage, 'snow', 1, run);
+		keepBest(w.garage, 'snow', 1, [...run, 1, 1]); // slower
+		expect(w.garage.best.snow).toEqual([[], run, []]);
+		keepBest(w.garage, 'snow', 1, run.slice(0, 8));
+		expect(w.garage.best.snow![1]).toHaveLength(8);
+		expect(Garage.parse(w.garage)).toEqual(w.garage); // as it is saved
+	});
+});
+
 describe('how hard it is', () => {
 	// The best a runner can do, someone who thinks half a second at every turn, and a small child.
 	const [perfect, quick, small] = [0, 10, 50];
 
-	const wins = (kind: RaceKind, level: number, slow: number) => {
+	const wins = (kind: RaceKind, level: number, slow: number, road?: RoadKind) => {
 		const w = island();
-		start(w, kind, level);
+		start(w, kind, level, road);
 		return play(w, kind === 'tower' ? keys(slow) : thinker(slow)).won;
 	};
 
-	it.each(KINDS)('%s: ⭐ for a slow child, ⭐⭐ takes some skill, ⭐⭐⭐ all of it', (kind) => {
-		expect(wins(kind, 0, small)).toBe(true);
-		expect([quick, small].map((slow) => wins(kind, 1, slow))).toEqual([true, false]);
-		expect([perfect, quick].map((slow) => wins(kind, 2, slow))).toEqual([true, false]);
+	it.each<[RaceKind, RoadKind?]>([
+		...KINDS.map((kind): [RaceKind] => [kind]),
+		['rally', 'snow'],
+		['rally', 'desert']
+	])('%s %s: ⭐ for a slow child, ⭐⭐ takes some skill, ⭐⭐⭐ all of it', (kind, road) => {
+		expect(wins(kind, 0, small, road)).toBe(true);
+		expect([quick, small].map((slow) => wins(kind, 1, slow, road))).toEqual([true, false]);
+		expect([perfect, quick].map((slow) => wins(kind, 2, slow, road))).toEqual([true, false]);
 	});
 
 	it('any number of stars can be played at once, and only a real race starts', () => {

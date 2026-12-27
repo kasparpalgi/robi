@@ -6,8 +6,8 @@ import { layBlocks, setObject, type World } from './world.ts';
 // All of a world, for a computer that comes to an island that somebody plays on (lib/shared-island.ts). A save (serialize.ts)
 // leaves out what can be worked out again: paths, pauses, animals, undo. A world from it would go its own way from the first tick on.
 
-/** Not part of the shared world: each page has its own. A race or a round of "Loe ja leia" is only on the page of the one who plays, and so are the stars. */
-type Own = 'acc' | 'events' | 'race' | 'find' | 'challenge';
+/** Not part of the shared world: each page has its own. A race or a round of "Loe ja leia" is only on the page of the one who plays, and so are the stars and the cars. */
+type Own = 'acc' | 'events' | 'race' | 'find' | 'challenge' | 'garage';
 
 const pack = ({ blocks, objects, players, robots }: Before) => ({
 	blocks: encodeBlocks(blocks),
@@ -26,7 +26,15 @@ const unpack = (
 });
 
 function plain(world: World) {
-	const { acc: _acc, events: _events, challenge: _c, race: _race, find: _find, ...rest } = world;
+	const {
+		acc: _acc,
+		events: _events,
+		challenge: _c,
+		garage: _g,
+		race: _race,
+		find: _find,
+		...rest
+	} = world;
 	const all: Omit<World, Own> = { ...rest, ...aside(world)?.before };
 	return {
 		...all,

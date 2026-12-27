@@ -215,14 +215,14 @@ export function createHub(now: () => number = Date.now) {
 					for (const p of others(page))
 						if (!matchOf(p)) p.tell({ t: 'invited', kind: msg.kind, runner: msg.runner });
 				} else {
-					const { from, kind, runner } = invite;
+					const { from, kind, road, runner } = invite;
 					invite = null;
 					for (const p of others(from)) if (p !== page) p.tell({ t: 'uninvited' });
 					if (kind === 'find') return (find([from, page], [runner, msg.runner]), true);
 					if (kind === 'hands') return (hands([from, page], [runner, msg.runner]), true);
 					matches.add({ pages: [from, page], goals: [runner.goal, msg.runner.goal] });
-					from.tell({ t: 'start', kind, me: runner, friend: msg.runner });
-					page.tell({ t: 'start', kind, me: msg.runner, friend: runner });
+					from.tell({ t: 'start', kind, road, me: runner, friend: msg.runner });
+					page.tell({ t: 'start', kind, road, me: msg.runner, friend: runner });
 				}
 			}
 			const match = matchOf(page);

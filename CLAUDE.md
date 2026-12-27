@@ -25,7 +25,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).
 - **Game page**: `routes/+page.svelte` only lays out the UI. `lib/session.ts` starts and ends a session (time limit, world, avatar
   picker), `lib/play.ts` is the running game (frame loop, tools), `input/taps.ts` is what a tap does, and `lib/testHooks.ts` is `window.robi`.
-- **Profiles** (`shared/profile.ts`, `data/profiles.json`): one for each child: a face and a colour (no name), and its `session`, `usage`, `reading`, `raceLevel` and `challenge` (stars).
+- **Profiles** (`shared/profile.ts`, `data/profiles.json`): one for each child: a face and a colour (no name), and its `session`, `usage`, `reading`, `raceLevel`, `challenge` (stars) and `garage` (the rally car).
   `learning.json` is by the same id. `settings.json` holds only what is for everybody. With two or more, `ui/WhoPlays.svelte` asks first (`chosen()` in `session.ts`). The page tells the server
   with `tell(who, …)` (`play-clock.ts`). `world.challenge` is the page's own, not in the save or the shared world. The parent's side: `vanem/ChildPanel.svelte` (`?laps=<id>`).
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
@@ -56,8 +56,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   A new race: `RaceKind` in `shared/save.ts`, a file in `sim/races/`, its `LEVELS`, `won` in `raceTool.ts`, `HOW` in `ChallengeCard.svelte`, a picture (`render/racePicture.ts`) and the robot's four lines (`RaceGame.lines`).
   In the boat race (`races/boat.ts`, `render/boat.ts`) the runners sit in speedboats (`RaceGame.boat`), and Jassu, the family's Rottweiler, swims after them (`race.dog`).
   Its sea, islands, wakes, fireworks and riding camera are only drawn (`render/sea/`): meanwhile the island is hidden (`chunks.only`), and a tap goes to water in the child's lane (`pickSea`).
-  The rally (`races/rally.ts`, against Kopp) is the same with cars (`RaceGame.car`): six gates are a lap, mud slows, arrows push, and the hump throws a car up (`pace`, event `raceTrick`).
-  Its road and forest are only drawn (`render/rally/`, from the numbers in `rally.ts`). What a runner sits in is `render/vehicle.ts`. `rideOf(game)` asks for either: no island is drawn, and the camera rides along (`sea/ride.ts`).
+  The rally (`races/rally.ts`, against Kopp) is the same with cars (`RaceGame.car`): six gates are a lap, soft ground slows (on ice a car slides: `slide`), arrows push, the hump throws a car up, and cones fly (`pace`, event `raceTrick`).
+  Its roads are data (`races/roads.ts`: forest, snow, desert): the rules and `render/rally/` (its colours and plants: `looks.ts`) both read them. A new road: `RoadKind`, `ROADS`, `LOOKS`, `et.roads`, an icon in `GarageCard.svelte`, and nothing may stand in the middle. 📯 is the jump of a car.
+  The garage (`shared/garage.ts`, `input/garageTool.ts`, `ui/GarageCard.svelte`) comes before the start, also after ✔ to a friend: car, colour, road, and 👻 the child's own best run (`races/run.ts`). `world.garage` is the page's own like `world.challenge`, and is kept in the profile. All cars drive the same (`render/rally/bodies.ts`), and stars open some (`STARS`). What a runner sits in is `render/vehicle.ts`. `rideOf(game)` asks for either: no island is drawn, and the camera rides along (`sea/ride.ts`).
 - **🫐 Moosiseiklus** (`sim/quest/`, `doc/plan/12-adventures.md`): on the 🏆 card. An adventure on the living, shared island: wash the animals that are in jam (`wash`, 💦 or a tap),
   then the Jam King, and pick up stars that open hats (`wear`, 🎩). It is not "aside": the rest of the island goes on, and `world.quest` is run by every page. It is not saved, only
   `world.album` (friends, stars, rounds) and `Player.hat`. Nobody loses and there is no clock. The page: `input/questTool.ts`, `ui/QuestHud.svelte`, `render/quest/`. A race pauses it.

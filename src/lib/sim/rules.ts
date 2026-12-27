@@ -1,3 +1,4 @@
+import type { RoadKind } from '#lib/shared/garage.ts';
 import type { ObjectInstance, RaceKind, Rot, Size, Vec3 } from '#lib/shared/save.ts';
 import { LETTERS } from '#lib/shared/learning.ts';
 import { runTap } from './catalog/actions.ts';
@@ -63,7 +64,14 @@ export type Command =
 	| { t: 'stopRobots' } // ✋
 	| { t: 'dropLetter'; letter: string; at: Vec3; color: number } // a letter the child knew (sim/letters.ts)
 	| { t: 'chooseAvatar'; look: number; color: number }
-	| { t: 'startRace'; kind: RaceKind; level: number; friend?: Runner; goal?: number } // 0..2, and again while one goes on
+	| {
+			t: 'startRace';
+			kind: RaceKind;
+			level: number;
+			friend?: Runner;
+			goal?: number;
+			road?: RoadKind;
+	  } // 0..2, and again while one goes on
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
@@ -266,7 +274,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'chooseAvatar':
 			return chooseAvatar(world, by, cmd.look, cmd.color) ? null : 'badAvatar';
 		case 'startRace':
-			return startRace(world, by, cmd.kind, cmd.level, cmd.friend, cmd.goal);
+			return startRace(world, by, cmd.kind, cmd.level, cmd.friend, cmd.goal, cmd.road);
 		case 'friendAt':
 			friendAt(world, cmd.at, cmd.has, cmd.done);
 			return null;

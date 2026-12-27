@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
+	import { touch } from '#lib/input/touch.ts';
 	import { palette } from '#lib/render/palette.ts';
 	import type { RaceKind } from '#lib/shared/save.ts';
-	import { SIDE_COLORS } from '#lib/sim/course.ts';
 	import { GAMES } from '#lib/sim/races/index.ts';
 	import { rideOf } from '#lib/sim/races/types.ts';
 	import Face from './Face.svelte';
@@ -24,15 +24,19 @@
 
 	const race = $derived(view.race);
 	const faces = $derived(race ? ['me', `robot.${GAMES[race.kind].rival}`] : []);
-	const css = (lane: number) =>
-		`#${palette.blocks[SIDE_COLORS[lane]].toString(16).padStart(6, '0')}`;
+	const css = (color: number) => `#${palette.blocks[color].toString(16).padStart(6, '0')}`;
+	/** 📯 is the jump of a car (sim/races/rally.ts), so Space honks too. Held a moment: the world ticks more slowly than the screen. */
+	function honk() {
+		touch.jump = true;
+		setTimeout(() => (touch.jump = false), 120);
+	}
 </script>
 
 {#if race}
 	<div class="bars">
 		{#each race.done as done, lane (lane)}
 			<div class="bar" data-testid="race-bar-{lane}" data-done={done}>
-				<div class="cells" style:--color={css(lane)}>
+				<div class="cells" style:--color={css(race.colors[lane])}>
 					{#each { length: race.goals[lane] }, i (i)}
 						<i class={{ full: race.goals[lane] - i <= done }}></i>
 					{/each}
@@ -50,6 +54,18 @@
 		{#key race.left}<div class="count" data-testid="race-count">{race.left}</div>{/key}
 	{:else if race.step === 'run'}
 		<Hand marks={['race']} {where} up={race.close} />
+		{#if race.horn}
+			<button
+				class="horn"
+				data-testid="race-horn"
+				data-read="ui.horn"
+				aria-label={et.ui.horn}
+				title={et.ui.horn}
+				onpointerdown={honk}
+			>
+				📯
+			</button>
+		{/if}
 	{:else}
 		<div
 			class={{ end: true, aside: rideOf(GAMES[race.kind]) }}
@@ -205,6 +221,18 @@
 	}
 	button:active {
 		background: rgb(255 184 112 / 0.9);
+	}
+	/* Where the jump button of a touch screen is (Joystick.svelte). */
+	.horn {
+		position: fixed;
+		right: max(28px, env(safe-area-inset-right));
+		bottom: max(28px, env(safe-area-inset-bottom));
+		width: 102px;
+		height: 102px;
+		border-radius: 50%;
+		background: rgb(255 223 107 / 0.95);
+		font-size: 48px;
+		z-index: 1;
 	}
 	.leave {
 		position: fixed;

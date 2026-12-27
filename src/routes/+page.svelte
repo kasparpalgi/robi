@@ -17,6 +17,7 @@
 	import ChallengeCard from '#lib/ui/ChallengeCard.svelte';
 	import DoorCard from '#lib/ui/DoorCard.svelte';
 	import FindHud from '#lib/ui/FindHud.svelte';
+	import GarageCard from '#lib/ui/GarageCard.svelte';
 	import FriendCard from '#lib/ui/FriendCard.svelte';
 	import HandsHud from '#lib/ui/HandsHud.svelte';
 	import HatCard from '#lib/ui/HatCard.svelte';
@@ -93,6 +94,10 @@
 			tag={game.tag.start}
 			voyage={game.voyage.start}
 			hats={game.quest.hats}
+		/>{/if}
+	{#if view.garage}<GarageCard
+			tool={game.race.garage}
+			start={() => game?.race.start('rally')}
 		/>{/if}
 	{#if view.match && !view.ending}<MatchHud where={game.where} tool={game.match} />{/if}
 	{#if view.tag && !view.ending}<TagHud where={game.where} tool={game.tag} />{/if}

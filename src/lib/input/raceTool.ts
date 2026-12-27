@@ -12,6 +12,7 @@ import { GAMES, KINDS } from '#lib/sim/races/index.ts';
 import { rideOf } from '#lib/sim/races/types.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import type { Together } from '#lib/together.ts';
+import { createGarageTool } from './garageTool.ts';
 
 const TELL = 0.1; // seconds between two words about where this player runs
 const INVITED: Partial<Record<Game, string>> = {
@@ -32,6 +33,7 @@ export function createRaceTool(
 	reads: () => Reads,
 	handsWithRobot: () => void
 ) {
+	const garage = createGarageTool(world, who);
 	let losses = 0; // against a friend, in a row
 	let ease = 0; // how much less this player needs, after two of them
 	let telling = false;
@@ -86,8 +88,9 @@ export function createRaceTool(
 		closePanels();
 		view.invite = null;
 		view.waiting = kind;
-		const runner = { look, color, level: view.stars, goal, reads: reads() };
-		if (!(await together?.say({ t: 'invite', kind, runner }))) view.waiting = null;
+		const { car, road } = world.garage;
+		const runner = { look, color, level: view.stars, goal, reads: reads(), car };
+		if (!(await together?.say({ t: 'invite', kind, runner, road }))) view.waiting = null;
 	}
 
 	/** Out of the race with a friend, or no to one. */
@@ -106,15 +109,18 @@ export function createRaceTool(
 			if (world.race?.step !== 'run' && !world.intro)
 				voice.say(INVITED[msg.kind] ?? 'kopp.invited', 'kopp', true);
 		}
-		if (msg.t === 'uninvited') view.invite = null;
+		if (msg.t === 'uninvited') {
+			if (view.invite && view.garage) closePanels(); // this player was choosing a car for it
+			view.invite = null;
+		}
 		if (msg.t === 'start') {
-			const { kind, me, friend } = msg;
+			const { kind, me, friend, road } = msg;
 			view.waiting = view.invite = null;
 			// Somebody of the family has begun football or tag meanwhile, or all are on the second island.
 			if (laid(world)) return void together?.say({ t: 'leave' });
 			view.rival = 'friend';
 			deselect();
-			act(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend });
+			act(world, { t: 'startRace', kind, level: me.level, goal: me.goal, friend, road });
 			closePanels();
 			voice.hush();
 		}
@@ -132,6 +138,7 @@ export function createRaceTool(
 
 	return {
 		hear,
+		garage,
 		/** 🏆: a picture of every race and the stars won. It begins with the one that has the fewest. */
 		open() {
 			const open = view.challenge;
@@ -153,9 +160,11 @@ export function createRaceTool(
 			choose(kind);
 		},
 		choose,
-		/** ▶ on the card, or 🔁. */
+		/** ▶ on the card or in the garage, or 🔁. From the card, the way to the rally goes through the garage. */
 		start(kind: Game) {
-			if (kind === 'find' || (view.rival === 'friend' && view.others)) return ask(kind);
+			if (kind === 'rally' && view.challenge) return garage.open();
+			if (kind === 'find' || view.invite?.kind === kind || (view.rival === 'friend' && view.others))
+				return ask(kind);
 			if (kind === 'hands') return handsWithRobot();
 			act(world, { t: 'startRace', kind, level: view.raceLevel }, ({ ok }) => {
 				if (!ok) return sfx.nope();
@@ -163,8 +172,11 @@ export function createRaceTool(
 				voice.hush(); // the countdown starts now
 			});
 		},
-		/** ✔ to a friend who asks. */
-		accept: () => view.invite && ask(view.invite.kind),
+		/** ✔ to a friend who asks. To the rally one takes a car first. */
+		accept() {
+			if (view.invite?.kind === 'rally') garage.open();
+			else if (view.invite) void ask(view.invite.kind);
+		},
 		part,
 		/** ✖: back to the island. */
 		leave() {
@@ -195,6 +207,7 @@ export function createRaceTool(
 				const { kind, level, won } = e;
 				void tell(who, { raced: { kind, level, won } });
 			}
+			if (e.t === 'raceOver' && e.kind === 'rally' && e.won) garage.keep(e.level);
 			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
 			if (e.t === 'racePlace' && e.lane === 0) {
 				if (world.race?.game.car) sfx.star();

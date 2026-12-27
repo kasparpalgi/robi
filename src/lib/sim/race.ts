@@ -1,8 +1,9 @@
+import type { Car, RoadKind, Run } from '#lib/shared/garage.ts';
 import type { RaceKind, RobotId, Vec3 } from '#lib/shared/save.ts';
 import { islandNow, putBack, stand, type Before } from './aside.ts';
 import { LEVELS, learn, speedOf } from './challenge.ts';
 import type { Command, Reason } from './commands.ts';
-import { cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
+import { SIDE_COLORS, cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
 import { playerOf } from './players.ts';
 import { spins } from './races/boat.ts';
 import { GAMES } from './races/index.ts';
@@ -32,9 +33,11 @@ export interface Side {
 	rest: number; // ticks until a robot goes on
 	bump: number; // ticks until its boat can be bumped again (races/boat.ts)
 	swim: number; // how fast Jassu swims, in blocks a second
-	push?: number; // ticks that its car goes faster yet (races/rally.ts), and whether it is in the mud or on the hump
+	push?: number; // ticks that its car goes faster yet (races/rally.ts), and whether it is on soft ground or on the hump
 	wet?: boolean;
 	high?: boolean;
+	goes?: [number, number]; // which way it goes, for the ice
+	horn?: number; // ticks until it honks again
 }
 
 /** A runner on another computer. The number of stars is its own, so a grown-up can have it harder than a child. */
@@ -43,6 +46,7 @@ export interface Runner {
 	color: number;
 	level: number;
 	goal: number;
+	car?: Car; // for the rally
 }
 export interface Friend extends Runner {
 	pos: [number, number, number]; // feet
@@ -61,6 +65,11 @@ export interface Race {
 	friend: Friend | null; // who runs in lane 1, when it is not a robot
 	winner: number | null; // a lane
 	dog?: { pos: [number, number, number]; lane: number; left: number }; // Jassu: whom he swims after, and for how many ticks yet
+	// The rally's (races/rally.ts):
+	road: RoadKind;
+	cars: [Car, Car]; // of each lane
+	cones: Record<string, number>; // which ones lie about (`lane.number`), and until which tick
+	run: Run; // where the child's car has been
 	before: Before; // the island without the race
 }
 
@@ -70,6 +79,12 @@ export const inRace = (race: Race, { t }: Command, by: string) =>
 	(by === race.by &&
 		['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace', 'startFind'].includes(t));
 
+/** Kopp drives a yellow buggy, or a light blue one against somebody in yellow. */
+const koppsCar = ({ color }: Car): Car => ({
+	kind: 'buggy',
+	color: SIDE_COLORS[color === SIDE_COLORS[1] ? 0 : 1]
+});
+
 /** For the player `by`, against the robot, or against a `friend`: then `goal` is what this player needs. */
 export function startRace(
 	world: World,
@@ -77,7 +92,8 @@ export function startRace(
 	kind: RaceKind,
 	level: number,
 	friend?: Runner,
-	goal = LEVELS[kind]?.[level]?.goal
+	goal = LEVELS[kind]?.[level]?.goal,
+	road = world.garage.road
 ): Reason | null {
 	if (world.intro) return 'notYet';
 	if (!Object.hasOwn(GAMES, kind) || !LEVELS[kind][level]) return 'unknownRace';
@@ -106,6 +122,10 @@ export function startRace(
 		],
 		friend: null,
 		winner: null,
+		road,
+		cars: [world.garage.car, friend?.car ?? koppsCar(world.garage.car)],
+		cones: {},
+		run: [],
 		before: islandNow(world)
 	};
 	const startOf = (lane: number): Player['pos'] => {

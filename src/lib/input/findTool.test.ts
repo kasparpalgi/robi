@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Car } from '#lib/shared/garage.ts';
 import { closePanels, nothingOpen, view } from '#lib/game.svelte.ts';
 import { createHub } from '#lib/server/together.ts';
 import { defOf } from '#lib/sim/catalog/index.ts';
@@ -32,9 +33,16 @@ function setup(friendReads: Reads = null, slow = false) {
 	const tool = createFindTool(world, () => {}, { say } as Together);
 	join('me', (m) => (mine.push(m), tool.hear(m)));
 	const friendGoes = join('friend', (m) => theirs.push(m));
-	const runner = (reads: Reads) => ({ look: 2, color: 3, level: 0, goal: 1, reads });
-	hub.say('me', { t: 'invite', kind: 'find', runner: runner(ALL_LETTERS) });
-	hub.say('friend', { t: 'invite', kind: 'find', runner: runner(friendReads) });
+	const runner = (reads: Reads) => ({
+		look: 2,
+		color: 3,
+		level: 0,
+		goal: 1,
+		reads,
+		car: Car.parse({})
+	});
+	hub.say('me', { t: 'invite', kind: 'find', road: 'forest', runner: runner(ALL_LETTERS) });
+	hub.say('friend', { t: 'invite', kind: 'find', road: 'forest', runner: runner(friendReads) });
 	const last = <T extends Hear['t']>(heard: Hear[], t: T) =>
 		heard.findLast((m) => m.t === t) as Extract<Hear, { t: T }>;
 	const things = () => [...world.objects.values()].filter((o) => o.id.startsWith('find-'));

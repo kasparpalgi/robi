@@ -19,13 +19,15 @@ export interface RaceGame {
 	start: number; // z of the runners at the start
 	top: number; // how many blocks up a tap can lead: 0 is only along the ground
 	/** The block on the ground of the course, `off` cells from the middle of a lane. The wall is not its own. */
-	partAt(off: number, dz: number, lane: number): number;
+	partAt(off: number, dz: number, lane: number, race: Race): number;
 	/** Marks on the ground and objects, once the blocks are there. */
 	furnish?(world: World, race: Race): void;
 	/** Something that moves by itself, every tick of the run. */
 	tick?(world: World, race: Race): void;
 	/** How fast the runner of a lane goes just now, where that changes. */
 	pace?(race: Race, lane: number, pos: Point): number;
+	/** Which way it really goes when it wants to go `to` (blocks a second along x and z), where the ground is slippery. */
+	slide?(race: Race, lane: number, pos: Point, to: [number, number]): [number, number];
 	/** What the runner in a lane goes to next, where a tap always finds it. */
 	goalOf(race: Race, lane: number): Point;
 	/** A runner at `pos` takes or brings what it is close enough to. True if it did. */

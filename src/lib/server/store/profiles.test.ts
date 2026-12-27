@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { childOf, secondsLeft } from '#lib/shared/profile.ts';
+import { News, Profile, childOf, secondsLeft } from '#lib/shared/profile.ts';
 import { learn } from '#lib/sim/challenge.ts';
 import { createWorld } from '#lib/sim/island.ts';
 import { toSave } from '#lib/sim/serialize.ts';
@@ -39,6 +39,29 @@ async function before() {
 	save.players[0].avatar = { look: 3, color: 6 };
 	await write('worlds/saar/world.json', { ...save, challenge: { tower: TOWER } });
 }
+
+describe('the garage', () => {
+	it('starts with a blue buggy in the forest, and takes only a car and a run that there can be', () => {
+		const fresh = Profile.parse({ id: 'k1' }).garage;
+		expect(fresh).toEqual({
+			car: { kind: 'buggy', color: 6 },
+			road: 'forest',
+			ghost: false,
+			best: {}
+		});
+		const garage = { car: { kind: 'fire', color: 0 }, road: 'snow', ghost: true };
+		const ran = { road: 'snow', level: 2, run: [40, 465, 40, 450] };
+		expect(News.parse({ garage, ran })).toMatchObject({ garage, ran });
+		for (const bad of [
+			{ garage: { ...garage, car: { kind: 'tank', color: 0 } } },
+			{ garage: { ...garage, road: 'moon' } },
+			{ ran: { ...ran, level: 3 } },
+			{ ran: { ...ran, run: [1, 2, 3] } },
+			{ ran: { ...ran, run: Array(5000).fill(1) } }
+		])
+			expect(News.safeParse(bad).success).toBe(false);
+	});
+});
 
 describe('the first profile', () => {
 	it('has the time, the letters and the stars of the child who has played until now', async () => {

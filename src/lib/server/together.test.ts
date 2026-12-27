@@ -1,3 +1,4 @@
+import { RoadKind, type Car } from '#lib/shared/garage.ts';
 import { describe, expect, it } from 'vitest';
 import type { RaceKind, Vec3 } from '#lib/shared/save.ts';
 import { Say, type Hear } from '#lib/shared/together.ts';
@@ -14,7 +15,14 @@ import { drainEvents, type World } from '#lib/sim/world.ts';
 import { createHub } from './together.ts';
 import { p1 } from '#lib/sim/testing.ts';
 
-const runner = (level = 0, goal = 4) => ({ look: 1, color: 2, level, goal, reads: null });
+const CARS: [Car, Car] = [
+	{ kind: 'truck', color: 9 },
+	{ kind: 'racer', color: 4 }
+];
+const runner = (level = 0, goal = 4, car = CARS[0]) => ({
+	...{ look: 1, color: 2, level, goal },
+	...{ reads: null, car }
+});
 
 function house() {
 	let time = 0;
@@ -214,7 +222,7 @@ describe('who has an island', () => {
 });
 
 describe('an invitation', () => {
-	const invite = { t: 'invite', kind: 'chest', runner: runner() } as const;
+	const invite = { t: 'invite', kind: 'chest', road: 'snow', runner: runner() } as const;
 
 	it('is heard by the others, also by one who comes later, and can be taken back', () => {
 		const { open } = house();
@@ -240,6 +248,7 @@ describe('an invitation', () => {
 		expect(a.last('start')).toEqual({
 			t: 'start',
 			kind: 'chest',
+			road: 'snow',
 			me: runner(),
 			friend: runner(2, 5)
 		});
@@ -284,18 +293,31 @@ describe('two islands race through the server', () => {
 		apply(w, { t: 'walkTo', at: kind === 'tower' ? tower : [x, y, z] });
 	}
 
-	function race(kind: RaceKind, slow: [number, number], levels: [number, number] = [0, 0]) {
+	function race(
+		kind: RaceKind,
+		slow: [number, number],
+		levels: [number, number] = [0, 0],
+		road: RoadKind = 'forest'
+	) {
 		const { open } = house();
 		const worlds = [island(2026), island(7)]; // the course is not at the same place
 		const before = worlds.map(saved);
 		const pages = [open('a'), open('b', 'teine')];
-		for (const [i, p] of pages.entries())
-			p.say({ t: 'invite', kind, runner: runner(levels[i], LEVELS[kind][levels[i]].goal) });
 		for (const [i, p] of pages.entries()) {
-			const { me, friend } = p.last('start')!;
-			const cmd = { t: 'startRace', kind, level: me.level, goal: me.goal, friend } as const;
+			const goal = LEVELS[kind][levels[i]].goal;
+			worlds[i].garage.car = CARS[i];
+			// The one who asks has chosen the road.
+			const said = { runner: runner(levels[i], goal, CARS[i]), road: i ? 'forest' : road } as const;
+			p.say({ t: 'invite', kind, ...said });
+		}
+		for (const [i, p] of pages.entries()) {
+			const { me, friend, road } = p.last('start')!;
+			const cmd = { t: 'startRace', kind, level: me.level, goal: me.goal, friend, road } as const;
 			expect(apply(worlds[i], cmd).ok).toBe(true);
 		}
+		// Both see the car that the other one has chosen, on the same road.
+		for (const [i, w] of worlds.entries())
+			expect(w.race).toMatchObject({ road, cars: [CARS[i], CARS[1 - i]] });
 		const read = [pages[0].heard.length, pages[1].heard.length];
 		const says: string[][] = [[], []];
 		const far = [0, 0]; // how far a friend is drawn from where it really is
@@ -335,6 +357,10 @@ describe('two islands race through the server', () => {
 		for (const lines of first.says)
 			expect(lines.filter((l) => l.endsWith('Cheer'))).toHaveLength(1);
 		expect(race(kind, [70, 10]).lanes).toEqual([1, 0]);
+	});
+
+	it.each(RoadKind.options)('the rally goes on the road of the one who asked: %s', (road) => {
+		expect(race('rally', [10, 70], [0, 0], road).lanes).toEqual([0, 1]);
 	});
 
 	it('more stars are harder for that player only', () => {

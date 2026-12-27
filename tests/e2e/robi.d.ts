@@ -81,7 +81,15 @@ interface Robi {
 			sides: { done: number }[];
 			winner: number | null;
 			friend: { pos: [number, number, number] } | null;
+			road: string;
+			cars: { kind: string; color: number }[];
 		} | null;
+		garage: {
+			car: { kind: string; color: number };
+			road: string;
+			ghost: boolean;
+			best: Record<string, number[][]>;
+		};
 		intro: { step: string; wait: number; target?: string } | null;
 		objects: Map<
 			string,

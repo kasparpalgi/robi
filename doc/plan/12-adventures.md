@@ -21,7 +21,7 @@ and what it brings (animals, hats) stays on the island.
 | Soccer | a ball, two goals, robots in the free places. First to three, and then both sides cheer | **048, built** |
 | Infection (tag) | "Kull": who is caught gets jam on, and catches too. The robots play as well | **049, built** |
 | Vehicles ridden together | one drives, the other sits beside and has the water. A ramp, cones and a puddle to drive over, round and through | **050, built** |
-| Racing in cars | a rally of one to three laps on a forest road, against Kopp or a friend | **059, built** |
+| Racing in cars | a rally of one to three laps in the forest, on snow or in the desert at night, in a car of one's own from the garage, against Kopp or a friend | **059, 060, built** |
 | Secret places, other worlds | a boat trip to a second island, all together: snow, and three secret places with something to bring home. One can build there, and go down the mountain on a sledge | **051, 054, built** |
 | Rock, paper, scissors | kivi, paber, käärid: a quick one, both choose at the same moment | **052, built** |
 | Super Bear Fighters | **not taken.** Two people who hit each other is what 06 rules out. The Jam King is the fight, on the same side | none |

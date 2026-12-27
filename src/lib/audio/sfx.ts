@@ -90,10 +90,17 @@ export const sfx = {
 	squirt: () => blip(1500 + Math.random() * 500, 500, 0.09, 'triangle', 0.05),
 	star: () => [880, 1320, 1760].forEach((f, i) => setTimeout(() => blip(f, f, 0.16), i * 70)),
 	splat: () => (blip(170, 45, 0.35, 'square', 0.08), blip(700, 90, 0.3, 'triangle', 0.12)),
-	// The rally: the arrows, the mud and the hump.
+	// The rally: the arrows, the soft ground, the hump, a cone and 📯.
 	push: () => blip(260, 1500, 0.45, 'sawtooth', 0.05),
 	mud: () => blip(220, 60, 0.3, 'square', 0.06),
+	ice: () => blip(1900, 900, 0.4, 'sine', 0.06),
+	sand: () => blip(320, 110, 0.35, 'sawtooth', 0.04),
 	jump: () => blip(280, 760, 0.4, 'triangle', 0.14),
+	cone: () => blip(520, 180, 0.12, 'square', 0.07),
+	horn: () =>
+		[0, 170].forEach((ms) =>
+			setTimeout(() => [392, 494].forEach((f) => blip(f, f, ms ? 0.4 : 0.14, 'sawtooth', 0.07)), ms)
+		),
 	// Football: a kick, and the ball against a wall.
 	kick: () => blip(190, 60, 0.13, 'triangle', 0.3),
 	thud: () => blip(130, 70, 0.08, 'sine', 0.12),
