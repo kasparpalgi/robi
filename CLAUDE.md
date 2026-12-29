@@ -20,6 +20,8 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Voices**: every Estonian string lives in `src/lib/i18n/` and has a recording in `static/voice/`. After adding or
   changing one, run `npm run voices` (needs ffmpeg and the internet; records only what changed), or `npm test` fails.
   A button says its name when it has `data-say="<voice id>"`. A robot speaks with `voice.say('kopp.done1')`.
+- **Music** (`audio/music.ts`, `ui/Music.svelte`): one of the three songs in `static/` plays once while `WhoPlays` or `AvatarPicker` is up, the next one the next time
+  (the turn is in `localStorage`). Where the browser allows no sound before a tap, a 🎵 waits for one.
 - **Rule**: `src/lib/sim/` is pure TypeScript (no three, svelte or DOM). `tests/sim-purity.test.ts` fails on any
   `three`, `svelte` or `$app/*` import there. The world changes only through sim commands,
   and an AI plan is data that the simulation validates (`doc/plan/04-ai-agents.md`).

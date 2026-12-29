@@ -44,6 +44,7 @@
 	import WishCard from '#lib/ui/WishCard.svelte';
 	import WritingCard from '#lib/ui/WritingCard.svelte';
 	import SessionEnd from '#lib/ui/SessionEnd.svelte';
+	import Music from '#lib/ui/Music.svelte';
 	import WhoPlays from '#lib/ui/WhoPlays.svelte';
 
 	let canvas: HTMLCanvasElement;
@@ -145,6 +146,7 @@
 {#if game && view.intro}
 	<Onboarding where={game.where} open={game.orders.open} buildNow={game.orders.buildNow} />
 {/if}
+{#if who || picking}<Music />{/if}
 {#if who}<WhoPlays {...who} />{/if}
 {#if picking}<AvatarPicker pick={picking} />{/if}
 {#if photos}<SessionEnd {photos} />{/if}
