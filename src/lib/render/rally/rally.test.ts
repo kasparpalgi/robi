@@ -24,7 +24,7 @@ it('goes through a whole rally, also against a friend, and rests after it', () =
 	for (const [friend, road] of [...roads, [look, 'forest'] as const]) {
 		world.garage.ghost = true;
 		world.garage.best = { [road]: [[40, 465, 40, 450, 40, 440, 40, 430], [], []] };
-		startRace(world, 'p1', 'rally', 0, friend, 6, road);
+		startRace(world, 'p1', 'rally', 0, { friend, goal: 6, road });
 		const now = world.race!;
 		const rally = createRally(world);
 		expect(rally.drawn()!()).toBe(false); // the island waits out of sight

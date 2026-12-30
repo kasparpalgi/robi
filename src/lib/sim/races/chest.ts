@@ -1,8 +1,7 @@
 import { SIDE_COLORS, cellIn } from '../course.ts';
 import { AIR, blockAt, buildingBlock, setBlock, setObject, type World } from '../world.ts';
-import { playerOf } from '../players.ts';
 import type { Race } from '../race.ts';
-import { ahead, near, type RaceGame } from './types.ts';
+import { ahead, near, runnerIn, type RaceGame } from './types.ts';
 
 // "Kes toob enne kulla koju?" Timing: between the chest and home are two gates. They open and shut in
 // turn, so one is always shut, and a runner has to wait for the right moment.
@@ -44,10 +43,7 @@ export const chest: RaceGame = {
 	tick(world, race) {
 		for (const [lane, side] of race.sides.entries()) {
 			const turn = Math.floor(race.wait / side.gate) % 2;
-			const { pos } =
-				side.who === 'friend'
-					? race.friend!
-					: (world.robots.find((r) => r.id === side.who) ?? playerOf(world, race.by));
+			const { pos } = runnerIn(world, race, lane);
 			for (const [i, gate] of GATES.entries()) {
 				const shut = i === turn;
 				if (shut === isShut(world, race, lane, gate)) continue;

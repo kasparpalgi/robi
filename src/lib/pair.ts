@@ -68,6 +68,8 @@ export function createPair(world: World, keys: Keys, off: () => boolean) {
 		if (world.intro || view.visitor || laid(world) || aside(world)) return sfx.nope();
 		face = face ? null : mateFace(world);
 		view.pair = face !== null;
+		view.rival = face ? 'mate' : 'robot'; // the races are against each other now
+		view.stars = view.raceLevel;
 		help = face ? HELP : 0;
 		view.pairHelp = face !== null;
 		bring(face);
@@ -89,6 +91,7 @@ export function createPair(world: World, keys: Keys, off: () => boolean) {
 			const calls = pads[1]?.jump ?? false;
 			if (calls && !ready && !face && !world.intro) toggle();
 			ready = calls;
+			if (world.race?.step === 'run') help = Math.min(help, dt); // out of the way of the course
 			if (help > 0 && (help -= dt) <= 0) view.pairHelp = false;
 			const mine = both(keys.right(), pads[0]);
 			const turns = pads.map((p) => p.look).find((l) => l.x || l.y);

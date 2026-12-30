@@ -1,11 +1,10 @@
 import type { Vec3 } from '#lib/shared/save.ts';
 import { SIDE_COLORS, cellIn, laneBox, widthOf } from '../course.ts';
 import { cellOf, findPath } from '../path.ts';
-import { playerOf } from '../players.ts';
 import { follow } from '../robots/walk.ts';
 import { ROCK, SAND, WATER, buildingBlock, setBlock, setObject, type World } from '../world.ts';
 import type { Race } from '../race.ts';
-import { near, type Point, type RaceGame } from './types.ts';
+import { near, runnerIn, type Point, type RaceGame } from './types.ts';
 
 // "Kes toob enne kastid üle mere?" Steering and dodging: speedboats fetch crates from the island at the far end.
 // In the sea are rocks to go round, a log that drifts from side to side, and Jassu the Rottweiler, who wants to play.
@@ -37,13 +36,6 @@ export function logAt(race: Race, lane: number): Point {
 	return [x + 0.5 + LOG.drift * (2 * Math.abs(t - 1) - 1), y, z + LOG.z];
 }
 
-/** Where the runner of a lane is. */
-const boatAt = (world: World, race: Race, lane: number): Point => {
-	const { who } = race.sides[lane];
-	if (who === 'friend') return race.friend!.pos;
-	return (world.robots.find((r) => r.id === who) ?? playerOf(world, race.by)).pos;
-};
-
 /** Jassu swims after the boat in his lane, as far as his rows go. */
 function swim(world: World, race: Race) {
 	const dog = (race.dog ??= {
@@ -53,7 +45,7 @@ function swim(world: World, race: Race) {
 	});
 	const there = Number(dog.pos[0] > race.at[0] + widthOf(race.game) / 2) === dog.lane; // not on the way
 	if (there && dog.left-- <= 0) [dog.lane, dog.left] = [1 - dog.lane, JASSU.stays];
-	const [bx, , bz] = boatAt(world, race, dog.lane);
+	const [bx, , bz] = runnerIn(world, race, dog.lane).pos;
 	const [x, y, z] = dog.pos;
 	const row = Math.min(race.at[2] + JASSU.to, Math.max(race.at[2] + JASSU.from, bz));
 	const step = race.sides[0].swim / 20;
@@ -104,7 +96,7 @@ export const boat: RaceGame = {
 		for (const [lane, side] of race.sides.entries()) {
 			if (side.bump > 0) side.bump--;
 			if (side.bump || side.who === 'friend') continue; // a friend's boat is bumped on its own computer
-			const pos = boatAt(world, race, lane);
+			const { pos } = runnerIn(world, race, lane);
 			const log = logAt(race, lane);
 			const byDog = near(pos, race.dog!.pos, JASSU.reach);
 			if (!byDog && (Math.abs(pos[0] - log[0]) > 1.1 || Math.abs(pos[2] - log[2]) > 0.7)) continue;

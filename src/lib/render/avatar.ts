@@ -5,7 +5,7 @@ import { nameOf } from '#lib/names.ts';
 import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
 import type { Friend } from '#lib/sim/race.ts';
-import { rideOf } from '#lib/sim/races/types.ts';
+import { rideOf, roleOf } from '#lib/sim/races/types.ts';
 import { inJam } from '#lib/sim/tag/tag.ts';
 import type { Player, World } from '#lib/sim/world.ts';
 import { avatarBody } from './avatarBody.ts';
@@ -186,7 +186,7 @@ export function createAvatars(world: World, rides: Rides) {
 				else if (seat) figure.sit(dt, seat, dirty?.pos);
 				else figure.walk(dt, player.pos, player.away, dirty?.pos, onDeck);
 				figure.gear.show(dt, Boolean(quest), quest ? one.jam : inJam(world, id) ? COAT : 0);
-				const who = id === world.race?.by ? 'child' : null;
+				const who = world.race && roleOf(world.race, id);
 				figure.vehicle.show(world, who, dt);
 				figure.group.visible = !world.race || !rideOf(world.race.game) || who !== null; // the others stay on the island
 				showCarried(figure.load, world, who);

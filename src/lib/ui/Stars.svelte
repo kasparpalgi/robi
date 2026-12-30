@@ -2,7 +2,7 @@
 	import { view } from '#lib/game.svelte.ts';
 	import { et } from '#lib/i18n/et.ts';
 
-	// How hard this player has it against a friend. Each one chooses their own, so a grown-up can take ⭐⭐⭐.
+	// How hard this player has it against a friend, or both who play at this computer. Each one chooses their own, so a grown-up can take ⭐⭐⭐.
 </script>
 
 <div class="stars">

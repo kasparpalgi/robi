@@ -51,7 +51,7 @@ it('opens a car only with enough stars from the races', () => {
 
 it('keeps a won run for its road and its stars. A guest’s is not written down', () => {
 	const w = world();
-	startRace(w, 'p1', 'rally', 1, undefined, undefined, 'desert');
+	startRace(w, 'p1', 'rally', 1, { road: 'desert' });
 	w.race!.run.push(40, 465, 40, 440);
 	createGarageTool(w, 'k1').keep(1);
 	const { run } = w.race!;

@@ -76,6 +76,7 @@ export type GameEvent =
 			cone?: number;
 	  } // a rally car on the arrows, on soft ground, off the hump, against a cone, and 📯
 	| { t: 'raceOver'; kind: RaceKind; level: number; won: boolean } // against a robot
+	| { t: 'pairOver'; lane: number } // two at one computer: who has won
 	// The adventure (quest/): its next step, water on something, something clean, a star, and the king's landing
 	| { t: 'questStep'; step: Quest['step'] }
 	| { t: 'questOver'; won: boolean }

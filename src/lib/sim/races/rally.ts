@@ -8,7 +8,7 @@ import { AIR, buildingBlock, type GameEvent, type World } from '../world.ts';
 import type { Race } from '../race.ts';
 import { HOME, ROADS, isIn, type Patch } from './roads.ts';
 import { writeDown } from './run.ts';
-import type { Point, RaceGame } from './types.ts';
+import { playerIn, runnerIn, type Point, type RaceGame } from './types.ts';
 
 // "Kes jõuab enne finišisse?" Driving: rally cars go along a road (roads.ts) through every gate to the far end, and back again.
 // The middle of the road always leads there. Who steers does better: round the soft ground, and over the arrows that give a push.
@@ -84,25 +84,25 @@ export const rally: RaceGame = {
 	},
 	/** The soft ground, the arrows, the hump, the cones and the horn. A friend's car meets the first three on its own computer. */
 	tick(world, race) {
-		const runner = playerOf(world, race.by);
 		const { soft, arrows, hump } = roadOf(race);
-		writeDown(race, runner.pos);
+		writeDown(race, playerOf(world, race.by).pos);
 		for (const [lane, side] of race.sides.entries()) {
 			const tell = (trick: Trick, cone?: number) =>
 				world.events.push({ t: 'raceTrick', lane, trick, cone });
-			const body = side.who === 'child' ? runner : world.robots.find((r) => r.id === side.who);
-			touchCones(race, lane, (body ?? race.friend!).pos, (cone) => tell('cone', cone));
-			if (!body) continue;
+			const { pos } = runnerIn(world, race, lane);
+			touchCones(race, lane, pos, (cone) => tell('cone', cone));
+			if (side.who === 'friend') continue;
 			if (side.push) side.push--;
-			if (on(arrows, race, lane, body.pos)) {
+			if (on(arrows, race, lane, pos)) {
 				if (!side.push) tell('push');
 				side.push = PUSH.ticks;
 			}
-			const wet = isSoft(race, lane, body.pos);
+			const wet = isSoft(race, lane, pos);
 			if (wet && !side.wet) tell(soft.is);
 			side.wet = wet;
-			const top = Math.abs(body.pos[2] - race.at[2] - hump) < 0.5;
-			if (body !== runner) {
+			const top = Math.abs(pos[2] - race.at[2] - hump) < 0.5;
+			const runner = playerIn(world, race, lane);
+			if (!runner) {
 				if (top && !side.high) tell('jump');
 				side.high = top;
 				continue;

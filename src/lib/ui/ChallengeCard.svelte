@@ -9,7 +9,7 @@
 
 	// 🏆: a picture of every race and the stars won in it, so the child sees what is left. The first tap on
 	// a picture says what to do there, and ▶ starts it. How hard it is, the parent chooses at /vanem.
-	// When another computer has the game open too, the race can be against the friend there.
+	// When another computer has the game open too, the race can be against the friend there, and when two play at this one, against each other.
 	// So can rock, paper, scissors (shared/hands.ts), and "Loe ja leia", which needs two. The adventure with the animals in jam (sim/quest/) comes first, with the friends
 	// it has brought so far, and 🎩 has the hats that its stars open. Then the second island (sim/voyage/), football (sim/match/)
 	// and tag (sim/tag/), which are for everybody on the island too.
@@ -31,6 +31,12 @@
 		hats: () => void;
 	} = $props();
 
+	const RIVALS = { robot: '🤖', mate: '👥', friend: '🧑‍🤝‍🧑' };
+	const rivals = $derived(
+		(['robot', 'mate', 'friend'] as const).filter(
+			(who) => who === 'robot' || (who === 'mate' ? view.pair : view.others)
+		)
+	);
 	const mayBegin = $derived(view.door !== 'in'); // on the child's island, the child begins what everybody plays
 	const HOW: Record<RaceKind, string> = {
 		tower: '🧱➜🦘➜🗼',
@@ -100,26 +106,27 @@
 {/snippet}
 
 <div
-	class={{ card: true, row: view.others }}
+	class={{ card: true, row: rivals.length > 1 }}
 	style:--n={KINDS.length + 1 + 4 * Number(mayBegin) + Number(view.others > 0)}
 	data-testid="challenge"
 >
 	<div class="cards">
-		{#if view.others}
+		{#if rivals.length > 1}
 			<div class="against">
-				{#each ['robot', 'friend'] as const as who (who)}
+				{#each rivals as who (who)}
+					{const name = who === 'mate' ? 'pair' : who}
 					<button
 						class={{ on: view.rival === who }}
 						data-testid="against-{who}"
-						data-say="ui.{who}"
-						aria-label={et.ui[who]}
-						title={et.ui[who]}
+						data-say="ui.{name}"
+						aria-label={et.ui[name]}
+						title={et.ui[name]}
 						onclick={() => (view.rival = who)}
 					>
-						{who === 'robot' ? '🤖' : '🧑‍🤝‍🧑'}
+						{RIVALS[who]}
 					</button>
 				{/each}
-				{#if view.rival === 'friend'}<Stars />{/if}
+				{#if view.rival !== 'robot'}<Stars />{/if}
 			</div>
 		{/if}
 		{#if mayBegin}

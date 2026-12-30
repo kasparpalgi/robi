@@ -92,3 +92,96 @@ test('two controllers: A on the second one brings the second player', async ({ p
 	expect(far(await at(page, 'p1'), still)).toBeLessThan(0.1);
 	expect(errors).toEqual([]);
 });
+
+/** Every block and object of the island, the stars, and where the two stand. */
+const island = (page: Page) =>
+	page.evaluate(() => {
+		const { blocks, objects, challenge, players } = window.robi.world;
+		const sorted = [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+		let hash = 0;
+		for (const b of blocks) hash = (hash * 31 + b) | 0;
+		const two = ['p1', 'p1b'].map((id) => players.get(id)?.pos.map((v) => Math.round(v * 10)));
+		return JSON.stringify([hash, sorted, challenge, two]);
+	});
+const step = (page: Page) => page.evaluate(() => window.robi.world.race?.step ?? null);
+/** The two of them, with their race on the way. */
+async function race(page: Page, kind: string) {
+	await page.getByTestId('pair-button').click();
+	await expect.poll(() => at(page, 'p1b'), { timeout: LATER }).toHaveLength(3);
+	await page.waitForTimeout(1500);
+	const before = await island(page);
+	await page.getByTestId('race-button').click();
+	await expect(page.getByTestId('against-mate')).toHaveClass(/on/);
+	await page.screenshot({ path: 'test-results/pair/card.png' });
+	const card = page.getByTestId(`race-${kind}`);
+	if (await card.getByTestId('race-start').isHidden()) await card.click();
+	await card.click();
+	if (kind === 'rally') await page.getByTestId('garage-start').click();
+	await expect.poll(() => step(page), { timeout: LATER }).toBe('run');
+	return before;
+}
+
+for (const kind of ['tower', 'carrots', 'chest', 'boat', 'rally'])
+	test(`${kind}: the grown-up runs with WASD and the child with a controller, then the other way round`, async ({
+		page
+	}) => {
+		test.setTimeout(240_000);
+		const errors = await open(page);
+		const before = await race(page, kind);
+		await expect(page.getByTestId('pair-help')).toHaveCount(0); // it does not cover the course
+		let [child, adult] = [await at(page, 'p1'), await at(page, 'p1b')];
+		await page.keyboard.down('KeyD');
+		await moved(page, 'p1b', adult).toBeGreaterThan(0.5);
+		await page.keyboard.up('KeyD');
+		expect(far(await at(page, 'p1'), child)).toBeLessThan(0.1);
+		await hold(page, 0, [-1, 0, 0, 0]);
+		await moved(page, 'p1', child).toBeGreaterThan(0.5);
+		await hold(page, 0, [0, 0, 0, 0]);
+		expect(await seen(page)).toBe(true);
+		await page.screenshot({ path: `test-results/pair/${kind}.png` });
+
+		[child, adult] = [await at(page, 'p1'), await at(page, 'p1b')];
+		await page.keyboard.down('ArrowRight');
+		await hold(page, 1, [-1, 0, 0, 0]);
+		await moved(page, 'p1', child).toBeGreaterThan(0.5);
+		await moved(page, 'p1b', adult).toBeGreaterThan(0.5);
+		await page.keyboard.up('ArrowRight');
+		await hold(page, 1, [0, 0, 0, 0]);
+		await page.getByTestId('race-leave').click();
+		await expect.poll(() => island(page), { timeout: LATER }).toBe(before);
+		expect(errors).toEqual([]);
+	});
+
+test('the rally: the grown-up drives to the finish while the child stands, both in the picture, and the stars stay', async ({
+	page
+}) => {
+	test.setTimeout(400_000);
+	const errors = await open(page);
+	const before = await race(page, 'rally');
+	let key = '';
+	let shot = false;
+	for (let i = 0; (await step(page)) === 'run'; i++) {
+		expect(i).toBeLessThan(2000);
+		// Of the six gates in a lap, three are on the way out and three on the way home.
+		const gate = await page.evaluate(() => (window.robi.world.race?.sides[1].done ?? 0) % 6);
+		const to = gate < 3 ? 'KeyW' : 'KeyS';
+		if (to !== key) {
+			if (key) await page.keyboard.up(key);
+			await page.keyboard.down((key = to));
+		}
+		expect(await seen(page)).toBe(true);
+		if (!shot && to === 'KeyS') {
+			shot = true;
+			await page.screenshot({ path: 'test-results/pair/rally-far.png' });
+		}
+		await page.waitForTimeout(100);
+	}
+	await page.keyboard.up(key);
+	const color = await page.evaluate(() => window.robi.world.players.get('p1b')!.avatar.color);
+	await expect(page.getByTestId('race-champion')).toHaveAttribute('data-color', String(color));
+	await page.waitForTimeout(2500);
+	await page.screenshot({ path: 'test-results/pair/rally-over.png' });
+	await expect.poll(() => step(page), { timeout: LATER }).toBeNull();
+	expect(await island(page)).toBe(before);
+	expect(errors).toEqual([]);
+});

@@ -14,6 +14,7 @@ import { playerOf } from './players.ts';
 import { tickQuest } from './quest/quest.ts';
 import { keepInLane, tickRace } from './race.ts';
 import { spins } from './races/boat.ts';
+import { playerIn } from './races/types.ts';
 import { tickRow } from './robots/row.ts';
 import { tickTag } from './tag/tag.ts';
 import { sledding } from './voyage/sled.ts';
@@ -54,10 +55,13 @@ export function tick(world: World) {
 	if (world.tag) return tickTag(world, (p) => walk(world, p)); // here too
 	if (world.voyage) return tickVoyage(world, (p) => walk(world, p)); // and here
 	tickAsk(world);
-	if (world.race) {
-		const runner = playerOf(world, world.race.by);
+	const { race } = world;
+	if (race) {
 		tickRace(world); // the rest of the island waits
-		if (!world.race || !spins(world.race.sides[0])) walk(world, runner);
+		for (const [lane, side] of race.sides.entries()) {
+			const runner = playerIn(world, race, lane);
+			if (runner && (!world.race || !spins(side))) walk(world, runner, lane);
+		}
 		return keepInLane(world);
 	}
 	if (world.find) return walk(world, playerOf(world, world.find.by)); // here too
@@ -80,8 +84,8 @@ function clock(world: World) {
 
 const STILL: Player['steer'] = { x: 0, z: 0, jump: false };
 
-/** A player walks along the path from walkTo, or where the keys and the stick point. One who is away goes on later. */
-export function walk(world: World, p: Player) {
+/** A player walks along the path from walkTo, or where the keys and the stick point. One who is away goes on later. `lane`: in a race. */
+export function walk(world: World, p: Player, lane = 0) {
 	const { x: sx, z: sz, jump } = p.away ? STILL : p.steer;
 	if (p.seat && !((sx || sz) && onFoot(world, p))) return; // in a car or a boat (drive/)
 	if ((sx || sz) && !sledding(p)) endRide(p); // steering gets off, at the end of the ride
@@ -92,7 +96,7 @@ export function walk(world: World, p: Player) {
 		return;
 	}
 	const { race } = world;
-	const rides = race && (race.game.pace?.(race, 0, p.pos) ?? race.game.boat);
+	const rides = race && (race.game.pace?.(race, lane, p.pos) ?? race.game.boat);
 	const sticky = p.jam > 0 && !pausedBy(world);
 	const speed = rides ?? (sticky ? IN_JAM : WALK_SPEED);
 	const climbs = !world.race && !onField(world);
@@ -105,7 +109,7 @@ export function walk(world: World, p: Player) {
 		vx = sx * speed;
 		vz = sz * speed;
 	} else if (p.path.length && !p.away && !drops) [vx, vz] = alongPath(p, speed, TICK_SECONDS);
-	if (race?.game.slide) [vx, vz] = race.game.slide(race, 0, p.pos, [vx, vz]);
+	if (race?.game.slide) [vx, vz] = race.game.slide(race, lane, p.pos, [vx, vz]);
 	const [x, , z] = p.pos;
 	const stood = p.onGround;
 	moveBody(world, p, vx, vz, jump && !rides && !sticky, TICK_SECONDS, climbs); // in a race the child jumps by itself

@@ -1,7 +1,8 @@
 import type { RobotId, Vec3 } from '#lib/shared/save.ts';
-import type { Race, Side } from '../race.ts';
-import type { Robot, World } from '../world.ts';
+import type { Friend, Race, Side } from '../race.ts';
+import type { Player, Robot, World } from '../world.ts';
 import { hypot } from '../hypot.ts';
+import { mateOf, playerOf } from '../players.ts';
 
 export type Point = readonly [number, number, number];
 
@@ -40,6 +41,24 @@ export interface RaceGame {
 
 /** How fast its runners go when they ride in something. */
 export const rideOf = ({ boat, car }: RaceGame) => boat ?? car;
+
+/** Do two at one computer (lib/pair.ts) run against each other? */
+export const forTwo = ({ sides }: Race) => sides[1].who === 'mate';
+const idOf = ({ by }: Race, { who }: Side) =>
+	who === 'child' ? by : who === 'mate' ? mateOf(by) : null;
+/** What a player runs as, if it is in the race on this page. */
+export const roleOf = (race: Race, id: string) =>
+	race.sides.find((s) => idOf(race, s) === id)?.who ?? null;
+/** The player of this page in a lane, if there is one. */
+export function playerIn(world: World, race: Race, lane: number): Player | null {
+	const id = idOf(race, race.sides[lane]);
+	return id === null ? null : playerOf(world, id);
+}
+/** Whoever runs in a lane. */
+export const runnerIn = (world: World, race: Race, lane: number): Player | Robot | Friend =>
+	playerIn(world, race, lane) ??
+	world.robots.find((r) => r.id === race.sides[lane].who) ??
+	race.friend!;
 
 export const near = ([x, , z]: Point, [gx, , gz]: Point, reach: number) =>
 	hypot(x - gx, z - gz) < reach;

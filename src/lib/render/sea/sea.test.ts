@@ -41,7 +41,7 @@ it('goes through a whole race, also against a friend, and rests after it', () =>
 	const { world } = race();
 	const look = { look: 0, color: 0, level: 0, goal: 2 };
 	for (const friend of [undefined, look]) {
-		startRace(world, 'p1', 'boat', 0, friend);
+		startRace(world, 'p1', 'boat', 0, { friend });
 		const sea = createSeaRace(world);
 		for (const step of ['count', 'run', 'over'] as const) {
 			world.race!.step = step;

@@ -7,12 +7,12 @@ import type { RaceKind } from '#lib/shared/save.ts';
 import { canPlay, type Reads } from '#lib/shared/find.ts';
 import type { Game, Hear } from '#lib/shared/together.ts';
 import { laid } from '#lib/sim/aside.ts';
-import { LEVELS } from '#lib/sim/challenge.ts';
 import { GAMES, KINDS } from '#lib/sim/races/index.ts';
-import { rideOf } from '#lib/sim/races/types.ts';
+import { forTwo, rideOf } from '#lib/sim/races/types.ts';
 import type { GameEvent, World } from '#lib/sim/world.ts';
 import type { Together } from '#lib/together.ts';
 import { createGarageTool } from './garageTool.ts';
+import { createHandicap } from './handicap.ts';
 
 const TELL = 0.1; // seconds between two words about where this player runs
 const INVITED: Partial<Record<Game, string>> = {
@@ -21,7 +21,7 @@ const INVITED: Partial<Record<Game, string>> = {
 };
 
 /**
- * The races (sim/race.ts), against a robot or a friend on another computer: the 🏆 card, its buttons and its sounds.
+ * The races (sim/race.ts), against a robot, the one at the same computer or a friend on another one: the 🏆 card, its buttons and its sounds.
  * How they go against the robots is written down for the child `who`. A friend is asked to "Loe ja leia" (findTool.ts) and to rock, paper, scissors (handsTool.ts) here too:
  * `reads` are the letters that this player knows, and `handsWithRobot` begins that one against Piilu.
  */
@@ -34,8 +34,7 @@ export function createRaceTool(
 	handsWithRobot: () => void
 ) {
 	const garage = createGarageTool(world, who);
-	let losses = 0; // against a friend, in a row
-	let ease = 0; // how much less this player needs, after two of them
+	const [apart, beside] = [createHandicap(), createHandicap()]; // against a friend, and of two at this computer
 	let telling = false;
 	let since = 0;
 	let hums = false; // the motor is on
@@ -83,7 +82,7 @@ export function createRaceTool(
 			return voice.say('kopp.moreLetters', 'kopp', true);
 		const { look, color } = myPlayer(world).avatar;
 		const race = kind === 'find' || kind === 'hands' ? 'tower' : kind; // the friend may ask to a race at the same moment
-		const goal = Math.max(2, LEVELS[race][view.stars].goal - ease);
+		const goal = apart.goal(race, view.stars, 0);
 		act(world, { t: 'leaveRace' }); // the last one may still be on show
 		closePanels();
 		view.invite = null;
@@ -102,7 +101,7 @@ export function createRaceTool(
 	function hear(msg: Hear) {
 		if (msg.t === 'others') {
 			view.others = msg.count;
-			if (!msg.count) view.rival = 'robot';
+			if (!msg.count && view.rival === 'friend') view.rival = 'robot';
 		}
 		if (msg.t === 'invited' && !view.waiting) {
 			view.invite = { kind: msg.kind, runner: msg.runner };
@@ -127,8 +126,7 @@ export function createRaceTool(
 		if (msg.t === 'at') act(world, { t: 'friendAt', at: msg.at, has: msg.has, done: msg.done });
 		if (msg.t === 'won') {
 			act(world, { t: 'raceWon', lane: msg.lane });
-			losses = msg.lane ? losses + 1 : 0;
-			ease = Math.max(0, msg.lane ? ease + Number(losses > 1) : ease - 1);
+			apart.won(msg.lane);
 		}
 		if (msg.t === 'left') {
 			view.waiting = null;
@@ -166,7 +164,12 @@ export function createRaceTool(
 			if (kind === 'find' || view.invite?.kind === kind || (view.rival === 'friend' && view.others))
 				return ask(kind);
 			if (kind === 'hands') return handsWithRobot();
-			act(world, { t: 'startRace', kind, level: view.raceLevel }, ({ ok }) => {
+			const goal = (lane: number) => beside.goal(kind, view.stars, lane);
+			const against =
+				view.rival === 'mate' && view.pair
+					? { level: view.stars, goal: goal(0), mate: goal(1) }
+					: { level: view.raceLevel };
+			act(world, { t: 'startRace', kind, ...against }, ({ ok }) => {
 				if (!ok) return sfx.nope();
 				closePanels();
 				voice.hush(); // the countdown starts now
@@ -196,8 +199,10 @@ export function createRaceTool(
 			const at = myPlayer(world).pos.map((v, i) => v - race.at[i]) as [number, number, number];
 			void together?.say({ t: 'at', at, has, done }).finally(() => (telling = false));
 		},
-		/** The end and the sounds of a race. Only what the child itself takes and brings makes one. */
+		/** The end and the sounds of a race. Only what those at this computer take and bring makes one. */
 		heard(e: GameEvent) {
+			const ours = 'lane' in e && (e.lane === 0 || Boolean(world.race && forTwo(world.race)));
+			if (e.t === 'pairOver') beside.won(e.lane);
 			if (e.t === 'raceCount') {
 				voice.say(`count.${e.left}`);
 				if (e.left) sfx.tap();
@@ -208,14 +213,14 @@ export function createRaceTool(
 				void tell(who, { raced: { kind, level, won } });
 			}
 			if (e.t === 'raceOver' && e.kind === 'rally' && e.won) garage.keep(e.level);
-			if (e.t === 'racePick' && e.lane === 0) sfx.pop();
-			if (e.t === 'racePlace' && e.lane === 0) {
+			if (e.t === 'racePick' && ours) sfx.pop();
+			if (e.t === 'racePlace' && ours) {
 				if (world.race?.game.car) sfx.star();
 				else sfx.plop();
 			}
-			if (e.t === 'raceTrick' && e.lane === 0) sfx[e.trick]();
+			if (e.t === 'raceTrick' && ours) sfx[e.trick]();
 			if (e.t === 'raceBump' && e.by === 'jassu') sfx.bark(); // also when he plays with the robot
-			if (e.t === 'raceBump' && e.lane === 0) sfx.splash();
+			if (e.t === 'raceBump' && ours) sfx.splash();
 			if (e.t === 'robotSays' && /\.(race|boat|rally)(Won|Cheer)$/.test(e.line)) sfx.win();
 		}
 	};

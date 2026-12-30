@@ -2,7 +2,7 @@ import { CylinderGeometry, Group, ConeGeometry } from 'three';
 import { objectBox } from '#lib/sim/collide.ts';
 import { widthOf } from '#lib/sim/course.ts';
 import type { Race } from '#lib/sim/race.ts';
-import { rideOf } from '#lib/sim/races/types.ts';
+import { forTwo, rideOf, runnerIn } from '#lib/sim/races/types.ts';
 import { AIR, SIZE, WATER, blockAt, type GameEvent, type World } from '#lib/sim/world.ts';
 import { FLAGS, createCrowd } from './crowd.ts';
 import { melt } from './melt.ts';
@@ -72,7 +72,7 @@ export function createStands(world: World) {
 	const strings = new Map<number, ReturnType<typeof garland>>(); // by the width of the course
 	let last: Race | null = null;
 	let crowd: ReturnType<typeof createCrowd> | null = null;
-	let hopped = 9; // seconds since the child brought something home
+	let hopped = 9; // seconds since the child (or the one beside it) brought something home
 
 	const seen = () => (world.race && !rideOf(world.race.game) ? world.race : null);
 	function begin(race: Race | null) {
@@ -92,7 +92,8 @@ export function createStands(world: World) {
 	return {
 		group,
 		changed(events: GameEvent[]) {
-			for (const e of events) if (e.t === 'racePlace' && e.lane === 0) hopped = 0;
+			for (const e of events)
+				if (e.t === 'racePlace' && (e.lane === 0 || (last && forTwo(last)))) hopped = 0;
 		},
 		/** Once a frame. `feet`: where the child's own avatar is drawn. */
 		update(dt: number, feet: readonly number[]) {
@@ -101,11 +102,9 @@ export function createStands(world: World) {
 			last = race;
 			if (!race || !crowd) return;
 			hopped += dt;
-			const { who } = race.sides[1];
-			const rival = race.friend ?? world.robots.find((r) => r.id === who);
 			crowd.update(
 				performance.now() / 1000,
-				[feet[2], rival?.pos[2] ?? feet[2]],
+				[feet[2], runnerIn(world, race, 1).pos[2]],
 				race.step === 'over',
 				hopped
 			);

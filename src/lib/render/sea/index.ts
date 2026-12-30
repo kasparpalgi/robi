@@ -2,6 +2,7 @@ import { CylinderGeometry, Group } from 'three';
 import { SIDE_COLORS, widthOf } from '#lib/sim/course.ts';
 import type { Race } from '#lib/sim/race.ts';
 import { logAt } from '#lib/sim/races/boat.ts';
+import { forTwo, runnerIn } from '#lib/sim/races/types.ts';
 import { SAND, WATER, blockAt, isSolid, type GameEvent, type World } from '#lib/sim/world.ts';
 import { palette } from '../palette.ts';
 import { courseView } from '../race.ts';
@@ -46,11 +47,7 @@ export function createSeaRace(world: World) {
 	const seen = () => (world.race?.game.boat ? world.race : null);
 
 	/** Where the runner of a lane is. */
-	const runner = (race: Race, lane: number) => {
-		const { who } = race.sides[lane];
-		if (who === 'friend') return race.friend!.pos;
-		return (world.robots.find((r) => r.id === who) ?? world.players.get(race.by))?.pos;
-	};
+	const runner = (race: Race, lane: number) => runnerIn(world, race, lane).pos;
 
 	function begin(race: Race) {
 		const [x0, y0, z0] = race.at;
@@ -68,7 +65,7 @@ export function createSeaRace(world: World) {
 		bang = 0;
 		for (const [lane, b] of boats.entries()) {
 			b.wake.clear();
-			b.pos = [...(runner(race, lane) ?? race.at)] as V;
+			b.pos = [...runner(race, lane)];
 			[b.yaw, b.speed] = [Math.PI, 0];
 		}
 	}
@@ -76,7 +73,7 @@ export function createSeaRace(world: World) {
 	function sail(race: Race, lane: number, dt: number) {
 		const b = boats[lane];
 		const to = runner(race, lane);
-		if (!to || !dt) return;
+		if (!dt) return;
 		const k = ease(25, dt);
 		const [dx, dz] = [(to[0] - b.pos[0]) * k, (to[2] - b.pos[2]) * k];
 		b.pos = [b.pos[0] + dx, race.at[1], b.pos[2] + dz];
@@ -134,8 +131,8 @@ export function createSeaRace(world: World) {
 				blockAt(world, x, y, z) !== WATER &&
 				!(x === x0 + lane && y === y0 && underPier(z - z0));
 		},
-		/** Once a frame. `feet`: where the child's own avatar is drawn. */
-		update(dt: number, feet: readonly number[]) {
+		/** Once a frame. `feet`: where the child's own avatar is drawn. `aspect`: of the picture. */
+		update(dt: number, feet: readonly number[], aspect = 1) {
 			const race = seen();
 			group.visible = Boolean(race);
 			dusk += ((race?.step === 'over' ? 1 : 0) - dusk) * ease(race ? 1.2 : 4, dt);
@@ -159,7 +156,15 @@ export function createSeaRace(world: World) {
 				rings.update(dt);
 				drops.update(dt, race.at[1] + SURFACE - 0.1);
 			}
-			ride.update(dt, courseView(world) ?? { at: [0, 0, 0], away: 9 }, feet, boats[0].speed);
+			const from = courseView(world) ?? { at: [0, 0, 0], away: 9 };
+			if (race && forTwo(race))
+				ride.both(
+					dt,
+					from,
+					boats.map((b) => b.pos),
+					aspect
+				);
+			else ride.update(dt, from, feet, boats[0].speed);
 		},
 		/** Where the camera rides, once the race has begun. */
 		view: ride.view,
@@ -172,7 +177,7 @@ export function createSeaRace(world: World) {
 			if (!race) return;
 			for (const e of events) {
 				if (e.t !== 'raceBump') continue;
-				const at = runner(race, e.lane)!;
+				const at = runner(race, e.lane);
 				const splash: V = [at[0], race.at[1] + SURFACE + 0.04, at[2]];
 				rings.splash(splash);
 				drops.spray(splash, 36, 3, 5);

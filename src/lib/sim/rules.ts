@@ -19,7 +19,8 @@ import { mateOf, playerOf } from './players.ts';
 import { opened } from './quest/hats.ts';
 import { endQuest, leaveQuest, startQuest } from './quest/quest.ts';
 import { startWash } from './quest/wash.ts';
-import { endRace, friendAt, raceWon, startRace, upToStep, type Runner } from './race.ts';
+import { playerIn } from './races/types.ts';
+import { endRace, friendAt, raceWon, startRace, upToStep, type Against } from './race.ts';
 import type { Point } from './races/types.ts';
 import { assign, sendHome, stopRobots } from './robots/orders.ts';
 import { startRow, type Card } from './robots/row.ts';
@@ -64,14 +65,7 @@ export type Command =
 	| { t: 'stopRobots' } // ✋
 	| { t: 'dropLetter'; letter: string; at: Vec3; color: number } // a letter the child knew (sim/letters.ts)
 	| { t: 'chooseAvatar'; look: number; color: number }
-	| {
-			t: 'startRace';
-			kind: RaceKind;
-			level: number;
-			friend?: Runner;
-			goal?: number;
-			road?: RoadKind;
-	  } // 0..2, and again while one goes on
+	| ({ t: 'startRace'; kind: RaceKind; level: number } & Against) // 0..2, and again while one goes on
 	| { t: 'friendAt'; at: Point; has: boolean; done: number } // the runner on the other computer
 	| { t: 'raceWon'; lane: number } // against a friend
 	| { t: 'leaveRace' }
@@ -275,7 +269,7 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'chooseAvatar':
 			return chooseAvatar(world, by, cmd.look, cmd.color) ? null : 'badAvatar';
 		case 'startRace':
-			return startRace(world, by, cmd.kind, cmd.level, cmd.friend, cmd.goal, cmd.road);
+			return startRace(world, by, cmd.kind, cmd.level, cmd);
 		case 'friendAt':
 			friendAt(world, cmd.at, cmd.has, cmd.done);
 			return null;
@@ -355,7 +349,8 @@ export function walkTo(world: World, p: Player, at: Vec3) {
 	endRide(p); // a tap to walk gets off, at the end of the ride
 	const { race } = world;
 	const field = onField(world);
-	const within = race ? laneBox(race, 0) : field ? grass(field.at) : undefined;
+	const lane = race?.sides.findIndex((_, i) => playerIn(world, race, i) === p) ?? 0;
+	const within = race ? laneBox(race, lane) : field ? grass(field.at) : undefined;
 	p.path = wayTo(world, p, at, within);
 	if (race) p.path = upToStep(p, p.path);
 	p.target = p.path.at(-1) ?? null;

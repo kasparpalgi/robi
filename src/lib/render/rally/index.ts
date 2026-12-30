@@ -3,6 +3,7 @@ import type { RoadKind } from '#lib/shared/garage.ts';
 import { colorOf, widthOf } from '#lib/sim/course.ts';
 import type { Race } from '#lib/sim/race.ts';
 import { isSoft, rally, roadOf } from '#lib/sim/races/rally.ts';
+import { forTwo, runnerIn } from '#lib/sim/races/types.ts';
 import { ROADS } from '#lib/sim/races/roads.ts';
 import { type GameEvent, type World } from '#lib/sim/world.ts';
 import { palette } from '../palette.ts';
@@ -55,11 +56,7 @@ export function createRally(world: World) {
 	const seen = () => (world.race?.game.car ? world.race : null);
 
 	/** Where the runner of a lane is. */
-	const runner = (race: Race, lane: number) => {
-		const { who } = race.sides[lane];
-		if (who === 'friend') return race.friend!.pos;
-		return (world.robots.find((r) => r.id === who) ?? world.players.get(race.by))?.pos;
-	};
+	const runner = (race: Race, lane: number) => runnerIn(world, race, lane).pos;
 
 	function begin(race: Race) {
 		scenery = built.get(race.road) ?? build(race.road);
@@ -76,14 +73,14 @@ export function createRally(world: World) {
 		marks.clear();
 		[bang, rush, honked] = [0, 0, 9];
 		for (const [lane, car] of cars.entries())
-			Object.assign(car, { pos: [...(runner(race, lane) ?? race.at)], yaw: Math.PI, speed: 0 });
+			Object.assign(car, { pos: [...runner(race, lane)], yaw: Math.PI, speed: 0 });
 	}
 
 	/** Its dust and its marks, and flames while it is pushed. */
 	function drive(race: Race, lane: number, dt: number) {
 		const car = cars[lane];
 		const to = runner(race, lane);
-		if (!to || !dt) return;
+		if (!dt) return;
 		const moved = to.map((v, i) => (v - car.pos[i]) * ease(25, dt));
 		car.pos = car.pos.map((v, i) => v + moved[i]) as V;
 		const speed = Math.hypot(moved[0], moved[2]) / dt;
@@ -143,8 +140,8 @@ export function createRally(world: World) {
 		group,
 		/** Which blocks are drawn meanwhile: none, for the road and the forest are drawn here. Null: all. */
 		drawn: () => (seen() ? () => false : null),
-		/** Once a frame. `feet`: where the child's own avatar is drawn. */
-		update(dt: number, feet: readonly number[]) {
+		/** Once a frame. `feet`: where the child's own avatar is drawn. `aspect`: of the picture. */
+		update(dt: number, feet: readonly number[], aspect = 1) {
 			const race = seen();
 			group.visible = Boolean(race);
 			const { evening } = LOOKS[race?.road ?? 'forest'];
@@ -168,7 +165,15 @@ export function createRally(world: World) {
 				if (race.step === 'over') fireworks(race, dt);
 				drops.update(dt, race.at[1]);
 			}
-			ride.update(dt, courseView(world) ?? { at: [0, 0, 0], away: 9 }, feet, cars[0].speed);
+			const from = courseView(world) ?? { at: [0, 0, 0], away: 9 };
+			if (race && forTwo(race))
+				ride.both(
+					dt,
+					from,
+					cars.map((c) => c.pos),
+					aspect
+				);
+			else ride.update(dt, from, feet, cars[0].speed);
 		},
 		/** Where the camera rides, once the race has begun. */
 		view: ride.view,

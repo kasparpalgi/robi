@@ -32,7 +32,7 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   with `tell(who, …)` (`play-clock.ts`). `world.challenge` is the page's own, not in the save or the shared world. The parent's side: `vanem/ChildPanel.svelte` (`?laps=<id>`).
 - **Players** (`sim/players.ts`): `world.players` by id, `p1` (`P1`) is the child whose island it is. `apply(world, cmd, group, by)` says who gives a command.
   On the page use `act(world, cmd, done)` and `myPlayer(world)` from `lib/me.ts`, never `apply`. In `sim/`: `playerOf` for the one who asked, `nearestPlayer` for a robot
-  that looks for the child, `anyone` for whether a place is free. In a race only the runner's commands work (`race.by`). The intro is `p1`'s.
+  that looks for the child, `anyone` for whether a place is free. In a race only the commands of those who run work (`race.by`, and `mate`: only steering). The intro is `p1`'s.
 - **Mine and yours**: each player has their own ↶ (`UndoEntry.by`), and a robot's job is for the one who ordered it (`Job.by`; ✋ stops only those
   while somebody else is there). Every write of a command leaves a mark (`sim/marks.ts`): ↶ puts back only what nobody has written since, and removing
   what another one built the same game day returns `asking` and puts a question in `world.ask` (`sim/ask.ts`, `ui/AskCard.svelte`, command `answer`).
@@ -42,7 +42,9 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
 - **Two at one computer** (`lib/pair.ts`, `doc/plan/10-together.md`): 👥 (or A on a second controller) brings a second player, `mateOf(me)` = this page's id + `b`, with the command `pair`.
   The child keeps the arrow keys and Space, the grown-up always has WASD, Q (jump) and E. ✋ (E, Enter, X on a controller) is `input/action.ts`: kick, chase, wash, or a tap on the nearest thing.
   Xbox controllers (`input/pads.ts`): the first is the child's, the second the grown-up's. `act(…, true)` gives a command as the second one, also on a shared island (`Ask.mate`).
-  The camera shows both, and neither walks further than `LEASH` away. Not for guests, and in a race only the child runs.
+  The camera shows both, and neither walks further than `LEASH` away. Not for guests.
+  In a race the second one is `Side.who: 'mate'` in lane 1 (`startRace` with `mate`: how much they need), and `view.rival` is `mate` as long as two play. No stars are won, and who loses twice needs less (`input/handicap.ts`).
+  Who is in a lane: `runnerIn`, `playerIn` and `roleOf` (`races/types.ts`). In boats and cars the camera shows both and does not turn round (`both()` in `render/sea/ride.ts`).
 - **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`) while one plays alone. A mouse drag turns it only while 👀 (`view.look`)
   is on, and otherwise every mouse press is a tap. A finger always drags. `camera.face()` turns it to what an intro step is about.
   With no other way a tap also walks off an edge (`sim/down.ts`: a child on foot only, not robots, cars, races or the field), but never into a hole.

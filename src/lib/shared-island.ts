@@ -1,11 +1,11 @@
 import { createAhead } from '#lib/ahead.ts';
 import { STOP, createAsks } from '#lib/asks.ts';
-import { me, myPlayer, playAs, showAhead, type Done } from '#lib/me.ts';
+import { me, myMate, myPlayer, playAs, showAhead, type Done } from '#lib/me.ts';
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Say, ToIsland } from '#lib/shared/together.ts';
 import { aside } from '#lib/sim/aside.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
-import { mateOf } from '#lib/sim/players.ts';
+import { mateOf, playerOf } from '#lib/sim/players.ts';
 import { part } from '#lib/sim/company.ts';
 import { TICK_SECONDS, step, tick } from '#lib/sim/tick.ts';
 import { become, hashWhole, readWhole, toWhole, type Whole } from '#lib/sim/whole.ts';
@@ -52,7 +52,7 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 	let entered: (() => void) | null = null;
 
 	let again: { cmd: Command; there: boolean }[] = []; // built while the server was away, at home or on the second island
-	let was: Player | null = null; // this player on the shared island, during a race
+	const was = new Map<string, Player>(); // this page's players on the shared island, during a race
 	const ahead = createAhead(world);
 	const asks = createAsks(
 		say,
@@ -116,7 +116,8 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 			t !== 'alone' && t.orders.some((o) => o.by === me && o.cmd.t === 'join');
 		if (!whole.players.some(([id]) => id === me) && !next.some(joins)) return;
 		become(world, whole);
-		[mode, queue, arrived, was] = ['shared', next, null, null];
+		[mode, queue, arrived] = ['shared', next, null];
+		was.clear();
 		[asked, quiet, acc] = [0, 0, 0];
 		ahead.forget();
 		asks.fresh();
@@ -143,22 +144,27 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 			if (world.find) race({ t: 'leaveFind' }, () => {});
 			if (world.race) race({ t: 'leaveRace' }, () => {}); // the last one is still on show
 			if (mode === 'shared') {
-				give(STOP, () => {}); // for the others it stands still
-				was = { ...myPlayer(world) };
+				give(STOP, () => {}); // for the others they stand still
+				was.set(me, { ...myPlayer(world) });
+				const mate = myMate(world);
+				if (mate) {
+					give(STOP, () => {}, true);
+					was.set(mateOf(me), { ...mate });
+				}
 			}
 		}
 		const before = aside(world);
 		mine(cmd, done);
 		if (before) raceOver();
-		else if (!aside(world)) was = null;
+		else if (!aside(world)) was.clear();
 		void asks.tell();
 	}
 
-	/** Back on the shared island, where this player still is as it was. */
+	/** Back on the shared island, where this page's players still are as they were. */
 	function raceOver() {
 		if (aside(world)) return;
-		if (was) Object.assign(myPlayer(world), was);
-		was = null;
+		for (const [id, p] of was) Object.assign(playerOf(world, id), p);
+		was.clear();
 	}
 
 	function obey({ by, n, cmd }: Order) {

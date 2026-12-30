@@ -23,7 +23,7 @@ import { stillLeads } from '#lib/sim/players.ts';
 import { mayLeave } from '#lib/sim/quest/quest.ts';
 import { goalOf, type Race } from '#lib/sim/race.ts';
 import { colorOf } from '#lib/sim/course.ts';
-import { rideOf } from '#lib/sim/races/types.ts';
+import { forTwo, playerIn, rideOf } from '#lib/sim/races/types.ts';
 import { toHelp } from '#lib/sim/robots/help.ts';
 import type { Idea } from '#lib/sim/robots/ideas.ts';
 import type { JobWord } from '#lib/sim/robots/menu.ts';
@@ -123,8 +123,8 @@ export const view = $state({
 	door: 'shut' as Door, // and play on the child's island, when it is 'in' (input/doorTool.ts)
 	knock: null as Knock | null, // a guest asks to come in
 	others: 0, // how many other computers have the game open
-	rival: 'robot' as 'robot' | 'friend', // who the 🏆 card is against
-	stars: 0, // how hard this player has it against a friend
+	rival: 'robot' as 'robot' | 'mate' | 'friend', // who the 🏆 card is against: `mate` is the one beside me
+	stars: 0, // how hard this player has it against a friend, or both against each other
 	// "May I take this away?": the other player's face and the thing. `mine`: this player is the one who asked.
 	ask: null as ReturnType<typeof askScreen>,
 	waiting: null as Game | null, // a friend has been asked to this
@@ -208,20 +208,25 @@ export const onlyRing = () =>
 	!(view.letter || view.writing || view.making || view.prize || view.hats);
 
 /** What the screen needs to know about a race. */
-const raceScreen = (race: Race) => {
-	const { kind, game, step, wait, level, sides, friend, winner, at } = race;
+const raceScreen = (world: World, race: Race) => {
+	const { kind, game, step, wait, level, sides, winner, at } = race;
+	const two = forTwo(race);
+	const face = ({ look, color }: Avatar) => ({ look, color });
+	const mate = two ? playerIn(world, race, 1)!.avatar : null;
+	const other = race.friend ?? mate;
 	return {
 		kind,
 		step,
 		left: step === 'count' ? 3 - Math.floor(wait / 20) : 0,
 		level,
 		goals: sides.map((s) => s.goal),
-		friend: friend && { look: friend.look, color: friend.color },
-		close: !rideOf(game) && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a camera that rides along turns)
+		friend: other && face(other), // who runs in lane 1, when it is not a robot
+		champion: two && winner !== null ? face(playerIn(world, race, winner)!.avatar) : null, // of the two at this computer
+		close: (two || !rideOf(game)) && goalOf(race, 0)[2] > at[2] + game.depth / 2, // what the child goes to is at the near end (a camera that rides along turns)
 		done: sides.map((s) => s.done),
 		colors: sides.map((_, lane) => colorOf(race, lane)),
 		horn: Boolean(game.car),
-		won: winner === 0
+		won: winner === 0 || (two && winner !== null)
 	};
 };
 
@@ -321,7 +326,7 @@ export function syncView(world: World) {
 	if (m !== view.clock.minute || day !== view.clock.day) view.clock = { day, minute: m };
 	const helpers = ROBOT_IDS.filter((id) => toHelp(world, id));
 	if (helpers.join() !== view.helpers.join()) view.helpers = helpers;
-	const race = world.race && raceScreen(world.race);
+	const race = world.race && raceScreen(world, world.race);
 	if (race ? JSON.stringify(race) !== JSON.stringify(view.race) : view.race?.step !== 'over')
 		view.race = race;
 	const quest = questScreen(world);

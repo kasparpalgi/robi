@@ -73,6 +73,11 @@
 		>
 			{#if race.won}
 				<div class="cup">🏆</div>
+				{#if race.champion}
+					<div class="champion" data-testid="race-champion" data-color={race.champion.color}>
+						<Face {...race.champion} size={96} />
+					</div>
+				{/if}
 				{#if !race.friend}<div class="stars">{'⭐'.repeat(race.level + 1)}</div>{/if}
 			{/if}
 			<div class="buttons">
@@ -191,6 +196,12 @@
 			translate: 0 -14px;
 			rotate: 6deg;
 		}
+	}
+	.champion {
+		display: grid;
+		padding: 8px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.85);
 	}
 	.stars {
 		font-size: 44px;

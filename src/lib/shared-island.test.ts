@@ -8,6 +8,7 @@ import { createWorld } from '#lib/sim/island.ts';
 import { wake } from '#lib/sim/life.ts';
 import { cellOf } from '#lib/sim/path.ts';
 import { playerOf } from '#lib/sim/players.ts';
+import { goalOf } from '#lib/sim/race.ts';
 import { createRng } from '#lib/sim/rng.ts';
 import { findSite, planAt } from '#lib/sim/robots/site.ts';
 import { groundAt } from '#lib/sim/robots/walk.ts';
@@ -382,6 +383,31 @@ describe('what a player does on a shared island', () => {
 		expect(built(a.world)).toBe(1);
 		expect([a, b].map((p) => p.world.challenge.tower.losses)).toEqual([1, 0]);
 		expect(b.hears.filter((t) => t === 'whole')).toHaveLength(1);
+	});
+
+	it('two at one computer race: for the others both stand where they were, also when a key was held', async () => {
+		const { first, second, pass, settle } = house();
+		const a = first();
+		const b = await second();
+		const act2 = (cmd: Command) => a.as(() => act(a.world, cmd, undefined, true));
+		a.give({ t: 'pair', face: { look: 3, color: 6 } });
+		await settle();
+		act2({ t: 'steer', x: 1, z: 0, jump: false });
+		await pass(1);
+		a.give({ t: 'startRace', kind: 'chest', level: 0, goal: 2, mate: 2 });
+		expect(a.world.race!.sides[1].who).toBe('mate');
+		await pass(1);
+		const there = [...playerOf(b.world, 'p1b').pos];
+		for (let i = 0; i < 300 && a.world.race; i++) {
+			if (i % 5 === 0) act2({ t: 'walkTo', at: cellOf(goalOf(a.world.race, 1)) });
+			await pass(1);
+		}
+		expect(a.world.race).toBeNull();
+		await settle();
+		expect(playerOf(b.world, 'p1b').pos).toEqual(there);
+		expect(playerOf(a.world, 'p1b').pos).toEqual(there);
+		expect(hashWhole(a.world)).toBe(hashWhole(b.world));
+		expect(a.world.challenge.chest).toMatchObject({ won: 0, losses: 0 });
 	});
 });
 

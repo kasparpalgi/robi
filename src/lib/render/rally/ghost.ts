@@ -13,7 +13,7 @@ const SEEN = 0.42; // how much of it, at most
 
 /** The run that drives along in this race, if there is one. */
 export function runOf({ garage }: World, race: Race) {
-	if (!garage.ghost || race.friend) return null;
+	if (!garage.ghost || race.sides[1].who !== race.game.rival) return null;
 	const run = garage.best[race.road]?.[race.level];
 	return run?.length ? run : null;
 }

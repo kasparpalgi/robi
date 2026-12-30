@@ -4,16 +4,16 @@ import { islandNow, putBack, stand, type Before } from './aside.ts';
 import { LEVELS, learn, speedOf } from './challenge.ts';
 import type { Command, Reason } from './commands.ts';
 import { SIDE_COLORS, cellIn, findCourse, laneBox, layCourse, widthOf } from './course.ts';
-import { playerOf } from './players.ts';
+import { mateOf, playerOf } from './players.ts';
 import { spins } from './races/boat.ts';
 import { GAMES } from './races/index.ts';
-import type { Point, RaceGame } from './races/types.ts';
+import { forTwo, playerIn, roleOf, runnerIn, type Point, type RaceGame } from './races/types.ts';
 import { endRide } from './ride.ts';
 import { drop } from './robots/orders.ts';
 import { say } from './robots/speak.ts';
 import { setObject, type Player, type World } from './world.ts';
 
-// "Kes jõuab enne?": the child races against a robot, or a friend on another computer, each in a lane of its own. What they do there is in
+// "Kes jõuab enne?": the child races against a robot, the one beside it, or a friend on another computer, each in a lane of its own. What they do there is in
 // races/. Only the race can be lost: the rest of the island waits meanwhile, and afterwards everything is
 // exactly as it was before (`before`).
 // Against a friend, each computer runs this with its own player in lane 0. The friend's place and what it has taken
@@ -25,7 +25,7 @@ const ADMIRE = 6 * SECOND; // the course stays this long after the end
 const HALF = 0.3; // of the avatar's width
 
 export interface Side {
-	who: 'child' | 'friend' | RobotId;
+	who: 'child' | 'mate' | 'friend' | RobotId; // `mate`: the second one at this computer (lib/pair.ts)
 	has: boolean; // something in hand
 	done: number; // how much of the goal it has: blocks in its tower, carrots, gold
 	goal: number; // this much wins
@@ -73,11 +73,11 @@ export interface Race {
 	before: Before; // the island without the race
 }
 
-/** The commands that work during a race, and only from the one who runs. The others would change the island. */
+/** The commands that work during a race, and only from those who run. The others would change the island. */
 export const inRace = (race: Race, { t }: Command, by: string) =>
 	t === 'bedtime' ||
-	(by === race.by &&
-		['walkTo', 'steer', 'startRace', 'friendAt', 'raceWon', 'leaveRace', 'startFind'].includes(t));
+	((t === 'walkTo' || t === 'steer') && roleOf(race, by) !== null) ||
+	(by === race.by && ['startRace', 'friendAt', 'raceWon', 'leaveRace', 'startFind'].includes(t));
 
 /** Kopp drives a yellow buggy, or a light blue one against somebody in yellow. */
 const koppsCar = ({ color }: Car): Car => ({
@@ -85,24 +85,34 @@ const koppsCar = ({ color }: Car): Car => ({
 	color: SIDE_COLORS[color === SIDE_COLORS[1] ? 0 : 1]
 });
 
-/** For the player `by`, against the robot, or against a `friend`: then `goal` is what this player needs. */
+export interface Against {
+	friend?: Runner; // on another computer
+	mate?: number; // the one beside this player, who needs so many
+	goal?: number; // what this player needs then
+	road?: RoadKind;
+}
+
+/** For the player `by`, against the robot or somebody else. */
 export function startRace(
 	world: World,
 	by: string,
 	kind: RaceKind,
 	level: number,
-	friend?: Runner,
-	goal = LEVELS[kind]?.[level]?.goal,
-	road = world.garage.road
+	{ friend, mate, goal = LEVELS[kind]?.[level]?.goal, road = world.garage.road }: Against = {}
 ): Reason | null {
 	if (world.intro) return 'notYet';
 	if (!Object.hasOwn(GAMES, kind) || !LEVELS[kind][level]) return 'unknownRace';
 	if (friend && !LEVELS[kind][friend.level]) return 'unknownRace';
+	if (mate !== undefined && !world.players.has(mateOf(by))) return 'unknownPlayer';
 	endRace(world);
 	const p = playerOf(world, by);
-	endRide(p);
-	stand(p);
+	const runners = mate === undefined ? [p] : [p, playerOf(world, mateOf(by))];
+	for (const one of runners) {
+		endRide(one);
+		stand(one);
+	}
 	const game = GAMES[kind];
+	const { car } = world.garage;
 	const side = (who: Side['who'], level: number, goal: number): Side => {
 		const { gate = 1, swim = 0 } = LEVELS[kind][level];
 		return { who, has: false, done: 0, goal, gate, rest: 0, bump: 0, swim };
@@ -118,12 +128,19 @@ export function startRace(
 		wait: 0,
 		sides: [
 			side('child', level, goal),
-			friend ? side('friend', friend.level, friend.goal) : side(game.rival, level, goal)
+			friend
+				? side('friend', friend.level, friend.goal)
+				: mate === undefined
+					? side(game.rival, level, goal)
+					: side('mate', level, mate)
 		],
 		friend: null,
 		winner: null,
 		road,
-		cars: [world.garage.car, friend?.car ?? koppsCar(world.garage.car)],
+		cars: [
+			car,
+			friend?.car ?? (mate === undefined ? koppsCar(car) : { ...koppsCar(car), kind: car.kind })
+		],
 		cones: {},
 		run: [],
 		before: islandNow(world)
@@ -133,10 +150,12 @@ export function startRace(
 		return [x + 0.5, y, z + game.start];
 	};
 	if (friend) race.friend = { ...friend, pos: startOf(1) };
-	p.seat = null; // the car waits: `before` has it
 	world.race = race;
 	layCourse(world, race);
-	p.pos = startOf(0);
+	for (const [lane, one] of runners.entries()) {
+		one.seat = null; // the car waits: `before` has it
+		one.pos = startOf(lane);
+	}
 	const [x, y, z] = race.at;
 	const width = widthOf(game);
 	const corners = [width / 2, 0.5, width - 0.5]; // and the middle of the wall at the far end: the others watch from there
@@ -157,14 +176,16 @@ export function endRace(world: World) {
 	putBack(world, before);
 }
 
-/** Once a tick, before the avatar walks. */
+/** Once a tick, before the runners walk. */
 export function tickRace(world: World) {
 	const race = world.race!;
-	const runner = playerOf(world, race.by);
 	if (race.step === 'count') {
 		if (race.wait % SECOND === 0)
 			world.events.push({ t: 'raceCount', left: (COUNT - race.wait) / SECOND });
-		stand(runner);
+		for (const lane of race.sides.keys()) {
+			const runner = playerIn(world, race, lane);
+			if (runner) stand(runner);
+		}
 		if (race.wait++ < COUNT) return;
 		race.step = 'run';
 		race.wait = 0;
@@ -184,7 +205,8 @@ export function tickRace(world: World) {
 			if (side.rest-- <= 0) game.drive(world, race, lane, robot, race.speed / SECOND);
 		}
 		const { done } = side;
-		if (done >= side.goal || !game.reach(world, race, lane, robot?.pos ?? runner.pos)) continue;
+		if (done >= side.goal || !game.reach(world, race, lane, runnerIn(world, race, lane).pos))
+			continue;
 		side.rest = LEVELS[race.kind][race.level].rest;
 		world.events.push({ t: side.done > done ? 'racePlace' : 'racePick', lane });
 		if (side.done === side.goal && !race.friend) return finish(world, race, lane);
@@ -210,14 +232,17 @@ export function raceWon(world: World, lane: number) {
 	if (race?.friend && race.step !== 'over' && race.sides[lane]) finish(world, race, lane);
 }
 
-/** The walls of its lane hold the avatar also when it jumps. Once a tick, after it has walked. */
+/** The walls of its lane hold a runner also when it jumps. Once a tick, after it has walked. */
 export function keepInLane(world: World) {
 	const { race } = world;
 	if (!race) return;
-	const p = playerOf(world, race.by);
-	const { min, max } = laneBox(race, 0);
-	const keep = (i: 0 | 2) => Math.min(max[i] - HALF, Math.max(min[i] + HALF, p.pos[i]));
-	p.pos = [keep(0), p.pos[1], keep(2)];
+	for (const lane of race.sides.keys()) {
+		const p = playerIn(world, race, lane);
+		if (!p) continue;
+		const { min, max } = laneBox(race, lane);
+		const keep = (i: 0 | 2) => Math.min(max[i] - HALF, Math.max(min[i] + HALF, p.pos[i]));
+		p.pos = [keep(0), p.pos[1], keep(2)];
+	}
 }
 
 function finish(world: World, race: Race, lane: number) {
@@ -234,16 +259,18 @@ function finish(world: World, race: Race, lane: number) {
 		colors: []
 	});
 	const won = race.sides[lane].who === 'child';
-	if (!race.friend) {
+	const robot = race.sides[1].who === game.rival;
+	if (robot) {
 		// Stars are for races against the robots.
 		const { kind, level } = race;
 		learn(world.challenge, kind, level, won);
 		world.events.push({ t: 'raceOver', kind, level, won });
 	}
+	if (forTwo(race)) world.events.push({ t: 'pairOver', lane });
 	const rival = world.robots.find((r) => r.id === game.rival);
 	if (rival) {
 		drop(rival);
-		say(world, rival, `${game.lines}${race.friend ? 'Cheer' : won ? 'Won' : 'Lost'}`);
+		say(world, rival, `${game.lines}${robot ? (won ? 'Won' : 'Lost') : 'Cheer'}`);
 	}
 }
 
@@ -257,6 +284,6 @@ export const goalOf = (race: Race, lane: number) => race.game.goalOf(race, lane)
 export function upToStep(p: Player, path: Vec3[]): Vec3[] {
 	const i = path.findIndex(([, y]) => y > Math.floor(p.pos[1] + 1e-6));
 	if (i > 1) return path.slice(0, i);
-	if (i >= 0) p.steer.jump = true;
+	if (i >= 0) p.steer = { ...p.steer, jump: true }; // `before` may have the old one
 	return path;
 }

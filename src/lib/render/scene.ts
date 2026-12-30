@@ -233,7 +233,7 @@ export function createRenderer(
 			rig.face(obj ? obj.at.map((v) => v + 1) : null);
 		}
 		const avatar = avatars.mine();
-		for (const stage of stages) stage.update(dt, avatar.pos);
+		for (const stage of stages) stage.update(dt, avatar.pos, camera.aspect);
 		stands.update(dt, avatar.pos);
 		steps.update(dt, avatars.walkers(), sky.light());
 		sea.update(time / 1000);
