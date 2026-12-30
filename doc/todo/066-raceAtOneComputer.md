@@ -32,3 +32,5 @@ From #65 "Adult": "Make adult always left keys and kid arrow keys. Also xbox con
 - [ ] All five races can be run by two at one computer, with keys and with controllers
 - [ ] The rally and the boats show both runners from the start to the end
 - [ ] The island and the stars are as they were after it
+
+_GitHub issue #66 — end the commit subject with `(#66)`._
