@@ -12,6 +12,7 @@ const MOST = 200; // commands at most in one message
 
 type Steer = Extract<Command, { t: 'steer' }>;
 export const STOP: Steer = { t: 'steer', x: 0, z: 0, jump: false };
+const newStick = () => ({ steer: STOP, ago: 0 }); // what was said last, and how many ticks ago
 
 /** `say` tells the server something, and is true when it has arrived. `talks`: is there anybody to tell now? */
 export function createAsks(
@@ -24,8 +25,7 @@ export function createAsks(
 	let telling = false;
 	let pending: (Ask & { done: Done })[] = []; // the ones not carried out yet
 	let hash: { at: number; hash: string } | undefined;
-	let steer = STOP; // what was said last
-	let steered = 0; // and how many ticks ago
+	const sticks = [newStick(), newStick()]; // this player's, and that of the second one at this computer
 
 	/** Sends what the server has not got yet, or just that this page is there. One message at a time, so they come in order. */
 	async function tell() {
@@ -36,7 +36,7 @@ export function createAsks(
 		const ok = await say({
 			t: 'here',
 			busy: busy(),
-			asks: asks.map(({ n, cmd }) => ({ n, cmd })),
+			asks: asks.map(({ n, cmd, mate }) => ({ n, cmd, mate })),
 			hash
 		});
 		telling = false;
@@ -47,21 +47,23 @@ export function createAsks(
 	}
 
 	/** Held keys give a command each frame: only the news goes out, and turning not more than ten times a second. */
-	function isNews(cmd: Steer): boolean {
-		const { x, z, jump } = steer;
+	function isNews(cmd: Steer, stick: ReturnType<typeof newStick>): boolean {
+		const { x, z, jump } = stick.steer;
 		const starts = !(x || z) !== !(cmd.x || cmd.z) || (cmd.jump && !jump);
 		const turns = cmd.jump || Math.abs(cmd.x - x) + Math.abs(cmd.z - z) > 0.02;
-		if (!starts && !(turns && steered >= STEER)) return false;
-		[steer, steered] = [cmd, 0];
+		if (!starts && !(turns && stick.ago >= STEER)) return false;
+		Object.assign(stick, { steer: cmd, ago: 0 });
 		return true;
 	}
+
+	const still = () => sticks.forEach((s) => (s.steer = STOP));
 
 	return {
 		tell,
 		/** Sends a command. Returns its number, or null when it says nothing new. */
-		add(cmd: Command, done: Done): number | null {
-			if (cmd.t === 'steer' && !isNews(cmd)) return null;
-			pending.push({ n: ++n, cmd, done });
+		add(cmd: Command, done: Done, mate?: true): number | null {
+			if (cmd.t === 'steer' && !isNews(cmd, sticks[mate ? 1 : 0])) return null;
+			pending.push({ n: ++n, cmd, done, mate });
 			void tell();
 			return n;
 		},
@@ -75,12 +77,12 @@ export function createAsks(
 		/** Tells the server the hash of the world with the next word. */
 		check: (at: number, of: string) => void (hash = { at, hash: of }),
 		/** On an island that has just come: nothing is said about it yet. */
-		fresh: () => void ([hash, steer] = [undefined, STOP]),
+		fresh: () => ((hash = undefined), still()),
 		/** What was on its way is not asked for any more. */
 		drop() {
-			steer = STOP;
+			still();
 			return pending.splice(0);
 		},
-		pass: (dt: number) => void (steered += dt / TICK_SECONDS)
+		pass: (dt: number) => sticks.forEach((s) => (s.ago += dt / TICK_SECONDS))
 	};
 }

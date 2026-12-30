@@ -202,6 +202,43 @@ afterEach(() => {
 });
 
 describe('one island on two computers', () => {
+	it('with two at one of them: all three walk on both, and the pair leaves together', async () => {
+		const { first, second, pass, settle } = house();
+		const a = first();
+		await pass(2);
+		const b = await second();
+		const face = { look: 5, color: 6 };
+		expect(b.give({ t: 'pair', face }).is).toBeUndefined(); // it goes through the server
+		await pass(1);
+		expect([...a.world.players.keys()]).toEqual(['p1', 'p2', 'p2b']);
+		const was = [...playerOf(a.world, 'p2b').pos];
+		await pass(2, () => {
+			b.give({ t: 'steer', x: 0, z: 1, jump: false });
+			const mate = { t: 'steer', x: 0, z: -1, jump: false } as const;
+			b.as(() => act(b.world, mate, undefined, true));
+		});
+		expect(playerOf(a.world, 'p2b').pos).not.toEqual(was);
+		await settle();
+		b.offline = true;
+		b.running = false;
+		await pass(35);
+		expect([...a.world.players.keys()]).toEqual(['p1']);
+	});
+
+	it('the pair of the one who plays on alone stays', async () => {
+		const { first, second, pass } = house();
+		const a = first();
+		a.give({ t: 'pair', face: { look: 5, color: 6 } });
+		expect(a.world.players.has('p1b')).toBe(true);
+		await pass(2);
+		const b = await second();
+		expect([...b.world.players.keys()].sort()).toEqual(['p1', 'p1b', 'p2']);
+		b.running = false;
+		b.offline = true;
+		await pass(35);
+		expect([...a.world.players.keys()]).toEqual(['p1', 'p1b']);
+	});
+
 	it(
 		'is the same after ten minutes of life, whatever the two do',
 		{ timeout: 120_000 },

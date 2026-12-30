@@ -8,14 +8,14 @@ import { blocked, cellBox, fits, objectBox } from './collide.ts';
 import { driveOver } from './drive/tricks.ts';
 import { getIn, getOut, onFoot, rideable, ridersOf, wayTo } from './drive/seats.ts';
 import { endFind, putThings, startFind, tapThing } from './find.ts';
-import { join, part } from './company.ts';
+import { join, pair, part } from './company.ts';
 import { laneBox } from './course.ts';
 import { letterBlock } from './letters.ts';
 import { endRide } from './ride.ts';
 import { grass } from './match/field.ts';
 import { endMatch, leaveMatch, startKick, startMatch, stopKick } from './match/match.ts';
 import { chooseAvatar } from './onboarding.ts';
-import { playerOf } from './players.ts';
+import { mateOf, playerOf } from './players.ts';
 import { opened } from './quest/hats.ts';
 import { endQuest, leaveQuest, startQuest } from './quest/quest.ts';
 import { startWash } from './quest/wash.ts';
@@ -97,6 +97,7 @@ export type Command =
 	| { t: 'findThings'; defs: string[] } // to choose from. The one who reads has none
 	| { t: 'findTap'; id: string }
 	| { t: 'leaveFind' }
+	| { t: 'pair'; face: Player['avatar'] | null } // a second one at the same computer (company.ts), or no more
 	// From the server (server/turns.ts), about the player `by`:
 	| { t: 'join'; look?: number; color?: number } // comes to the island, or comes back
 	| { t: 'away'; away: boolean } // is silent, or busy with a race
@@ -324,9 +325,16 @@ export function perform(world: World, cmd: WorldCommand, edit: Edit, by: string)
 		case 'join':
 			join(world, by, cmd.look, cmd.color);
 			return null;
-		case 'away':
-			p.away = cmd.away;
+		case 'pair':
+			if (world.intro) return 'notYet';
+			pair(world, by, cmd.face);
 			return null;
+		case 'away': {
+			p.away = cmd.away;
+			const mate = world.players.get(mateOf(by));
+			if (mate) mate.away = cmd.away;
+			return null;
+		}
 		case 'part':
 			part(world, by);
 			return null;

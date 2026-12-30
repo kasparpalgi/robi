@@ -24,6 +24,7 @@ export const et = {
 		other: 'Midagi muud',
 		listen: 'Kuula',
 		race: 'Võistlus',
+		pair: 'Mängime kahekesi', // at one computer (lib/pair.ts)
 		find: 'Loe ja leia',
 		hands: 'Kivi, paber, käärid',
 		again: 'Uuesti',

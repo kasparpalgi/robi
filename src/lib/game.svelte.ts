@@ -117,6 +117,8 @@ export const view = $state({
 	prize: null as { friends: FriendKind[]; hats: number[] } | null,
 	hats: false, // the hats are open
 	riding: false, // in a car or a boat: 🚪 is there (input/rideTool.ts)
+	pair: false, // two play at this computer (lib/pair.ts)
+	pairHelp: false, // and their keys are shown
 	visitor: false, // a guest's page: here one can look and race (lib/together.ts)
 	door: 'shut' as Door, // and play on the child's island, when it is 'in' (input/doorTool.ts)
 	knock: null as Knock | null, // a guest asks to come in

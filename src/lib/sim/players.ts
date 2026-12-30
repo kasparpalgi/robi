@@ -23,6 +23,9 @@ export const newPlayer = (pos: Player['pos']): Player => ({
 /** A player who is on the island: `apply` has checked it. */
 export const playerOf = (world: World, id: string): Player => world.players.get(id)!;
 
+/** The second one at the same computer as the player `id` (company.ts). */
+export const mateOf = (id: string) => `${id}b`;
+
 /** The player closest to a place, along the ground. One who is away counts only when everybody is. */
 export function nearestPlayer(world: World, [x, , z]: readonly number[]): Player {
 	const far = ({ pos }: Player) => hypot(pos[0] - x, pos[2] - z);

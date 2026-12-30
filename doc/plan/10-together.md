@@ -29,7 +29,7 @@ game has to *need* the second person, not just invite them.
 | 2 | Two people must see the same island | the simulation already changes only through commands, in fixed ticks, from a seed. The server puts the commands in order and every browser runs them on the same tick. `hashWorld` checks once in a while that they agree |
 | 3 | The world has one `player`. About 20 files use it | `players`, by id, with a save migration. The biggest and dullest part, so it goes first and changes nothing to see |
 | 4 | "Mine" and "yours": who may remove what, and what ↶ does | ↶ takes back only your own. Removing the other's work asks *them* with ✔ or ✖ |
-| 5 | Two at one computer: one camera and one mouse | only the races: both lanes fit in one picture. Arrow keys against WASD. No split screen |
+| 5 | Two at one computer: one camera and one mouse | one picture that shows both. Arrow keys for the child, WASD for the grown-up. No split screen (built in 065, the races not yet) |
 | 6 | Bedtime: the time limit is for one child | each player has their own time. The island sleeps when the last one leaves |
 | 7 | Settings are for one child: reading on or off, what is learnt, the race level | a small profile (a face and a colour, and a name if the parent gives one), chosen with one tap at the start |
 | 8 | A slow or lost connection | the other avatar stands still and yawns. Your own game never waits longer than half a second |
@@ -92,6 +92,10 @@ That is enough for building together, and it needs no WebSocket server beside ad
 
 **Order:** `032` shows in an evening whether the child enjoys it at all. Only if so, one session each: `034` players (row 3) → `035` one order of commands
 (rows 2 and 8) → `036` ↶ for one's own (row 4) → `037` profiles (rows 6 and 7) → `038` "Loe ja leia", the first game for two.
+
+**Built in 065:** row 5, two at one computer (`lib/pair.ts`). 👥 brings the second player. The child has the arrow keys, Space and Enter, the grown-up always W A S D, Q and E, and each may have
+an Xbox controller. The camera steps back to show both, and neither can walk out of the picture. It works on an island shared with other computers too: the second one is a player of the
+same page (`p1b`), comes and goes with it, and its commands go through the server like the rest. The mouse is the child's. The races are still for one at each computer.
 
 **Built in 048:** ⚽ Jalgpall, football for everybody on the shared island (12). It is commands and ticks too, so every page has the same ball. Unlike the adventure, the island waits meanwhile, on all the pages.
 

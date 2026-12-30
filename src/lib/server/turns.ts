@@ -1,5 +1,6 @@
 import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Hear, Say } from '#lib/shared/together.ts';
+import { mateOf } from '#lib/sim/players.ts';
 import { guestDoes } from './door.ts';
 
 // An island that more than one page plays on (doc/plan/10-together.md, row 2). The simulation runs on each page, not here:
@@ -131,11 +132,11 @@ export function createTurns<P extends Sharer>(
 			page.busy = busy;
 			const clock = clocks.get(page.world);
 			if (!clock || !(page.live || page.asked)) return;
-			for (const { n, cmd } of asks) {
+			for (const { n, cmd, mate } of asks) {
 				if (n <= page.n) continue; // it was sent again, but had arrived
 				page.n = n;
-				if (page.guest && !guestDoes(cmd)) continue;
-				clock.orders.push({ by: page.me, n, cmd });
+				if (page.guest && (mate || !guestDoes(cmd))) continue;
+				clock.orders.push({ by: mate ? mateOf(page.me) : page.me, n, cmd });
 			}
 			if (!hash || !page.live) return;
 			page.hash = hash;

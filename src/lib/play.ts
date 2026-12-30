@@ -18,6 +18,7 @@ import { createRaceTool } from '#lib/input/raceTool.ts';
 import { createRideTool } from '#lib/input/rideTool.ts';
 import { createRowTool } from '#lib/input/rowTool.ts';
 import { steerCommand } from '#lib/input/steer.ts';
+import { createPair, inPicture } from '#lib/pair.ts';
 import { createTagTool } from '#lib/input/tagTool.ts';
 import { createTaps } from '#lib/input/taps.ts';
 import { touch } from '#lib/input/touch.ts';
@@ -25,7 +26,7 @@ import { createVoyageTool, tellKept } from '#lib/input/voyageTool.ts';
 import { createWish, takeWish } from '#lib/input/wish.ts';
 import { createWriteTool } from '#lib/input/writeTool.ts';
 import { sendAnswer } from '#lib/learning-client.ts';
-import { act, myPlayer } from '#lib/me.ts';
+import { act, myMate, myPlayer } from '#lib/me.ts';
 import { createMarks } from '#lib/render/marks.ts';
 import { createRenderer } from '#lib/render/scene.ts';
 import { renderThumbnails } from '#lib/render/thumbnails.ts';
@@ -54,18 +55,22 @@ export function startGame(
 	who?: string // the child whose letters and stars these are. None: nothing is written down
 ) {
 	const { saver, island } = open ?? {};
-	const keys = createKeys(() => Boolean(view.writing || view.making || view.hands));
+	const off = () => Boolean(view.writing || view.making || view.hands);
+	const keys = createKeys(off, () => view.pair);
+	const pair = createPair(world, keys, off);
 	const diary = createDiary();
 	const tapped: string[] = []; // for the end-to-end tests
 	let steering = false;
-	const TURN = 300; // WASD: as many pixels of dragging a second
+	const TURN = 300; // WASD or the right stick: as many pixels of dragging a second
 	const renderer = createRenderer(canvas, world, (dt) => {
 		// Held keys and the stick, once a frame; a quiet frame after they let go stops the avatar.
-		const cmd = steerCommand(keys.read(), touch, renderer.camera.forward());
+		const forward = renderer.camera.forward();
+		const { mine, look } = pair.frame(dt, forward);
+		const held = steerCommand(mine, touch, forward);
+		const cmd = inPicture(world, held, myPlayer(world), myMate(world));
 		const active = cmd.x !== 0 || cmd.z !== 0 || cmd.jump;
 		if (active || steering) act(world, cmd);
 		steering = active;
-		const look = keys.look();
 		if (look.x || look.y) renderer.camera.orbit(-look.x * TURN * dt, -look.y * TURN * dt);
 		if (island) island.frame(dt);
 		else step(world, dt);
@@ -195,6 +200,7 @@ export function startGame(
 		ride,
 		voyage,
 		door,
+		pair,
 		letters,
 		writing,
 		making,
@@ -221,6 +227,7 @@ export function startGame(
 		},
 		stop() {
 			stopPointer();
+			view.pair = view.pairHelp = false;
 			keys.dispose();
 			renderer.dispose();
 		}

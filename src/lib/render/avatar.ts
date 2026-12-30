@@ -1,5 +1,6 @@
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
-import { me, meDrawn } from '#lib/me.ts';
+import { me, meDrawn, myMate } from '#lib/me.ts';
+import { mateOf } from '#lib/sim/players.ts';
 import { nameOf } from '#lib/names.ts';
 import { pausedBy } from '#lib/sim/aside.ts';
 import { dirtyFor } from '#lib/sim/quest/wash.ts';
@@ -155,6 +156,11 @@ export function createAvatars(world: World, rides: Rides) {
 		group,
 		/** This page's own avatar: the camera follows it. */
 		mine: () => figureOf(me, meDrawn(world)),
+		/** The second one at this computer (lib/pair.ts): the picture shows both. */
+		mate() {
+			const mate = myMate(world);
+			return mate ? figureOf(mateOf(me), mate) : null;
+		},
 		/** Everybody on their own feet, where they are drawn. */
 		walkers: (): Walker[] =>
 			[...figures].flatMap(([id, { pos, group: one }]) => {

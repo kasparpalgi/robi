@@ -19,7 +19,7 @@ import type { Race } from '#lib/sim/race.ts';
 import { rideOf } from '#lib/sim/races/types.ts';
 import { SIZE, type GameEvent, type World } from '#lib/sim/world.ts';
 import { createAvatars, createFriend } from './avatar.ts';
-import { createCameraRig, type CameraRig } from './camera.ts';
+import { createCameraRig, DISTANCE, type CameraRig } from './camera.ts';
 import { createFlyIn } from './flyIn.ts';
 import { createPhotographer } from './photo.ts';
 import { createMeadow } from './meadow.ts';
@@ -61,6 +61,13 @@ const RIDE_VIEW = 12; // blocks: the camera steps back from a car
 /** Do they sit in boats or cars in this race? */
 const rides = (race: World['race']): race is Race =>
 	race !== null && rideOf(race.game) !== undefined;
+
+/** The point between the two who play at this computer, and how far they are from it and each other. Alone: the avatar itself. */
+function between(own: Vec3, mate: Vec3 | undefined) {
+	if (!mate) return { at: own, apart: null };
+	const at = [(own[0] + mate[0]) / 2, Math.max(own[1], mate[1]), (own[2] + mate[2]) / 2];
+	return { at, apart: Math.hypot(own[0] - mate[0], own[2] - mate[2]) };
+}
 
 /** Draws the world into a canvas. Reads state only; never changes the world. */
 export interface Renderer {
@@ -245,16 +252,14 @@ export function createRenderer(
 		const look = courseView(world) ?? field ?? planned.look() ?? admired;
 		if (ride) rig.update(dt, ride.at, ride.yaw, false, ride.away, ride.away, ride.tilt);
 		else if (look) rig.update(dt, look.at, avatar.yaw, true, look.away, look.inside);
-		else
-			rig.update(
-				dt,
-				avatar.pos,
-				avatar.yaw,
-				steering,
-				quest.away() ?? (myPlayer(world).seat || sleds ? RIDE_VIEW : undefined),
-				0,
-				voyage.tilt()
-			);
+		else {
+			const away = quest.away() ?? (myPlayer(world).seat || sleds ? RIDE_VIEW : DISTANCE);
+			const { at, apart } = between(avatar.pos, avatars.mate()?.pos);
+			// With two in the picture it does not swing round behind one of them.
+			const still = steering || apart !== null;
+			const [back, clear] = apart === null ? [0, 0] : [apart * 0.8, apart / 2 + 1];
+			rig.update(dt, at, avatar.yaw, still, away + back, clear, voyage.tilt());
+		}
 		fly.update(camera, dt, [avatar.pos[0], avatar.pos[1] + 1.2, avatar.pos[2]]);
 		const w = canvas.clientWidth;
 		const h = canvas.clientHeight;

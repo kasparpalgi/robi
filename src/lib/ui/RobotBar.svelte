@@ -9,11 +9,13 @@
 	// ⌨️ is for a word of the child's own, once it knows the letters.
 	// 🛠️ is for an older child, who may change the game itself.
 	// 🏆 has the races against them. It waits until the first five minutes are over.
+	// 👥 brings a second player to this computer, and sends them away again (lib/pair.ts). A phone has no keys for two.
 	// 👋 is for a guest, who asks to play on the child's island.
 	let {
 		open,
 		think,
 		race,
+		pair,
 		knock,
 		write,
 		make
@@ -21,10 +23,14 @@
 		open: (robot: RobotId) => void;
 		think: () => void;
 		race: () => void;
+		pair: () => void;
 		knock: () => void;
 		write: () => void;
 		make: () => void;
 	} = $props();
+
+	let keys = $state(false);
+	$effect(() => void (keys = matchMedia('(any-pointer: fine)').matches));
 </script>
 
 {#if !view.placing && !view.order && !view.row && !view.wish && !view.writing && !view.making && !view.catalog && (shown('robots') || shown('race'))}
@@ -75,6 +81,18 @@
 				onclick={race}
 			>
 				🏆
+			</button>
+		{/if}
+		{#if (keys || view.pair) && !view.visitor && shown('race') && !view.thinking && !view.menu}
+			<button
+				data-testid="pair-button"
+				class={{ on: view.pair }}
+				data-say="ui.pair"
+				aria-label={et.ui.pair}
+				title={et.ui.pair}
+				onclick={pair}
+			>
+				👥
 			</button>
 		{/if}
 		{#if view.door === 'open' && shown('race')}

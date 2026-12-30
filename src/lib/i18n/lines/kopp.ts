@@ -59,6 +59,7 @@ export const kopp: Lines = {
 	writeWord: ['⌨️', 'Kirjuta see sõna!'],
 	unknownWord: ['🔤🤷', 'Seda sõna ma veel ei tunne. Proovi teist!'],
 	// Another computer has the island open (lib/together.ts).
+	pair: ['👥⌨️', 'Sina käid nooltega, suur mängija vasakute klahvidega. Läki koos!'],
 	visitor: ['🏝️💻', 'Saar on juba lahti teises arvutis. Täna oled sina külas!'],
 	// A guest asks to play on the island (input/doorTool.ts).
 	knock: ['👋🏝️❓', 'Sõber tahab sinu saarele mängima tulla! Kas lased ta sisse?'],

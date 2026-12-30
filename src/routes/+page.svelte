@@ -28,6 +28,7 @@
 	import RideHud from '#lib/ui/RideHud.svelte';
 	import VoyageHud from '#lib/ui/VoyageHud.svelte';
 	import RaceHud from '#lib/ui/RaceHud.svelte';
+	import PairHelp from '#lib/ui/PairHelp.svelte';
 	import MakerCard from '#lib/ui/MakerCard.svelte';
 	import Newer from '#lib/ui/Newer.svelte';
 	import LetterCard from '#lib/ui/LetterCard.svelte';
@@ -81,10 +82,12 @@
 		open={game.orders.open}
 		think={game.orders.think}
 		race={game.race.open}
+		pair={game.pair.toggle}
 		knock={game.door.knock}
 		write={game.writing.open}
 		make={game.making.open}
 	/>
+	{#if view.pairHelp && !view.ending}<PairHelp />{/if}
 	{#if view.making}<MakerCard tool={game.making} />{/if}
 	<Newer save={game.save} />
 	{#if view.challenge}<ChallengeCard

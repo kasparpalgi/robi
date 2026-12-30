@@ -69,13 +69,14 @@ const Asked = z.discriminatedUnion('t', [
 	z.object({ t: z.literal('startVoyage') }),
 	z.object({ t: z.literal('leaveVoyage') }),
 	z.object({ t: z.literal('sled') }),
+	z.object({ t: z.literal('pair'), face: z.object({ look, color }).nullable() }),
 	z.object({ t: z.literal('answer'), yes: z.boolean() }),
 	z.object({ t: z.literal('undo') }),
 	z.object({ t: z.literal('redo') })
 ]) as unknown as z.ZodType<Command>; // `job` is a word that startRow checks
 
-/** A page's command. `n` counts them, so that one that is sent again is not carried out twice. */
-export const Ask = z.object({ n: int.min(1), cmd: Asked });
+/** A page's command. `n` counts them, so that one that is sent again is not carried out twice. `mate`: from the second one there. */
+export const Ask = z.object({ n: int.min(1), cmd: Asked, mate: z.literal(true).optional() });
 export type Ask = z.infer<typeof Ask>;
 
 const FromServer = z.discriminatedUnion('t', [

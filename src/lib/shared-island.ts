@@ -5,6 +5,7 @@ import type { Order, Turn } from '#lib/shared/orders.ts';
 import type { Say, ToIsland } from '#lib/shared/together.ts';
 import { aside } from '#lib/sim/aside.ts';
 import { apply, type Command } from '#lib/sim/commands.ts';
+import { mateOf } from '#lib/sim/players.ts';
 import { part } from '#lib/sim/company.ts';
 import { TICK_SECONDS, step, tick } from '#lib/sim/tick.ts';
 import { become, hashWhole, readWhole, toWhole, type Whole } from '#lib/sim/whole.ts';
@@ -59,7 +60,8 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		() => Boolean(aside(world))
 	);
 
-	const mine = (cmd: Command, done: Done) => done(apply(world, cmd, undefined, me));
+	const mine = (cmd: Command, done: Done, mate?: true) =>
+		done(apply(world, cmd, undefined, mate ? mateOf(me) : me));
 
 	/** From now on by this page's own clock. What was on its way is carried out here. */
 	function leave(to: 'alone' | 'lost') {
@@ -69,14 +71,14 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		arrived = null;
 		asked = 0;
 		ahead.forget();
-		for (const { cmd, done } of asks.drop()) give(cmd, done);
+		for (const { cmd, done, mate } of asks.drop()) give(cmd, done, mate);
 	}
 
 	/** Nobody else is here now: the server has told this page to play by itself. */
 	function alone() {
 		if (mode === 'alone') return;
 		leave('alone');
-		for (const id of [...world.players.keys()]) if (id !== me) part(world, id);
+		for (const id of [...world.players.keys()]) if (id !== me && id !== mateOf(me)) part(world, id);
 	}
 
 	/** The child has let this guest in, as the player `id`. Until the island comes, it is that player on its own. */
@@ -125,15 +127,15 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 		entered = null;
 	}
 
-	function give(cmd: Command, done: Done) {
+	function give(cmd: Command, done: Done, mate?: true) {
 		if (PRIVATE.has(cmd.t)) return race(cmd, done);
-		if (aside(world) || mode === 'alone') return mine(cmd, done);
+		if (aside(world) || mode === 'alone') return mine(cmd, done, mate);
 		if (mode === 'lost') {
 			if (BUILDS.has(cmd.t)) again.push({ cmd, there: world.voyage !== null });
-			return mine(cmd, done);
+			return mine(cmd, done, mate);
 		}
-		const n = asks.add(cmd, done);
-		if (n && (cmd.t === 'steer' || cmd.t === 'walkTo')) ahead.give(n, cmd);
+		const n = asks.add(cmd, done, mate);
+		if (n && !mate && (cmd.t === 'steer' || cmd.t === 'walkTo')) ahead.give(n, cmd);
 	}
 
 	function race(cmd: Command, done: Done) {
@@ -161,8 +163,8 @@ export function createSharedIsland(world: World, say: (msg: Say) => Promise<bool
 
 	function obey({ by, n, cmd }: Order) {
 		const result = apply(world, cmd, undefined, by);
-		if (by !== me || !n) return;
-		ahead.heard(n);
+		if (!n || (by !== me && by !== mateOf(me))) return;
+		if (by === me) ahead.heard(n);
 		asks.heard(n, result);
 	}
 

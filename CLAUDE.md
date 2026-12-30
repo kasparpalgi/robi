@@ -39,7 +39,11 @@ robots build, farm and explore on the child's orders, and AI only plans and talk
   So a rule writes blocks and objects only through `Edit`.
 - **Living layer**: `wake(world)` (`sim/life.ts`) turns on the robots' schedules, animals and treasures. A `?test` page
   stays still unless the address also has `life`. Robot lines nobody asked for go through `chat()` (one a minute).
-- **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`). A mouse drag turns it only while 👀 (`view.look`)
+- **Two at one computer** (`lib/pair.ts`, `doc/plan/10-together.md`): 👥 (or A on a second controller) brings a second player, `mateOf(me)` = this page's id + `b`, with the command `pair`.
+  The child keeps the arrow keys and Space, the grown-up always has WASD, Q (jump) and E. ✋ (E, Enter, X on a controller) is `input/action.ts`: kick, chase, wash, or a tap on the nearest thing.
+  Xbox controllers (`input/pads.ts`): the first is the child's, the second the grown-up's. `act(…, true)` gives a command as the second one, also on a shared island (`Ask.mate`).
+  The camera shows both, and neither walks further than `LEASH` away. Not for guests, and in a race only the child runs.
+- **Controls**: tap or arrow keys walk, WASD turns the camera (`input/keys.ts`) while one plays alone. A mouse drag turns it only while 👀 (`view.look`)
   is on, and otherwise every mouse press is a tap. A finger always drags. `camera.face()` turns it to what an intro step is about.
   With no other way a tap also walks off an edge (`sim/down.ts`: a child on foot only, not robots, cars, races or the field), but never into a hole.
 - **Intro**: a new world plays the first five minutes (`sim/onboarding.ts`, saved as `world.intro`): the avatar picker, then

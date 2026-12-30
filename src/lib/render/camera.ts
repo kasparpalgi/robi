@@ -6,7 +6,7 @@ import { castRay } from './picking.ts';
 // it, and it stays there until the avatar walks. Then, 3 s after the last turn or steering, it eases back
 // behind the avatar, or to where it is asked to look. It never goes into terrain.
 
-const DISTANCE = 9;
+export const DISTANCE = 9;
 const PITCH = 0.5; // radians above the horizon
 const IDLE = 3; // seconds
 const MARGIN = 0.7; // how far in front of a wall the camera stops
