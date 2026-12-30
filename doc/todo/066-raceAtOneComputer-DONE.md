@@ -64,7 +64,7 @@ _GitHub issue #66 — end the commit subject with `(#66)`._
 
 **Verification**
 - `npm run check`: 0 errors. `npm test`: 1597 of 1597 passed.
-- The whole browser suite, in two halves on the Mac: 122 of 122 passed. (The MateBook went off the network in the middle, so the Mac ran its half too. A copy of the code is left there in `~/robi-066`, to be deleted.)
+- The whole browser suite, in two halves on the Mac: 122 of 122 passed. (The MateBook went off the network in the middle, so the Mac ran its half too.)
 - Looked at in screenshots: all five races, the rally with one car at each end, and its end.
 - **Not tested:** a real Xbox controller (the tests use made-up ones with the browser's standard layout), and how fast it draws on Karel's own graphics card.
 
