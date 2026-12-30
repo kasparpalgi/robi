@@ -1,5 +1,5 @@
 > Run with: Opus 5.6 / xhigh
-> Machine: windows
+> Machine: karel
 
 # Adult
 
